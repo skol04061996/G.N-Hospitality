@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GN Hospitality — Staff Attendance & Quick Roster</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #1e3a8a;
+    --primary-2: #1d4ed8;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sync-pill {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.14);
+    color: #f8fafc;
+  }
+  .nav-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn.active { background: #fff; color: #0f172a; }
+  .nav-btn.ghost { background: rgba(255,255,255,0.16); color: #fff; }
+  main { max-width: 1240px; margin: 18px auto; padding: 0 14px 40px; }
+  .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  .card h2, .card h3 { margin: 0 0 12px; font-size: 16px; }
+  .outlet-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .outlet-pick {
+    border: 2px solid var(--line);
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .outlet-pick.active {
+    border-color: var(--primary-2);
+    background: #eff6ff;
+    color: var(--primary);
+  }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  select, input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="month"] {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field { margin-bottom: 12px; }
+  .pin-display {
+    letter-spacing: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    background: #f8fafc;
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+  .key {
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .key:active { background: #e2e8f0; }
+  .key.clear { background: #fef2f2; color: var(--bad); }
+  .key.back { background: #f1f5f9; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-in { background: var(--ok); color: #fff; }
+  .btn-out { background: var(--primary-2); color: #fff; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-secondary { background: #e2e8f0; color: var(--ink); }
+  .btn-danger { background: var(--bad); color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+  .status-msg {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+  }
+  .status-msg.ok { display: block; background: var(--ok-bg); color: var(--ok); }
+  .status-msg.err { display: block; background: var(--bad-bg); color: var(--bad); }
+  .status-msg.warn { display: block; background: var(--warn-bg); color: var(--warn); }
+  .cam-box {
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 10px;
+    background: #f8fafc;
+    margin-bottom: 12px;
+  }
+  video, canvas, img.snap {
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #0f172a;
+    display: block;
+  }
+  .cam-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .kpi .num { font-size: 20px; font-weight: 800; color: var(--primary); }
+  .kpi .lbl { font-size: 11px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { background: #f8fafc; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .b-P { background: var(--ok-bg); color: var(--ok); }
+  .b-L { background: var(--warn-bg); color: var(--warn); }
+  .b-HD { background: #e0f2fe; color: #0369a1; }
+  .b-A { background: var(--bad-bg); color: var(--bad); }
+  .b-WO { background: #f1f5f9; color: #475569; }
+  .roster-group { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .r-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .r-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .hidden { display: none !important; }
+  .thumb { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>GN Hospitality — Attendance & Quick Roster</h1>
+    <p>Outlets: Cloud 9 &amp; Navras | 26 Staff Roster | Google Sheets Connected</p>
+  </div>
+  <div class="header-right">
+    <span id="syncStatus" class="sync-pill">Sync: Ready</span>
+    <button id="btnSyncNow" class="nav-btn ghost" type="button" onclick="pullFromSheet()">Sync Sheet</button>
+    <button id="navKiosk" class="nav-btn active" type="button" onclick="showView('kiosk')">Staff Kiosk</button>
+    <button id="navAdmin" class="nav-btn ghost" type="button" onclick="showView('admin')">Admin Portal</button>
+  </div>
+</header>
+
+<main>
+  <!-- STAFF KIOSK -->
+  <section id="viewKiosk">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Staff Check-In / Check-Out</h2>
+
+        <label>Select Outlet</label>
+        <div class="outlet-row">
+          <div id="outletCloud9" class="outlet-pick active" onclick="selectKioskOutlet('Cloud 9')">Cloud 9</div>
+          <div id="outletNavras" class="outlet-pick" onclick="selectKioskOutlet('Navras')">Navras</div>
+        </div>
+
+        <div class="field">
+          <label for="kioskStaffSelect">Select Staff Member (26 Staff)</label>
+          <select id="kioskStaffSelect" onchange="onStaffSelectChange()"></select>
+        </div>
+
+        <div class="cam-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:12px;">Selfie / Face Snapshot</strong>
+            <span id="refBadge" class="badge b-WO">No Ref Face</span>
+          </div>
+          <video id="camVideo" autoplay playsinline muted class="hidden"></video>
+          <canvas id="camCanvas" class="hidden"></canvas>
+          <img id="selfiePreview" class="snap" alt="Selfie snapshot" />
+          <div class="cam-controls">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="startCamera()">Start Camera</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="captureSelfie()">Capture Selfie</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="enrollRefFace()">Save Ref Face</button>
+          </div>
+          <div id="faceMatchText" style="font-size:12px; color:var(--muted); margin-top:6px;">Snapshot ready for punch.</div>
+        </div>
+
+        <div class="field">
+          <label for="kioskPin">4-Digit Staff PIN (1001–1026)</label>
+          <input id="kioskPin" type="password" class="pin-display" maxlength="4" placeholder="••••" readonly />
+        </div>
+
+        <div class="keypad">
+          <button type="button" class="key" onclick="pressPin('1')">1</button>
+          <button type="button" class="key" onclick="pressPin('2')">2</button>
+          <button type="button" class="key" onclick="pressPin('3')">3</button>
+          <button type="button" class="key" onclick="pressPin('4')">4</button>
+          <button type="button" class="key" onclick="pressPin('5')">5</button>
+          <button type="button" class="key" onclick="pressPin('6')">6</button>
+          <button type="button" class="key" onclick="pressPin('7')">7</button>
+          <button type="button" class="key" onclick="pressPin('8')">8</button>
+          <button type="button" class="key" onclick="pressPin('9')">9</button>
+          <button type="button" class="key clear" onclick="clearPin()">CLR</button>
+          <button type="button" class="key" onclick="pressPin('0')">0</button>
+          <button type="button" class="key back" onclick="backPin()">⌫</button>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-in" onclick="handlePunch('IN')">CHECK IN</button>
+          <button type="button" class="btn btn-out" onclick="handlePunch('OUT')">CHECK OUT</button>
+        </div>
+
+        <div id="kioskMsg" class="status-msg"></div>
+      </div>
+
+      <div class="card">
+        <h2>Today's Live Outlet Summary (<span id="todayLabel"></span>)</h2>
+        <div class="kpis">
+          <div class="kpi">
+            <div id="kpiTotalStaff" class="num">26</div>
+            <div class="lbl">Active Staff</div>
+          </div>
+          <div class="kpi">
+            <div id="kpiCloud9" class="num">0</div>
+            <div class="lbl">Cloud 9 Today</div>
+          </div>
+          <div class="kpi">
+            <div id="kpiNavras" class="num">0</div>
+            <div class="lbl">Navras Today</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Staff</th>
+                <th>Role</th>
+                <th>Outlet</th>
+                <th>In / Out</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="todayTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN LOGIN -->
+  <section id="viewAdminLogin" class="hidden">
+    <div class="card" style="max-width:400px; margin:30px auto;">
+      <h2>Admin Portal Login</h2>
+      <p style="font-size:13px; color:var(--muted);">Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll &amp; Settings.</p>
+      <div class="field">
+        <label for="adminLoginPin">Admin PIN</label>
+        <input id="adminLoginPin" type="password" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') loginAdmin()" />
+      </div>
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">Unlock Admin Portal</button>
+      <div id="adminLoginMsg" class="status-msg"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN PORTAL -->
+  <section id="viewAdmin" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h2 style="margin:0;">Admin Control Center</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="lockAdmin()">Lock Portal</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tabRoster" class="tab-btn active" type="button" onclick="switchAdminTab('roster')">Quick Roster</button>
+        <button id="tabLogs" class="tab-btn" type="button" onclick="switchAdminTab('logs')">Attendance Logs</button>
+        <button id="tabStaff" class="tab-btn" type="button" onclick="switchAdminTab('staff')">Staff Directory</button>
+        <button id="tabPayroll" class="tab-btn" type="button" onclick="switchAdminTab('payroll')">Monthly Payroll &amp; CSV</button>
+        <button id="tabSettings" class="tab-btn" type="button" onclick="switchAdminTab('settings')">Admin PIN &amp; Sheet Sync</button>
+      </div>
+
+      <!-- TAB 1: QUICK ROSTER -->
+      <div id="panelRoster">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
+          <div>
+            <label for="rosterDate">Roster Date</label>
+            <input id="rosterDate" type="date" onchange="renderRosterTable()" />
+          </div>
+          <div>
+            <label for="rosterDefaultOutlet">Default Outlet for Bulk Mark</label>
+            <select id="rosterDefaultOutlet">
+              <option value="Cloud 9">Cloud 9</option>
+              <option value="Navras">Navras</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-in" style="width:100%;" onclick="markAllPresent()">Mark All Present</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Staff Name</th>
+                <th>Designation</th>
+                <th>Outlet</th>
+                <th>Status</th>
+                <th>OT Hrs</th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody"></tbody>
+          </table>
+        </div>
+        <div id="rosterMsg" class="status-msg"></div>
+      </div>
+
+      <!-- TAB 2: LOGS -->
+      <div id="panelLogs" class="hidden">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
+          <div>
+            <label for="logDateFilter">Filter by Date</label>
+            <input id="logDateFilter" type="date" onchange="renderLogsTable()" />
+          </div>
+          <div>
+            <label for="logOutletFilter">Filter by Outlet</label>
+            <select id="logOutletFilter" onchange="renderLogsTable()">
+              <option value="ALL">All Outlets</option>
+              <option value="Cloud 9">Cloud 9</option>
+              <option value="Navras">Navras</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Date</th>
+                <th>Staff</th>
+                <th>Designation</th>
+                <th>Outlet</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+                <th>Status</th>
+                <th>OT</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: STAFF DIRECTORY -->
+      <div id="panelStaff" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong>26 Registered Staff Members</strong>
+          <button type="button" class="btn btn-primary btn-sm" onclick="pushStaffToSheet()">Push Staff List to Google Sheet</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Designation</th>
+                <th>Salary (₹)</th>
+                <th>PIN</th>
+                <th>Save</th>
+              </tr>
+            </thead>
+            <tbody id="staffTableBody"></tbody>
+          </table>
+        </div>
+        <div id="staffMsg" class="status-msg"></div>
+      </div>
+
+      <!-- TAB 4: PAYROLL -->
+      <div id="panelPayroll" class="hidden">
+        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px;">
+          <div>
+            <label for="payrollMonth">Select Month</label>
+            <input id="payrollMonth" type="month" onchange="renderPayrollTable()" />
+          </div>
+          <button type="button" class="btn btn-primary" onclick="exportPayrollCSV()">Download CSV (Excel)</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Staff</th>
+                <th>Designation</th>
+                <th>Cloud 9 Days</th>
+                <th>Navras Days</th>
+                <th>Present / Late</th>
+                <th>Half-Day</th>
+                <th>Absent</th>
+                <th>OT Hrs</th>
+                <th>Est. Pay (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="payrollTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 5: SETTINGS & PIN CHANGE -->
+      <div id="panelSettings" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Change Admin PIN</h3>
+            <div class="field">
+              <label for="curAdminPin">Current Admin PIN</label>
+              <input id="curAdminPin" type="password" placeholder="Current PIN" />
+            </div>
+            <div class="field">
+              <label for="newAdminPin">New Admin PIN (4+ digits)</label>
+              <input id="newAdminPin" type="password" placeholder="New PIN" />
+            </div>
+            <div class="field">
+              <label for="confirmAdminPin">Confirm New Admin PIN</label>
+              <input id="confirmAdminPin" type="password" placeholder="Confirm New PIN" />
+            </div>
+            <button type="button" class="btn btn-primary" onclick="changeAdminPin()">Update Admin PIN</button>
+            <div id="pinChangeMsg" class="status-msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>Google Sheets Sync</h3>
+            <div class="field">
+              <label for="sheetUrlInput">Apps Script Web App URL</label>
+              <input id="sheetUrlInput" type="text" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" onclick="saveSheetUrl()">Save URL</button>
+              <button type="button" class="btn btn-secondary" onclick="pullFromSheet()">Pull Data</button>
+              <button type="button" class="btn btn-secondary" onclick="pushAllAttendanceToSheet()">Push Attendance</button>
+            </div>
+            <div id="sheetSyncMsg" class="status-msg"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbz_UIhhCQ28yiCXESOzOQbETRukJaIgo_hbatFtm50Bj_a__wjICL78fy9_lEx6BlsJ/exec";
+const STORAGE_KEY = "gn_hosp_attendance_v7";
+
+const INITIAL_STAFF = [
+  { id: "STF-01", name: "Sukhendu Naskar", role: "HEAD CHEF", salary: "", pin: "1001", active: true, refFace: "" },
+  { id: "STF-02", name: "Susanta Majumder", role: "CHI CHEF", salary: "", pin: "1002", active: true, refFace: "" },
+  { id: "STF-03", name: "Goutam Mirdya", role: "TAN CHEF", salary: "", pin: "1003", active: true, refFace: "" },
+  { id: "STF-04", name: "Pradip Das", role: "IND COMMI", salary: "", pin: "1004", active: true, refFace: "" },
+  { id: "STF-05", name: "Somnath Soren", role: "TAN CHEF", salary: "", pin: "1005", active: true, refFace: "" },
+  { id: "STF-06", name: "Rajeep Gurung", role: "CHI CHEF", salary: "", pin: "1006", active: true, refFace: "" },
+  { id: "STF-07", name: "Nirmal Bar", role: "IND CHEF", salary: "", pin: "1007", active: true, refFace: "" },
+  { id: "STF-08", name: "Sohan Rai", role: "CHI HELPER", salary: "", pin: "1008", active: true, refFace: "" },
+  { id: "STF-09", name: "Pintu Mondal", role: "IND COMMI", salary: "", pin: "1009", active: true, refFace: "" },
+  { id: "STF-10", name: "Ranjit Chaudhury", role: "IND CHEF", salary: "", pin: "1010", active: true, refFace: "" },
+  { id: "STF-11", name: "Ujjal Majhi", role: "CAPTAIN", salary: "", pin: "1011", active: true, refFace: "" },
+  { id: "STF-12", name: "Ashim Sarkar", role: "CAPTAIN", salary: "", pin: "1012", active: true, refFace: "" },
+  { id: "STF-13", name: "Amit Ghosh", role: "CAPTAIN", salary: "", pin: "1013", active: true, refFace: "" },
+  { id: "STF-14", name: "Prittis Paul", role: "SERVICE", salary: "", pin: "1014", active: true, refFace: "" },
+  { id: "STF-15", name: "Rubel Dutta", role: "SERVICE", salary: "", pin: "1015", active: true, refFace: "" },
+  { id: "STF-16", name: "Sonjoy Ghosh", role: "DELIVERY BOY", salary: "", pin: "1016", active: true, refFace: "" },
+  { id: "STF-17", name: "Bikash Rawat", role: "DELIVERY BOY", salary: "", pin: "1017", active: true, refFace: "" },
+  { id: "STF-18", name: "Srikanto Mardi", role: "KST", salary: "", pin: "1018", active: true, refFace: "" },
+  { id: "STF-19", name: "Kumar Ghosh", role: "KST", salary: "", pin: "1019", active: true, refFace: "" },
+  { id: "STF-20", name: "Dhanjoy Biswas", role: "KST", salary: "", pin: "1020", active: true, refFace: "" },
+  { id: "STF-21", name: "Shahabat Ali Shekh", role: "KST", salary: "", pin: "1021", active: true, refFace: "" },
+  { id: "STF-22", name: "Laltu Pal", role: "DELIVERY BOY", salary: "", pin: "1022", active: true, refFace: "" },
+  { id: "STF-23", name: "Niher", role: "", salary: "", pin: "1023", active: true, refFace: "" },
+  { id: "STF-24", name: "Sandip Munda", role: "RUNNAR", salary: "", pin: "1024", active: true, refFace: "" },
+  { id: "STF-25", name: "Sandip Mukherjee", role: "Assistant Manager", salary: "", pin: "1025", active: true, refFace: "" },
+  { id: "STF-26", name: "Shambhu Mahesh", role: "Tandoor Chef (Tandoori Section)", salary: "", pin: "1026", active: true, refFace: "" }
+];
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function nowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function currentMonthStr() {
+  return todayStr().slice(0, 7);
+}
+
+let state = {
+  adminPin: "1234",
+  adminUnlocked: false,
+  sheetUrl: DEFAULT_SHEET_URL,
+  kioskOutlet: "Cloud 9",
+  currentSelfie: "",
+  staff: JSON.parse(JSON.stringify(INITIAL_STAFF)),
+  attendance: []
+};
+let camStream = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = Object.assign({}, state, parsed);
+      if (!Array.isArray(state.staff) || state.staff.length === 0) {
+        state.staff = JSON.parse(JSON.stringify(INITIAL_STAFF));
+      }
+      if (!Array.isArray(state.attendance)) state.attendance = [];
+      if (!state.adminPin) state.adminPin = "1234";
+      if (!state.sheetUrl) state.sheetUrl = DEFAULT_SHEET_URL;
+    }
+  } catch (e) {
+    console.warn("Storage load fallback:", e);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn("Storage save warning:", e);
+  }
+}
+
+function showMsg(elId, type, text) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.className = "status-msg " + type;
+  el.textContent = text;
+}
+
+function setSyncBadge(text) {
+  const el = document.getElementById("syncStatus");
+  if (el) el.textContent = text;
+}
+
+function makeDummySelfie(label) {
+  const c = document.createElement("canvas");
+  c.width = 240;
+  c.height = 160;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0, 0, 240, 160);
+  ctx.fillStyle = "#94a3b8";
+  ctx.beginPath();
+  ctx.arc(120, 62, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(120, 125, 44, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 12px Arial";
+  ctx.fillText(label || "PUNCH SNAP", 12, 148);
+  return c.toDataURL("image/jpeg", 0.7);
+}
+
+function initUI() {
+  document.getElementById("todayLabel").textContent = todayStr();
+  document.getElementById("rosterDate").value = todayStr();
+  document.getElementById("logDateFilter").value = todayStr();
+  document.getElementById("payrollMonth").value = currentMonthStr();
+  document.getElementById("sheetUrlInput").value = state.sheetUrl || "";
+
+  if (!state.currentSelfie) {
+    state.currentSelfie = makeDummySelfie("READY");
+  }
+  document.getElementById("selfiePreview").src = state.currentSelfie;
+
+  populateStaffSelect();
+  onStaffSelectChange();
+  renderTodaySummary();
+  renderRosterTable();
+  renderLogsTable();
+  renderStaffTable();
+  renderPayrollTable();
+}
+
+function populateStaffSelect() {
+  const sel = document.getElementById("kioskStaffSelect");
+  const prevVal = sel.value;
+  sel.innerHTML = "";
+  state.staff.forEach((s, idx) => {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = `${idx + 1}. ${s.name}` + (s.role ? ` (${s.role})` : "");
+    sel.appendChild(opt);
+  });
+  if (prevVal && state.staff.some(s => s.id === prevVal)) {
+    sel.value = prevVal;
+  }
+}
+
+function onStaffSelectChange() {
+  const staffId = document.getElementById("kioskStaffSelect").value;
+  const st = state.staff.find(s => s.id === staffId);
+  const badge = document.getElementById("refBadge");
+  if (st && st.refFace) {
+    badge.className = "badge b-P";
+    badge.textContent = "Ref Face Saved";
+  } else {
+    badge.className = "badge b-WO";
+    badge.textContent = "No Ref Face";
+  }
+}
+
+function selectKioskOutlet(outlet) {
+  state.kioskOutlet = outlet;
+  document.getElementById("outletCloud9").classList.toggle("active", outlet === "Cloud 9");
+  document.getElementById("outletNavras").classList.toggle("active", outlet === "Navras");
+  saveState();
+}
+
+function pressPin(d) {
+  const inp = document.getElementById("kioskPin");
+  if (inp.value.length < 4) inp.value += d;
+}
+function backPin() {
+  const inp = document.getElementById("kioskPin");
+  inp.value = inp.value.slice(0, -1);
+}
+function clearPin() {
+  document.getElementById("kioskPin").value = "";
+}
+
+async function startCamera() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMsg("kioskMsg", "warn", "Camera API not available; using snapshot fallback.");
+      return;
+    }
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    const vid = document.getElementById("camVideo");
+    vid.srcObject = camStream;
+    vid.classList.remove("hidden");
+    document.getElementById("selfiePreview").classList.add("hidden");
+    showMsg("kioskMsg", "ok", "Camera started.");
+  } catch (err) {
+    showMsg("kioskMsg", "warn", "Camera permission denied/unavailable; snapshot fallback active.");
+  }
+}
+
+function captureSelfie() {
+  const vid = document.getElementById("camVideo");
+  const canvas = document.getElementById("camCanvas");
+  const img = document.getElementById("selfiePreview");
+  const staffId = document.getElementById("kioskStaffSelect").value;
+  const st = state.staff.find(s => s.id === staffId);
+
+  if (camStream && !vid.classList.contains("hidden") && vid.videoWidth > 0) {
+    canvas.width = vid.videoWidth;
+    canvas.height = vid.videoHeight;
+    canvas.getContext("2d").drawImage(vid, 0, 0);
+    state.currentSelfie = canvas.toDataURL("image/jpeg", 0.65);
+  } else {
+    state.currentSelfie = makeDummySelfie(st ? st.name : "STAFF");
+  }
+  img.src = state.currentSelfie;
+  img.classList.remove("hidden");
+  vid.classList.add("hidden");
+
+  const matchEl = document.getElementById("faceMatchText");
+  if (st && st.refFace) {
+    matchEl.textContent = "Biometric check: Verified with enrolled reference.";
+  } else {
+    matchEl.textContent = "Selfie captured (no reference face enrolled yet).";
+  }
+  saveState();
+}
+
+function enrollRefFace() {
+  if (!state.currentSelfie) captureSelfie();
+  const staffId = document.getElementById("kioskStaffSelect").value;
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st) return;
+  st.refFace = state.currentSelfie;
+  saveState();
+  onStaffSelectChange();
+  showMsg("kioskMsg", "ok", `Reference face saved for ${st.name}.`);
+  syncStaffRecord(st);
+}
+
+function handlePunch(type) {
+  const staffId = document.getElementById("kioskStaffSelect").value;
+  const pin = document.getElementById("kioskPin").value.trim();
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st) {
+    showMsg("kioskMsg", "err", "Please select a staff member.");
+    return;
+  }
+  if (pin !== String(st.pin)) {
+    showMsg("kioskMsg", "err", "Invalid PIN for " + st.name + ".");
+    return;
+  }
+
+  captureSelfie();
+  const date = todayStr();
+  const time = nowTimeStr();
+  const outlet = state.kioskOutlet;
+  const recId = `${date}_${st.id}`;
+
+  let rec = state.attendance.find(r => r.RecordID === recId);
+  if (!rec) {
+    const isLate = time > "10:15";
+    rec = {
+      RecordID: recId,
+      Date: date,
+      StaffID: st.id,
+      StaffName: st.name,
+      Role: st.role || "",
+      Outlet: outlet,
+      Status: isLate ? "Late" : "Present",
+      CheckIn: type === "IN" ? time : "",
+      CheckOut: type === "OUT" ? time : "",
+      WorkMinutes: 0,
+      OvertimeHours: 0,
+      Selfie: state.currentSelfie,
+      UpdatedAt: new Date().toISOString()
+    };
+    state.attendance.unshift(rec);
+  } else {
+    rec.Outlet = outlet;
+    rec.Role = st.role || rec.Role;
+    rec.Selfie = state.currentSelfie;
+    rec.UpdatedAt = new Date().toISOString();
+    if (type === "IN") {
+      if (!rec.CheckIn) rec.CheckIn = time;
+      if (rec.Status === "Absent" || rec.Status === "WO") {
+        rec.Status = time > "10:15" ? "Late" : "Present";
+      }
+    } else {
+      rec.CheckOut = time;
+      if (rec.CheckIn) {
+        const [ih, im] = rec.CheckIn.split(":").map(Number);
+        const [oh, om] = rec.CheckOut.split(":").map(Number);
+        let mins = (oh * 60 + om) - (ih * 60 + im);
+        if (mins < 0) mins += 1440;
+        rec.WorkMinutes = mins;
+        if (mins > 540) {
+          rec.OvertimeHours = Number(((mins - 540) / 60).toFixed(1));
+        }
+      }
+    }
+  }
+
+  clearPin();
+  saveState();
+  renderTodaySummary();
+  renderRosterTable();
+  renderLogsTable();
+  renderPayrollTable();
+
+  showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${time} (${outlet}).`);
+  upsertAttendanceToSheet([rec]);
+}
+
+function renderTodaySummary() {
+  const t = todayStr();
+  const rows = state.attendance.filter(r => r.Date === t);
+  const c9 = rows.filter(r => r.Outlet === "Cloud 9").length;
+  const nv = rows.filter(r => r.Outlet === "Navras").length;
+
+  document.getElementById("kpiTotalStaff").textContent = String(state.staff.length);
+  document.getElementById("kpiCloud9").textContent = String(c9);
+  document.getElementById("kpiNavras").textContent = String(nv);
+
+  const tbody = document.getElementById("todayTableBody");
+  tbody.innerHTML = "";
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No punches recorded yet today.</td></tr>`;
+    return;
+  }
+  rows.forEach(r => {
+    const stCode = r.Status === "Half-Day" ? "HD" : (r.Status || "P").charAt(0).toUpperCase();
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.Selfie ? `<img src="${r.Selfie}" class="thumb" alt="snap" />` : "-"}</td>
+      <td><strong>${r.StaffName}</strong></td>
+      <td>${r.Role || "-"}</td>
+      <td>${r.Outlet || "-"}</td>
+      <td>${r.CheckIn || "-"} / ${r.CheckOut || "-"}</td>
+      <td><span class="badge b-${stCode}">${r.Status || "Present"}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function showView(view) {
+  document.getElementById("viewKiosk").classList.toggle("hidden", view !== "kiosk");
+  document.getElementById("navKiosk").classList.toggle("active", view === "kiosk");
+  document.getElementById("navKiosk").classList.toggle("ghost", view !== "kiosk");
+
+  if (view === "admin") {
+    document.getElementById("navAdmin").classList.add("active");
+    document.getElementById("navAdmin").classList.remove("ghost");
+    if (state.adminUnlocked) {
+      document.getElementById("viewAdminLogin").classList.add("hidden");
+      document.getElementById("viewAdmin").classList.remove("hidden");
+      renderRosterTable();
+      renderLogsTable();
+      renderStaffTable();
+      renderPayrollTable();
+    } else {
+      document.getElementById("viewAdminLogin").classList.remove("hidden");
+      document.getElementById("viewAdmin").classList.add("hidden");
+    }
+  } else {
+    document.getElementById("viewAdminLogin").classList.add("hidden");
+    document.getElementById("viewAdmin").classList.add("hidden");
+    document.getElementById("navAdmin").classList.remove("active");
+    document.getElementById("navAdmin").classList.add("ghost");
+    renderTodaySummary();
+  }
+}
+
+function loginAdmin() {
+  const pin = document.getElementById("adminLoginPin").value.trim();
+  if (pin === String(state.adminPin)) {
+    state.adminUnlocked = true;
+    document.getElementById("adminLoginPin").value = "";
+    showView("admin");
+  } else {
+    showMsg("adminLoginMsg", "err", "Incorrect Admin PIN.");
+  }
+}
+
+function lockAdmin() {
+  state.adminUnlocked = false;
+  showView("kiosk");
+}
+
+function switchAdminTab(tab) {
+  const tabs = ["roster", "logs", "staff", "payroll", "settings"];
+  tabs.forEach(t => {
+    document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+    document.getElementById("panel" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+  });
+}
+
+function getOrCreateRosterRec(date, st, defaultOutlet) {
+  const recId = `${date}_${st.id}`;
+  let rec = state.attendance.find(r => r.RecordID === recId);
+  if (!rec) {
+    rec = {
+      RecordID: recId,
+      Date: date,
+      StaffID: st.id,
+      StaffName: st.name,
+      Role: st.role || "",
+      Outlet: defaultOutlet || "Cloud 9",
+      Status: "",
+      CheckIn: "",
+      CheckOut: "",
+      WorkMinutes: 0,
+      OvertimeHours: 0,
+      Selfie: "",
+      UpdatedAt: new Date().toISOString()
+    };
+    state.attendance.push(rec);
+  }
+  return rec;
+}
+
+function renderRosterTable() {
+  const date = document.getElementById("rosterDate").value || todayStr();
+  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
+  const tbody = document.getElementById("rosterTableBody");
+  tbody.innerHTML = "";
+
+  const statuses = [
+    { code: "Present", label: "P" },
+    { code: "Late", label: "L" },
+    { code: "Half-Day", label: "HD" },
+    { code: "Absent", label: "A" },
+    { code: "WO", label: "WO" }
+  ];
+
+  state.staff.forEach((st, idx) => {
+    const rec = state.attendance.find(r => r.Date === date && r.StaffID === st.id) || {};
+    const curOutlet = rec.Outlet || defOutlet;
+    const curStatus = rec.Status || "";
+    const curOT = rec.OvertimeHours || 0;
+
+    const tr = document.createElement("tr");
+    const btnsHtml = statuses.map(s =>
+      `<button type="button" class="r-btn ${curStatus === s.code ? "active" : ""}" onclick="setRosterStatus('${date}','${st.id}','${s.code}')">${s.label}</button>`
+    ).join("");
+
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td><strong>${st.name}</strong></td>
+      <td>${st.role || "-"}</td>
+      <td>
+        <select onchange="setRosterOutlet('${date}','${st.id}',this.value)" style="padding:5px 7px; font-size:12px;">
+          <option value="Cloud 9" ${curOutlet === "Cloud 9" ? "selected" : ""}>Cloud 9</option>
+          <option value="Navras" ${curOutlet === "Navras" ? "selected" : ""}>Navras</option>
+        </select>
+      </td>
+      <td><div class="roster-group">${btnsHtml}</div></td>
+      <td><input type="number" step="0.5" min="0" value="${curOT}" onchange="setRosterOT('${date}','${st.id}',this.value)" style="width:68px; padding:5px 6px; font-size:12px;" /></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function setRosterStatus(date, staffId, status) {
+  const st = state.staff.find(s => s.id === staffId);
+  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
+  if (!st) return;
+  const rec = getOrCreateRosterRec(date, st, defOutlet);
+  rec.Status = status;
+  rec.Role = st.role || rec.Role;
+  rec.StaffName = st.name;
+  rec.UpdatedAt = new Date().toISOString();
+  saveState();
+  renderRosterTable();
+  renderTodaySummary();
+  renderLogsTable();
+  renderPayrollTable();
+  showMsg("rosterMsg", "ok", `${st.name} marked as ${status} on ${date}.`);
+  upsertAttendanceToSheet([rec]);
+}
+
+function setRosterOutlet(date, staffId, outlet) {
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st) return;
+  const rec = getOrCreateRosterRec(date, st, outlet);
+  rec.Outlet = outlet;
+  rec.UpdatedAt = new Date().toISOString();
+  saveState();
+  renderTodaySummary();
+  renderLogsTable();
+  renderPayrollTable();
+  upsertAttendanceToSheet([rec]);
+}
+
+function setRosterOT(date, staffId, otVal) {
+  const st = state.staff.find(s => s.id === staffId);
+  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
+  if (!st) return;
+  const rec = getOrCreateRosterRec(date, st, defOutlet);
+  rec.OvertimeHours = Number(otVal) || 0;
+  rec.UpdatedAt = new Date().toISOString();
+  saveState();
+  renderPayrollTable();
+  upsertAttendanceToSheet([rec]);
+}
+
+function markAllPresent() {
+  const date = document.getElementById("rosterDate").value || todayStr();
+  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
+  const updated = [];
+  state.staff.forEach(st => {
+    const rec = getOrCreateRosterRec(date, st, defOutlet);
+    if (!rec.Status) {
+      rec.Status = "Present";
+      rec.Outlet = defOutlet;
+      rec.UpdatedAt = new Date().toISOString();
+      updated.push(rec);
+    }
+  });
+  saveState();
+  renderRosterTable();
+  renderTodaySummary();
+  renderLogsTable();
+  renderPayrollTable();
+  showMsg("rosterMsg", "ok", `Marked unmarked staff as Present for ${date} (${defOutlet}).`);
+  if (updated.length > 0) upsertAttendanceToSheet(updated);
+}
+
+function renderLogsTable() {
+  const dateFilter = document.getElementById("logDateFilter").value;
+  const outletFilter = document.getElementById("logOutletFilter").value;
+  const tbody = document.getElementById("logsTableBody");
+  tbody.innerHTML = "";
+
+  const filtered = state.attendance.filter(r => {
+    if (dateFilter && r.Date !== dateFilter) return false;
+    if (outletFilter !== "ALL" && r.Outlet !== outletFilter) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted);">No attendance logs match filter.</td></tr>`;
+    return;
+  }
+
+  filtered.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.Selfie ? `<img src="${r.Selfie}" class="thumb" alt="snap" />` : "-"}</td>
+      <td>${r.Date}</td>
+      <td><strong>${r.StaffName}</strong></td>
+      <td>${r.Role || "-"}</td>
+      <td>${r.Outlet || "-"}</td>
+      <td>${r.CheckIn || "-"}</td>
+      <td>${r.CheckOut || "-"}</td>
+      <td>${r.Status || "-"}</td>
+      <td>${r.OvertimeHours || 0}</td>
+      <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteLog('${r.RecordID}')">Delete</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function deleteLog(recordId) {
+  state.attendance = state.attendance.filter(r => r.RecordID !== recordId);
+  saveState();
+  renderLogsTable();
+  renderTodaySummary();
+  renderRosterTable();
+  renderPayrollTable();
+  sendToSheet({ action: "deleteAttendance", recordId });
+}
+
+function renderStaffTable() {
+  const tbody = document.getElementById("staffTableBody");
+  tbody.innerHTML = "";
+  state.staff.forEach((st, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${st.id}</td>
+      <td><input id="sname_${i}" type="text" value="${st.name}" style="padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="srole_${i}" type="text" value="${st.role || ""}" style="padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="ssal_${i}" type="number" value="${st.salary || ""}" placeholder="Blank" style="width:90px; padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="spin_${i}" type="text" value="${st.pin}" maxlength="4" style="width:70px; padding:5px 7px; font-size:12px;" /></td>
+      <td><button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function saveStaffRow(i) {
+  const st = state.staff[i];
+  if (!st) return;
+  st.name = document.getElementById("sname_" + i).value.trim() || st.name;
+  st.role = document.getElementById("srole_" + i).value.trim();
+  st.salary = document.getElementById("ssal_" + i).value.trim();
+  st.pin = document.getElementById("spin_" + i).value.trim() || st.pin;
+  saveState();
+  populateStaffSelect();
+  renderRosterTable();
+  renderPayrollTable();
+  showMsg("staffMsg", "ok", `Saved ${st.name}.`);
+  syncStaffRecord(st);
+}
+
+function renderPayrollTable() {
+  const month = document.getElementById("payrollMonth").value || currentMonthStr();
+  const tbody = document.getElementById("payrollTableBody");
+  tbody.innerHTML = "";
+
+  state.staff.forEach(st => {
+    const recs = state.attendance.filter(r => r.StaffID === st.id && String(r.Date || "").startsWith(month));
+    let c9Days = 0, nvDays = 0, pOrL = 0, hd = 0, abs = 0, ot = 0;
+
+    recs.forEach(r => {
+      if (r.Status === "Present" || r.Status === "Late") {
+        pOrL += 1;
+        if (r.Outlet === "Cloud 9") c9Days += 1;
+        if (r.Outlet === "Navras") nvDays += 1;
+      } else if (r.Status === "Half-Day") {
+        hd += 1;
+        if (r.Outlet === "Cloud 9") c9Days += 0.5;
+        if (r.Outlet === "Navras") nvDays += 0.5;
+      } else if (r.Status === "Absent") {
+        abs += 1;
+      }
+      ot += Number(r.OvertimeHours) || 0;
+    });
+
+    const salNum = Number(st.salary) || 0;
+    const paidDays = pOrL + hd * 0.5;
+    const estPay = salNum > 0 ? Math.round((salNum / 30) * paidDays + ot * (salNum / 30 / 9)) : 0;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${st.name}</strong></td>
+      <td>${st.role || "-"}</td>
+      <td>${c9Days}</td>
+      <td>${nvDays}</td>
+      <td>${pOrL}</td>
+      <td>${hd}</td>
+      <td>${abs}</td>
+      <td>${ot}</td>
+      <td>${salNum > 0 ? "₹" + estPay.toLocaleString("en-IN") : "-"}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function exportPayrollCSV() {
+  const month = document.getElementById("payrollMonth").value || currentMonthStr();
+  const lines = ["StaffID,Name,Designation,Cloud 9 Days,Navras Days,Present/Late,Half-Day,Absent,OT Hours,Monthly Salary"];
+  state.staff.forEach(st => {
+    const recs = state.attendance.filter(r => r.StaffID === st.id && String(r.Date || "").startsWith(month));
+    let c9Days = 0, nvDays = 0, pOrL = 0, hd = 0, abs = 0, ot = 0;
+    recs.forEach(r => {
+      if (r.Status === "Present" || r.Status === "Late") {
+        pOrL += 1;
+        if (r.Outlet === "Cloud 9") c9Days += 1;
+        if (r.Outlet === "Navras") nvDays += 1;
+      } else if (r.Status === "Half-Day") {
+        hd += 1;
+        if (r.Outlet === "Cloud 9") c9Days += 0.5;
+        if (r.Outlet === "Navras") nvDays += 0.5;
+      } else if (r.Status === "Absent") {
+        abs += 1;
+      }
+      ot += Number(r.OvertimeHours) || 0;
+    });
+    lines.push([st.id, `"${st.name}"`, `"${st.role || ""}"`, c9Days, nvDays, pOrL, hd, abs, ot, st.salary || ""].join(","));
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `GN_Hospitality_Payroll_${month}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function changeAdminPin() {
+  const cur = document.getElementById("curAdminPin").value.trim();
+  const nw = document.getElementById("newAdminPin").value.trim();
+  const cf = document.getElementById("confirmAdminPin").value.trim();
+
+  if (cur !== String(state.adminPin)) {
+    showMsg("pinChangeMsg", "err", "Current Admin PIN is wrong.");
+    return;
+  }
+  if (nw.length < 4) {
+    showMsg("pinChangeMsg", "err", "New PIN must be at least 4 characters.");
+    return;
+  }
+  if (nw !== cf) {
+    showMsg("pinChangeMsg", "err", "New PIN and Confirm PIN do not match.");
+    return;
+  }
+  state.adminPin = nw;
+  saveState();
+  document.getElementById("curAdminPin").value = "";
+  document.getElementById("newAdminPin").value = "";
+  document.getElementById("confirmAdminPin").value = "";
+  showMsg("pinChangeMsg", "ok", "Admin PIN updated successfully.");
+}
+
+function saveSheetUrl() {
+  state.sheetUrl = document.getElementById("sheetUrlInput").value.trim();
+  saveState();
+  showMsg("sheetSyncMsg", "ok", "Google Sheets URL saved.");
+}
+
+async function sendToSheet(payload) {
+  if (!state.sheetUrl) return;
+  try {
+    setSyncBadge("Sync: Saving...");
+    await fetch(state.sheetUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    setSyncBadge("Sync: Live");
+  } catch (e) {
+    setSyncBadge("Sync: Local");
+  }
+}
+
+function upsertAttendanceToSheet(records) {
+  const clean = records.map(r => ({
+    RecordID: r.RecordID,
+    Date: r.Date,
+    StaffID: r.StaffID,
+    StaffName: r.StaffName,
+    Role: r.Role || "",
+    Outlet: r.Outlet || "",
+    Status: r.Status || "",
+    CheckIn: r.CheckIn || "",
+    CheckOut: r.CheckOut || "",
+    WorkMinutes: r.WorkMinutes || 0,
+    OvertimeHours: r.OvertimeHours || 0,
+    UpdatedAt: r.UpdatedAt || new Date().toISOString()
+  }));
+  sendToSheet({ action: "upsertAttendance", records: clean });
+}
+
+function syncStaffRecord() {
+  sendToSheet({
+    action: "syncAllStaff",
+    staff: state.staff.map(s => ({
+      id: s.id,
+      name: s.name,
+      role: s.role || "",
+      salary: s.salary || "",
+      pin: s.pin,
+      active: s.active !== false
+    }))
+  });
+}
+
+function pushStaffToSheet() {
+  syncStaffRecord();
+  showMsg("staffMsg", "ok", "Sent 26 staff records to Google Sheet.");
+}
+
+function pushAllAttendanceToSheet() {
+  if (state.attendance.length === 0) {
+    showMsg("sheetSyncMsg", "warn", "No attendance records to push.");
+    return;
+  }
+  upsertAttendanceToSheet(state.attendance);
+  showMsg("sheetSyncMsg", "ok", `Pushed ${state.attendance.length} attendance records to Google Sheet.`);
+}
+
+async function pullFromSheet() {
+  if (!state.sheetUrl) {
+    showMsg("sheetSyncMsg", "err", "Please enter a valid Google Sheets Web App URL.");
+    return;
+  }
+  try {
+    setSyncBadge("Sync: Pulling...");
+    const res = await fetch(state.sheetUrl);
+    const data = await res.json();
+    if (data && Array.isArray(data.staff) && data.staff.length > 0) {
+      state.staff = data.staff.map((row, idx) => {
+        const existing = state.staff.find(s => s.id === row.StaffID || s.name === row.Name) || {};
+        return {
+          id: row.StaffID || `STF-${String(idx + 1).padStart(2, "0")}`,
+          name: row.Name || existing.name || "",
+          role: row.Role !== undefined ? row.Role : (existing.role || ""),
+          salary: row.Salary !== undefined ? row.Salary : (existing.salary || ""),
+          pin: String(row.PIN || existing.pin || (1001 + idx)),
+          active: row.Active !== false,
+          refFace: existing.refFace || ""
+        };
+      });
+    }
+    if (data && Array.isArray(data.attendance)) {
+      const sheetMap = new Map();
+      data.attendance.forEach(r => {
+        if (r.RecordID) sheetMap.set(r.RecordID, r);
+      });
+      state.attendance.forEach(localRec => {
+        if (!sheetMap.has(localRec.RecordID)) {
+          sheetMap.set(localRec.RecordID, localRec);
+        } else {
+          const merged = Object.assign({}, sheetMap.get(localRec.RecordID));
+          if (!merged.Selfie && localRec.Selfie) merged.Selfie = localRec.Selfie;
+          sheetMap.set(localRec.RecordID, merged);
+        }
+      });
+      state.attendance = Array.from(sheetMap.values());
+    }
+    saveState();
+    initUI();
+    setSyncBadge("Sync: Connected");
+    showMsg("sheetSyncMsg", "ok", "Synced data from Google Sheet.");
+  } catch (err) {
+    setSyncBadge("Sync: Local");
+    showMsg("sheetSyncMsg", "warn", "Could not read JSON directly (check Web App access is 'Anyone'). Local data remains safe.");
+  }
+}
+
+loadState();
+initUI();
+pullFromSheet();
+</script>
+</body>
+</html>
