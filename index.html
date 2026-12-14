@@ -518,8 +518,8 @@
 </main>
 
 <script>
-const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbz_UIhhCQ28yiCXESOzOQbETRukJaIgo_hbatFtm50Bj_a__wjICL78fy9_lEx6BlsJ/exec";
-const STORAGE_KEY = "gn_hosp_attendance_v7";
+const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbz7Br4KlAjkvsnfgBqso6XXOsC4I7dUVhQ7qNu40CaRVoDDBOy6qEY_hix07Nmk7bNz/exec";
+const STORAGE_KEY = "gn_hosp_attendance_v8";
 
 const INITIAL_STAFF = [
   { id: "STF-01", name: "Sukhendu Naskar", role: "HEAD CHEF", salary: "", pin: "1001", active: true, refFace: "" },
@@ -584,7 +584,7 @@ function loadState() {
       }
       if (!Array.isArray(state.attendance)) state.attendance = [];
       if (!state.adminPin) state.adminPin = "1234";
-      if (!state.sheetUrl) state.sheetUrl = DEFAULT_SHEET_URL;
+      state.sheetUrl = DEFAULT_SHEET_URL;
     }
   } catch (e) {
     console.warn("Storage load fallback:", e);
