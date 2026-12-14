@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GN Hospitality — Cloud 9 & Navras QR Cards</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .sub { color: #475569; margin: 0 0 20px; font-size: 14px; }
+  .bar { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input { flex: 1; min-width: 260px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+  button { background: #1e3a8a; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
+  .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 20px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+  .outlet { font-size: 24px; font-weight: 800; color: #1e3a8a; margin-bottom: 4px; }
+  .hint { font-size: 13px; color: #64748b; margin-bottom: 14px; }
+  .qr-box { display: flex; justify-content: center; margin: 12px 0; }
+  .url-txt { font-size: 12px; color: #334155; word-break: break-all; margin-top: 10px; }
+  @media print { .bar, button { display: none; } body { background: #fff; padding: 0; } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>GN Hospitality — Outlet QR Codes</h1>
+  <p class="sub">Print or display at Cloud 9 and Navras counters for staff attendance check-in/out.</p>
+  <div class="bar">
+    <input id="targetUrl" type="text" value="https://skol04061996.github.io/G.N-Hospitality/" />
+    <button type="button" onclick="renderQRs()">Update QR Codes</button>
+    <button type="button" onclick="window.print()">Print Cards</button>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <div class="outlet">CLOUD 9</div>
+      <div class="hint">GN Hospitality Staff Attendance Kiosk</div>
+      <div id="qrCloud9" class="qr-box"></div>
+      <div id="urlLabel1" class="url-txt"></div>
+    </div>
+    <div class="card">
+      <div class="outlet">NAVRAS</div>
+      <div class="hint">GN Hospitality Staff Attendance Kiosk</div>
+      <div id="qrNavras" class="qr-box"></div>
+      <div id="urlLabel2" class="url-txt"></div>
+    </div>
+  </div>
+</div>
+<script>
+function renderQRs() {
+  const u = document.getElementById("targetUrl").value.trim() || "https://skol04061996.github.io/G.N-Hospitality/";
+  document.getElementById("qrCloud9").innerHTML = "";
+  document.getElementById("qrNavras").innerHTML = "";
+  document.getElementById("urlLabel1").textContent = u;
+  document.getElementById("urlLabel2").textContent = u;
+  new QRCode(document.getElementById("qrCloud9"), { text: u, width: 220, height: 220 });
+  new QRCode(document.getElementById("qrNavras"), { text: u, width: 220, height: 220 });
+}
+renderQRs();
+</script>
+</body>
+</html>
