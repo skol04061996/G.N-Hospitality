@@ -177,6 +177,9 @@
     background: #0f172a;
     display: block;
   }
+  video.mirror-preview { transform: scaleX(-1); }
+  .thumb-pair { display: inline-flex; gap: 4px; align-items: center; }
+  .audit-photos.cols-3 { grid-template-columns: repeat(3, 1fr); }
   .snap-empty {
     height: 90px;
     display: flex;
@@ -428,19 +431,22 @@
 
         <div class="cam-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong style="font-size:12px;">Selfie / Photo Snapshot (Optional)</strong>
+            <strong id="camBoxTitle" style="font-size:12px;">Selfie / Photo Snapshot (Optional)</strong>
             <span id="refBadge" class="badge b-WO">No Ref Photo</span>
           </div>
-          <video id="camVideo" autoplay playsinline muted class="hidden"></video>
+          <video id="camVideo" autoplay playsinline muted class="hidden mirror-preview"></video>
           <canvas id="camCanvas" class="hidden"></canvas>
           <img id="selfiePreview" class="snap hidden" alt="Selfie snapshot" />
-          <div id="selfieEmpty" class="snap-empty">Camera off — tap Start Camera to take a live selfie</div>
+          <div id="selfieEmpty" class="snap-empty">Camera off — tap Start Camera or Take Photo</div>
           <div class="cam-controls">
             <button type="button" class="btn btn-secondary btn-sm" onclick="startCamera()">Start Camera</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="captureSelfie()">Capture Selfie</button>
+            <button type="button" id="btnFlipCam" class="btn btn-secondary btn-sm" onclick="flipCamera()">Flip Cam (Front)</button>
+            <button type="button" id="btnNativeCamera" class="btn btn-secondary btn-sm" onclick="openNativeCamera()">Take Photo</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="stopCamera(true)">Stop Camera</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="enrollRefFace()">Save Ref Photo</button>
           </div>
+          <input id="nativeCamInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleNativeCameraFile(event)" />
           <div id="faceMatchText" style="font-size:12px; color:var(--muted); margin-top:6px;">Camera idle. You can punch with PIN alone or capture a selfie.</div>
         </div>
 
@@ -811,6 +817,18 @@
                 Lock outlet selection when opened from QR code
               </label>
             </div>
+            <div class="field">
+              <label class="inline-check">
+                <input id="requireSelfieCheck" type="checkbox" />
+                Require selfie photo before Check-In / Check-Out
+              </label>
+            </div>
+            <div class="field">
+              <label class="inline-check">
+                <input id="cloudPhotoSyncCheck" type="checkbox" />
+                Upload punch photos to Google Drive (requires updated Code.gs)
+              </label>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
               <button type="button" class="btn btn-primary" onclick="saveShiftConfig()">Save Rules</button>
               <button type="button" id="btnUnlockOutletAdmin" class="btn btn-secondary hidden" onclick="unlockOutletByAdmin()">Unlock Current QR Outlet</button>
@@ -957,7 +975,13 @@ function createDefaultState() {
     deletedIds: {},
     payrollConfig: { woPaid: true, daysBasis: "30" },
     payrollAdjustments: {},
-    shiftConfig: { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true }
+    shiftConfig: {
+      lateCutoff: "10:15",
+      standardShiftHours: 9,
+      autoLockQrOutlet: true,
+      requireSelfie: false,
+      cloudPhotoSync: false
+    }
   };
 }
 
@@ -966,6 +990,7 @@ let adminUnlocked = false;
 let outletLockedByQr = false;
 let currentSelfie = "";
 let camStream = null;
+let camFacingMode = "user";
 let idbPromise = null;
 let pendingDeleteId = null;
 let isSyncing = false;
@@ -1146,12 +1171,22 @@ async function idbGetAllPhotos() {
   });
 }
 
-function getPhotoForAttendance(rec) {
+function getPhotoForAttendance(rec, kind) {
   if (!rec) return "";
-  if (rec.SelfieKey && photoCache.has(rec.SelfieKey)) return photoCache.get(rec.SelfieKey);
-  if (photoCache.has("att_" + rec.RecordID)) return photoCache.get("att_" + rec.RecordID);
-  if (rec.Selfie && rec.Selfie.startsWith("data:image")) return rec.Selfie;
-  return "";
+  if (kind === "in") {
+    if (rec.CheckInSelfieKey && photoCache.has(rec.CheckInSelfieKey)) return photoCache.get(rec.CheckInSelfieKey);
+    if (photoCache.has("att_in_" + rec.RecordID)) return photoCache.get("att_in_" + rec.RecordID);
+    if (rec.SelfieKey && photoCache.has(rec.SelfieKey)) return photoCache.get(rec.SelfieKey);
+    if (photoCache.has("att_" + rec.RecordID)) return photoCache.get("att_" + rec.RecordID);
+    if (rec.Selfie && rec.Selfie.startsWith("data:image")) return rec.Selfie;
+    return rec.CheckInPhotoUrl || "";
+  }
+  if (kind === "out") {
+    if (rec.CheckOutSelfieKey && photoCache.has(rec.CheckOutSelfieKey)) return photoCache.get(rec.CheckOutSelfieKey);
+    if (photoCache.has("att_out_" + rec.RecordID)) return photoCache.get("att_out_" + rec.RecordID);
+    return rec.CheckOutPhotoUrl || "";
+  }
+  return getPhotoForAttendance(rec, "in") || getPhotoForAttendance(rec, "out");
 }
 
 function hasRefPhoto(st) {
@@ -1159,15 +1194,28 @@ function hasRefPhoto(st) {
   return Boolean(st.hasRefPhoto || st.refFace || photoCache.has("ref_" + st.id));
 }
 
-async function setAttendancePhoto(rec, dataUrl) {
+async function setAttendancePhoto(rec, dataUrl, kind) {
   if (!rec || !dataUrl) return;
-  const key = "att_" + rec.RecordID;
+  const k = kind === "out" ? "out" : "in";
+  const key = `att_${k}_${rec.RecordID}`;
   photoCache.set(key, dataUrl);
-  rec.SelfieKey = key;
+  if (k === "out") {
+    rec.CheckOutSelfieKey = key;
+  } else {
+    rec.CheckInSelfieKey = key;
+    rec.SelfieKey = key;
+  }
   const saved = await idbPut("photos", key, dataUrl);
   if (saved) {
     delete rec.Selfie;
     saveState();
+  }
+  if (state.shiftConfig && state.shiftConfig.cloudPhotoSync) {
+    enqueueSyncOperation("uploadPhoto", `${rec.RecordID}_${k}`, {
+      recordId: rec.RecordID,
+      kind: k,
+      dataUrl
+    });
   }
 }
 
@@ -1424,7 +1472,10 @@ function initUI() {
   document.getElementById("lateCutoffInput").value = getLateCutoff();
   document.getElementById("shiftHoursInput").value = String(getStandardShiftHours());
   document.getElementById("autoLockQrCheck").checked = state.shiftConfig.autoLockQrOutlet !== false;
+  document.getElementById("requireSelfieCheck").checked = Boolean(state.shiftConfig.requireSelfie);
+  document.getElementById("cloudPhotoSyncCheck").checked = Boolean(state.shiftConfig.cloudPhotoSync);
 
+  updateCamPolicyUI();
   updateOutletUI();
   updateHeaderAndCounts();
   populateStaffSelect();
@@ -1531,7 +1582,43 @@ function clearPin() {
   document.getElementById("kioskPin").value = "";
 }
 
-/* ---------- CAMERA & COMPRESSED SNAPSHOT ---------- */
+/* ---------- CAMERA, WATERMARK & NATIVE FALLBACK ---------- */
+function updateCamPolicyUI() {
+  const req = Boolean(state.shiftConfig && state.shiftConfig.requireSelfie);
+  const titleEl = document.getElementById("camBoxTitle");
+  if (titleEl) {
+    titleEl.textContent = req ? "Selfie / Photo Snapshot (Required)" : "Selfie / Photo Snapshot (Optional)";
+  }
+  const flipBtn = document.getElementById("btnFlipCam");
+  if (flipBtn) {
+    flipBtn.textContent = camFacingMode === "user" ? "Flip Cam (Front)" : "Flip Cam (Back)";
+  }
+  const vid = document.getElementById("camVideo");
+  if (vid) vid.classList.toggle("mirror-preview", camFacingMode === "user");
+  const nativeInp = document.getElementById("nativeCamInput");
+  if (nativeInp) nativeInp.capture = camFacingMode;
+}
+
+function getSelectedStaffForCam() {
+  const sel = document.getElementById("kioskStaffSelect");
+  const staffId = sel ? sel.value : "";
+  return state.staff.find(s => s.id === staffId) || null;
+}
+
+function stampPhotoWatermark(ctx, w, h, staffName, outlet, dateStr, timeStr) {
+  if (!ctx || !w || !h) return;
+  const barH = Math.max(34, Math.round(h * 0.19));
+  ctx.fillStyle = "rgba(15, 23, 42, 0.74)";
+  ctx.fillRect(0, h - barH, w, barH);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = `bold ${Math.max(11, Math.round(barH * 0.36))}px Arial, sans-serif`;
+  ctx.textAlign = "left";
+  ctx.fillText(`${staffName || "STAFF"} • ${outlet || ""}`, 8, h - barH + Math.round(barH * 0.44), w - 16);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `600 ${Math.max(10, Math.round(barH * 0.32))}px monospace`;
+  ctx.fillText(`${dateStr} ${timeStr}`, 8, h - Math.round(barH * 0.18), w - 16);
+}
+
 function showSelfiePreview(dataUrl) {
   const img = document.getElementById("selfiePreview");
   const empty = document.getElementById("selfieEmpty");
@@ -1563,11 +1650,12 @@ function stopCamera(silent) {
 async function startCamera() {
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showMsg("kioskMsg", "warn", "Camera API not available; you can still punch with PIN.");
+      showMsg("kioskMsg", "warn", "Live camera API unavailable; tap 'Take Photo' to use phone camera.");
       return;
     }
     stopCamera(true);
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    updateCamPolicyUI();
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacingMode }, audio: false });
     const vid = document.getElementById("camVideo");
     vid.srcObject = camStream;
     vid.classList.remove("hidden");
@@ -1575,8 +1663,54 @@ async function startCamera() {
     document.getElementById("selfieEmpty").classList.add("hidden");
     showMsg("kioskMsg", "ok", "Camera started. Tap Capture Selfie or Punch directly.");
   } catch (err) {
-    showMsg("kioskMsg", "warn", "Camera permission denied or unavailable. You can still punch with PIN.");
+    showMsg("kioskMsg", "warn", "Live camera blocked/unavailable. Tap 'Take Photo' to open your phone camera.");
   }
+}
+
+function flipCamera() {
+  camFacingMode = camFacingMode === "user" ? "environment" : "user";
+  updateCamPolicyUI();
+  if (camStream) {
+    startCamera();
+  } else {
+    showMsg("kioskMsg", "ok", `Camera set to ${camFacingMode === "user" ? "Front" : "Back"}.`);
+  }
+}
+
+function openNativeCamera() {
+  const inp = document.getElementById("nativeCamInput");
+  if (inp) inp.click();
+}
+
+function handleNativeCameraFile(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+
+  const st = getSelectedStaffForCam();
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById("camCanvas");
+      const maxW = 320;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      stampPhotoWatermark(ctx, canvas.width, canvas.height, st ? st.name : "STAFF", state.kioskOutlet, todayStr(), nowTimeStr());
+      currentSelfie = canvas.toDataURL("image/jpeg", 0.62);
+      stopCamera(true);
+      showSelfiePreview(currentSelfie);
+      document.getElementById("faceMatchText").textContent = hasRefPhoto(st)
+        ? "Photo captured with timestamp (ref photo on file)."
+        : "Photo captured with timestamp.";
+      showMsg("kioskMsg", "ok", "Photo captured from phone camera.");
+    };
+    img.src = String(reader.result || "");
+  };
+  reader.readAsDataURL(file);
 }
 
 function captureFromStreamIfLive() {
@@ -1584,32 +1718,42 @@ function captureFromStreamIfLive() {
   const canvas = document.getElementById("camCanvas");
   if (!camStream || vid.classList.contains("hidden") || vid.videoWidth === 0) return false;
 
-  const maxW = 240;
+  const st = getSelectedStaffForCam();
+  const maxW = 320;
   const scale = Math.min(1, maxW / vid.videoWidth);
-  canvas.width = Math.round(vid.videoWidth * scale);
-  canvas.height = Math.round(vid.videoHeight * scale);
-  canvas.getContext("2d").drawImage(vid, 0, 0, canvas.width, canvas.height);
-  currentSelfie = canvas.toDataURL("image/jpeg", 0.55);
+  const w = Math.round(vid.videoWidth * scale);
+  const h = Math.round(vid.videoHeight * scale);
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  if (camFacingMode === "user") {
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(vid, 0, 0, w, h);
+  ctx.restore();
+  stampPhotoWatermark(ctx, w, h, st ? st.name : "STAFF", state.kioskOutlet, todayStr(), nowTimeStr());
+  currentSelfie = canvas.toDataURL("image/jpeg", 0.62);
   stopCamera(true);
   return true;
 }
 
 function captureSelfie() {
   const captured = captureFromStreamIfLive();
-  const staffId = document.getElementById("kioskStaffSelect").value;
-  const st = state.staff.find(s => s.id === staffId);
+  const st = getSelectedStaffForCam();
   const matchEl = document.getElementById("faceMatchText");
 
   if (!captured) {
-    showMsg("kioskMsg", "warn", "Camera is not active. Tap 'Start Camera' first.");
+    showMsg("kioskMsg", "warn", "Live camera is off. Tap 'Start Camera' or 'Take Photo'.");
     matchEl.textContent = currentSelfie ? "Using previously captured selfie." : "Camera off — no selfie captured.";
     return;
   }
 
   showSelfiePreview(currentSelfie);
   matchEl.textContent = hasRefPhoto(st)
-    ? "Selfie captured (reference photo is on file for visual review)."
-    : "Selfie captured (no reference photo enrolled yet).";
+    ? "Selfie captured with timestamp (reference photo on file)."
+    : "Selfie captured with timestamp (no reference photo enrolled yet).";
 }
 
 async function enrollRefFace() {
@@ -1722,6 +1866,11 @@ function handlePunch(type, forceConfirm) {
   captureFromStreamIfLive();
   const snap = currentSelfie || "";
 
+  if (state.shiftConfig && state.shiftConfig.requireSelfie && !snap) {
+    showMsg("kioskMsg", "err", "Selfie required: Tap 'Start Camera' or 'Take Photo' before punching.");
+    return;
+  }
+
   const lateCutoff = getLateCutoff();
   if (!targetRec) {
     const status = type === "IN"
@@ -1767,7 +1916,7 @@ function handlePunch(type, forceConfirm) {
   }
 
   if (snap) {
-    setAttendancePhoto(targetRec, snap);
+    setAttendancePhoto(targetRec, snap, type === "IN" ? "in" : "out");
     currentSelfie = "";
     showSelfiePreview("");
     document.getElementById("faceMatchText").textContent = "Selfie saved with punch.";
@@ -1791,6 +1940,20 @@ function handlePunch(type, forceConfirm) {
 }
 
 /* ---------- TODAY SUMMARY ---------- */
+function renderThumbPairHtml(rec, initials) {
+  const inPhoto = getPhotoForAttendance(rec, "in");
+  const outPhoto = getPhotoForAttendance(rec, "out");
+  if (!inPhoto && !outPhoto) return `<span class="thumb-empty">${initials}</span>`;
+  const parts = [];
+  if (inPhoto) {
+    parts.push(`<img src="${escapeHtml(inPhoto)}" class="thumb" title="Check-In Selfie" alt="in" onclick="openPhotoModal('${escapeHtml(rec.RecordID)}','in')" />`);
+  }
+  if (outPhoto && outPhoto !== inPhoto) {
+    parts.push(`<img src="${escapeHtml(outPhoto)}" class="thumb" title="Check-Out Selfie" alt="out" onclick="openPhotoModal('${escapeHtml(rec.RecordID)}','out')" />`);
+  }
+  return `<div class="thumb-pair">${parts.join("")}</div>`;
+}
+
 function renderTodaySummary() {
   const t = todayStr();
   document.getElementById("todayLabel").textContent = t;
@@ -1811,11 +1974,10 @@ function renderTodaySummary() {
   }
   rows.forEach(r => {
     const stCode = r.Status === "Half-Day" ? "HD" : (r.Status === "WO" ? "WO" : (r.Status || "P").charAt(0).toUpperCase());
-    const photo = getPhotoForAttendance(r);
     const initials = escapeHtml((r.StaffName || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase());
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${photo ? `<img src="${escapeHtml(photo)}" class="thumb" alt="snap" onclick="openPhotoModal('${escapeHtml(r.RecordID)}')" />` : `<span class="thumb-empty">${initials}</span>`}</td>
+      <td>${renderThumbPairHtml(r, initials)}</td>
       <td><strong>${escapeHtml(r.StaffName)}</strong></td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
@@ -1826,11 +1988,12 @@ function renderTodaySummary() {
   });
 }
 
-function openPhotoModal(recordId) {
+function openPhotoModal(recordId, kind) {
   const rec = state.attendance.find(r => r.RecordID === recordId);
-  const src = getPhotoForAttendance(rec);
+  const src = getPhotoForAttendance(rec, kind);
   if (!src) return;
-  document.getElementById("photoModalTitle").textContent = `${rec.StaffName} — ${rec.Date}`;
+  const label = kind === "out" ? "Check-Out" : (kind === "in" ? "Check-In" : "Snapshot");
+  document.getElementById("photoModalTitle").textContent = `${rec.StaffName} — ${rec.Date} (${label})`;
   document.getElementById("photoModalImg").src = src;
   document.getElementById("photoModal").classList.remove("hidden");
 }
@@ -1918,7 +2081,8 @@ function renderAuditGrid() {
 
   rows.forEach(r => {
     const refPhoto = photoCache.get("ref_" + r.StaffID) || "";
-    const punchPhoto = getPhotoForAttendance(r);
+    const inPhoto = getPhotoForAttendance(r, "in");
+    const outPhoto = getPhotoForAttendance(r, "out");
     const stCode = r.Status === "Half-Day" ? "HD" : (r.Status === "WO" ? "WO" : (r.Status || "P").charAt(0).toUpperCase());
 
     const card = document.createElement("div");
@@ -1931,17 +2095,21 @@ function renderAuditGrid() {
       <div style="font-size:11px; color:var(--muted); margin-top:2px;">
         ${escapeHtml(r.Outlet || "-")} | In: ${escapeHtml(r.CheckIn || "-")} | Out: ${escapeHtml(r.CheckOut || "-")}
       </div>
-      <div class="audit-photos">
+      <div class="audit-photos cols-3">
         <div class="audit-photo-box">
           <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">Ref Photo</div>
           ${refPhoto ? `<img src="${escapeHtml(refPhoto)}" alt="ref" onclick="openImagePreviewModal('${escapeHtml(r.StaffName)} (Ref)','ref_${escapeHtml(r.StaffID)}')" />` : `<div class="audit-photo-empty">No Ref</div>`}
         </div>
         <div class="audit-photo-box">
-          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">Punch Selfie</div>
-          ${punchPhoto ? `<img src="${escapeHtml(punchPhoto)}" alt="punch" onclick="openPhotoModal('${escapeHtml(r.RecordID)}')" />` : `<div class="audit-photo-empty">No Selfie</div>`}
+          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">In Selfie</div>
+          ${inPhoto ? `<img src="${escapeHtml(inPhoto)}" alt="in" onclick="openPhotoModal('${escapeHtml(r.RecordID)}','in')" />` : `<div class="audit-photo-empty">No In</div>`}
+        </div>
+        <div class="audit-photo-box">
+          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">Out Selfie</div>
+          ${outPhoto ? `<img src="${escapeHtml(outPhoto)}" alt="out" onclick="openPhotoModal('${escapeHtml(r.RecordID)}','out')" />` : `<div class="audit-photo-empty">No Out</div>`}
         </div>
       </div>
-      ${punchPhoto ? `<button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="promotePunchPhotoToRef('${escapeHtml(r.RecordID)}')">Set Punch as Ref Photo</button>` : ""}
+      ${inPhoto ? `<button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="promotePunchPhotoToRef('${escapeHtml(r.RecordID)}')">Set In Selfie as Ref Photo</button>` : ""}
     `;
     grid.appendChild(card);
   });
@@ -2141,7 +2309,6 @@ function renderLogsTable() {
   }
 
   filtered.forEach(r => {
-    const photo = getPhotoForAttendance(r);
     const initials = escapeHtml((r.StaffName || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase());
     const isConfirming = pendingDeleteId === r.RecordID;
     const actionHtml = isConfirming
@@ -2152,7 +2319,7 @@ function renderLogsTable() {
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${photo ? `<img src="${escapeHtml(photo)}" class="thumb" alt="snap" onclick="openPhotoModal('${escapeHtml(r.RecordID)}')" />` : `<span class="thumb-empty">${initials}</span>`}</td>
+      <td>${renderThumbPairHtml(r, initials)}</td>
       <td>${escapeHtml(r.Date)}</td>
       <td><strong>${escapeHtml(r.StaffName)}</strong></td>
       <td>${escapeHtml(r.Role || "-")}</td>
@@ -2179,8 +2346,10 @@ function confirmDeleteLog(recordId) {
   pendingDeleteId = null;
   state.attendance = state.attendance.filter(r => r.RecordID !== recordId);
   state.deletedIds[recordId] = new Date().toISOString();
-  photoCache.delete("att_" + recordId);
-  idbDelete("photos", "att_" + recordId);
+  ["att_" + recordId, "att_in_" + recordId, "att_out_" + recordId].forEach(k => {
+    photoCache.delete(k);
+    idbDelete("photos", k);
+  });
   saveState();
   renderLogsTable();
   renderTodaySummary();
@@ -2597,6 +2766,8 @@ function saveShiftConfig() {
   const cutoff = normalizeTimeStr(document.getElementById("lateCutoffInput").value) || "10:15";
   const hours = Number(document.getElementById("shiftHoursInput").value);
   const autoLock = document.getElementById("autoLockQrCheck").checked;
+  const requireSelfie = document.getElementById("requireSelfieCheck").checked;
+  const cloudPhotoSync = document.getElementById("cloudPhotoSyncCheck").checked;
   if (!hours || hours < 1 || hours > 24) {
     showMsg("shiftConfigMsg", "err", "Standard shift hours must be between 1 and 24.");
     return;
@@ -2604,10 +2775,13 @@ function saveShiftConfig() {
   state.shiftConfig = {
     lateCutoff: cutoff,
     standardShiftHours: hours,
-    autoLockQrOutlet: autoLock
+    autoLockQrOutlet: autoLock,
+    requireSelfie,
+    cloudPhotoSync
   };
   saveState();
-  showMsg("shiftConfigMsg", "ok", `Saved rules: Late after ${cutoff}, Shift ${hours}h, QR auto-lock ${autoLock ? "ON" : "OFF"}.`);
+  updateCamPolicyUI();
+  showMsg("shiftConfigMsg", "ok", `Saved rules: Late after ${cutoff}, Shift ${hours}h, Selfie ${requireSelfie ? "Required" : "Optional"}, Drive Photos ${cloudPhotoSync ? "ON" : "OFF"}.`);
 }
 
 /* ---------- ADMIN PIN & SETTINGS ---------- */
@@ -2662,7 +2836,9 @@ function sanitizeAttendanceForSheet(r) {
     CheckOut: normalizeTimeStr(r.CheckOut),
     WorkMinutes: r.WorkMinutes || 0,
     OvertimeHours: r.OvertimeHours || 0,
-    UpdatedAt: r.UpdatedAt || new Date().toISOString()
+    UpdatedAt: r.UpdatedAt || new Date().toISOString(),
+    CheckInPhotoUrl: r.CheckInPhotoUrl || "",
+    CheckOutPhotoUrl: r.CheckOutPhotoUrl || ""
   };
 }
 
@@ -2713,7 +2889,7 @@ async function postPayloadToSheet(payload) {
       try {
         const json = await res.json();
         if (json && json.ok === false) return { ok: false, reason: json.error || "server-error" };
-        return { ok: true, verified: true };
+        return { ok: true, verified: true, json };
       } catch (_) {
         return { ok: true, verified: true };
       }
@@ -2769,12 +2945,30 @@ async function flushSyncQueue() {
         payload = { action: "deleteAttendance", recordId: item.data.recordId };
       } else if (item.action === "syncAllStaff") {
         payload = { action: "syncAllStaff", staff: item.data.staff };
+      } else if (item.action === "uploadPhoto") {
+        payload = {
+          action: "uploadPhoto",
+          recordId: item.data.recordId,
+          kind: item.data.kind,
+          dataUrl: item.data.dataUrl
+        };
       }
       if (!payload) continue;
       const res = await postPayloadToSheet(payload);
       if (res.ok) {
+        if (item.action === "uploadPhoto" && res.json && res.json.photoUrl) {
+          const rec = state.attendance.find(r => r.RecordID === item.data.recordId);
+          if (rec) {
+            if (item.data.kind === "out") rec.CheckOutPhotoUrl = res.json.photoUrl;
+            else rec.CheckInPhotoUrl = res.json.photoUrl;
+          }
+        }
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
         if (!res.verified) anyUnverified = true;
+      } else if (item.action === "uploadPhoto" && /Unknown action/i.test(res.reason || "")) {
+        // Apps Script hasn't been updated with Code.gs yet — drop unretriable uploadPhoto so queue stays healthy
+        state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
+        showMsg("sheetSyncMsg", "warn", "Deploy updated Code.gs to Google Apps Script to enable Google Drive photo upload.");
       }
     }
 
@@ -2872,7 +3066,9 @@ function mergeSheetData(data) {
         CheckOut: normalizeTimeStr(rawRow.CheckOut),
         WorkMinutes: Number(rawRow.WorkMinutes) || 0,
         OvertimeHours: Number(rawRow.OvertimeHours) || 0,
-        UpdatedAt: rawRow.UpdatedAt || ""
+        UpdatedAt: rawRow.UpdatedAt || "",
+        CheckInPhotoUrl: String(rawRow.CheckInPhotoUrl || ""),
+        CheckOutPhotoUrl: String(rawRow.CheckOutPhotoUrl || "")
       };
 
       const localRec = mergedMap.get(recId);
@@ -2888,8 +3084,15 @@ function mergeSheetData(data) {
       if (sheetUpdatedMs > localMs) {
         const winner = Object.assign({}, cleanSheet);
         if (localRec.SelfieKey) winner.SelfieKey = localRec.SelfieKey;
+        if (localRec.CheckInSelfieKey) winner.CheckInSelfieKey = localRec.CheckInSelfieKey;
+        if (localRec.CheckOutSelfieKey) winner.CheckOutSelfieKey = localRec.CheckOutSelfieKey;
         if (localRec.Selfie && !winner.Selfie) winner.Selfie = localRec.Selfie;
+        if (!winner.CheckInPhotoUrl && localRec.CheckInPhotoUrl) winner.CheckInPhotoUrl = localRec.CheckInPhotoUrl;
+        if (!winner.CheckOutPhotoUrl && localRec.CheckOutPhotoUrl) winner.CheckOutPhotoUrl = localRec.CheckOutPhotoUrl;
         mergedMap.set(recId, winner);
+      } else {
+        if (!localRec.CheckInPhotoUrl && cleanSheet.CheckInPhotoUrl) localRec.CheckInPhotoUrl = cleanSheet.CheckInPhotoUrl;
+        if (!localRec.CheckOutPhotoUrl && cleanSheet.CheckOutPhotoUrl) localRec.CheckOutPhotoUrl = cleanSheet.CheckOutPhotoUrl;
       }
     });
 

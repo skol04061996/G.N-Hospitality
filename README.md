@@ -23,7 +23,10 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 ### 1. Staff Kiosk (`index.html`)
 - **Outlet Selection:** Tap **Cloud 9** or **Navras**, or scan the outlet's QR card (`?outlet=Cloud+9&lock=1` / `?outlet=Navras&lock=1`) to auto-select and lock that outlet.
 - **PIN Check-In / Check-Out:** Select your name, enter your 4-digit PIN (on-screen keypad or keyboard), and tap **CHECK IN** or **CHECK OUT**.
-- **Optional Selfie & Ref Photo:** Tap **Start Camera** → **Capture Selfie** (or punch directly while camera is live; the camera stops automatically after capture). Admins/staff can also save a **Ref Photo** per staff member.
+- **Selfie & Photo Capture:**
+  - Tap **Start Camera** → **Capture Selfie** (or punch directly while live camera is on), use **Flip Cam** (Front/Back with natural front mirroring), or tap **Take Photo** to use your phone's native camera app.
+  - Captured photos are automatically stamped with a **staff name, outlet, date, and time watermark**.
+  - Keeps **separate Check-In and Check-Out photos**, supports an optional **Require selfie photo** rule, and can optionally upload punch photos to **Google Drive** (`Code.gs`).
 - **Built-In Punch Protections:**
   - Punches after the configured late cutoff (default `10:15`) are automatically marked **Late**.
   - Prevents accidental double Check-In overwrites.
