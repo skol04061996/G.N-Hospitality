@@ -13,6 +13,7 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 | `qr_generator.html` | Printable QR Code Card Generator for Cloud 9 & Navras | https://skol04061996.github.io/G.N-Hospitality/qr_generator.html |
 | `qr_cloud9.png` | Ready-to-print QR card image for **Cloud 9** | https://skol04061996.github.io/G.N-Hospitality/qr_cloud9.png |
 | `qr_navras.png` | Ready-to-print QR card image for **Navras** | https://skol04061996.github.io/G.N-Hospitality/qr_navras.png |
+| `manifest.json` / `sw.js` | Offline PWA installability & app-shell caching | — |
 | `Code.gs` | Google Apps Script backend (`doGet` / `doPost`) | — |
 
 ---
@@ -20,25 +21,27 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 ## How Each Feature Works
 
 ### 1. Staff Kiosk (`index.html`)
-- **Outlet Selection:** Tap **Cloud 9** or **Navras**, or scan the outlet's QR card (`?outlet=Cloud+9` / `?outlet=Navras`) to auto-select it.
+- **Outlet Selection:** Tap **Cloud 9** or **Navras**, or scan the outlet's QR card (`?outlet=Cloud+9&lock=1` / `?outlet=Navras&lock=1`) to auto-select and lock that outlet.
 - **PIN Check-In / Check-Out:** Select your name, enter your 4-digit PIN (on-screen keypad or keyboard), and tap **CHECK IN** or **CHECK OUT**.
 - **Optional Selfie & Ref Photo:** Tap **Start Camera** → **Capture Selfie** (or punch directly while camera is live; the camera stops automatically after capture). Admins/staff can also save a **Ref Photo** per staff member.
 - **Built-In Punch Protections:**
-  - Punches after `10:15` are automatically marked **Late**.
+  - Punches after the configured late cutoff (default `10:15`) are automatically marked **Late**.
   - Prevents accidental double Check-In overwrites.
   - Asks for inline confirmation before Check-Out without a Check-In or updating an existing Check-Out.
   - Automatically closes an open shift from the previous day if a staff member works past midnight.
-  - Calculates **Work Minutes** and **Overtime Hours** beyond a 9-hour (`540`-minute) shift.
+  - Calculates **Work Minutes** and **Overtime Hours** beyond the configured standard shift (default `9` hours).
 
 ### 2. Admin Control Center (`index.html` → Admin Portal)
-- **Default Admin PIN:** `1234` (change it immediately under **Sync, Backup & PIN**). The portal stays locked on page reload.
+- **Default Admin PIN:** `1234` (change it immediately under **Sync, Rules & Backup**). The portal stays locked on page reload.
 - **Quick Roster:** Mark daily statuses (`P` Present, `L` Late, `HD` Half-Day, `A` Absent, `WO` Weekly Off), switch outlets, set overtime hours, or use **Mark Unmarked Present**.
 - **Attendance Logs:** Filter by date, outlet, or staff; view punch photos; **Edit** Check-In/Out/Status/OT; or **Delete** with two-step confirmation.
+- **Photo Audit:** Compare each staff member's **Ref Photo** side-by-side with their daily **Punch Selfie**, and promote a punch selfie to Ref Photo in one click.
 - **Staff Directory:** Edit names, designations, monthly salaries, unique 4-digit PINs, and Active/Inactive status; add new staff (`+ Add Staff`); or jump directly to **Staff ID Cards**.
-- **Monthly Payroll & CSV Export:**
+- **Monthly Payroll, Adjustments & Payslips:**
   - Choose salary divisor (**30 Days / Month** or **Actual Days in Month**) and whether **Weekly Off (WO)** counts as a paid day.
-  - Calculates **Paid Days**, **OT Hours**, and **Est. Pay (₹)** per staff member plus monthly totals.
-  - **Download CSV (with Est. Pay)** exports an Excel-ready UTF-8 CSV including `Est. Pay (INR)` and a `TOTAL` row.
+  - Enter monthly **Bonus**, **Advance**, and **Deduction** amounts per staff member to calculate **Gross (₹)** and **Net Pay (₹)**, and print individual **Monthly Payslips** (**Slip** button).
+  - **Download CSV (with Est. Pay)** exports an Excel-ready UTF-8 CSV including Gross, Bonus, Advance, Deduction, Est. Net Pay, and a `TOTAL` row.
+- **Shift, Late & QR Rules:** Configure **Late After**, **Standard Shift (Hours)**, and **Lock outlet selection when opened from QR code**.
 
 ### 3. Data Safety & Offline Sync (`index.html`)
 - **Zero-Data-Loss Local Storage:** Attendance and staff data are stored in `localStorage` (`gn_hosp_attendance_v8` + mirror backup), while photos are compressed and stored in **IndexedDB** (`gn_hosp_db_v1`) so browser storage does not overflow.

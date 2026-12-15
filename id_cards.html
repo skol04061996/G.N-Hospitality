@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>GN Hospitality — Staff ID Cards (54 × 85.6 mm)</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1e3a8a" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <style>
   :root {
     --bg: #f1f5f9;
@@ -1229,6 +1232,9 @@ async function downloadAllSelectedPNGs() {
 loadLocalData();
 loadIDBPhotos();
 syncStaffFromSheet();
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>
