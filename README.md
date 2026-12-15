@@ -26,7 +26,7 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 - **Selfie & Photo Capture:**
   - Tap **Start Camera** → **Capture Selfie** (or punch directly while live camera is on), use **Flip Cam** (Front/Back with natural front mirroring), or tap **Take Photo** to use your phone's native camera app.
   - Captured photos are automatically stamped with a **staff name, outlet, date, and time watermark**.
-  - Keeps **separate Check-In and Check-Out photos**, supports an optional **Require selfie photo** rule, and can optionally upload punch photos to **Google Drive** (`Code.gs`).
+  - Keeps **separate Check-In and Check-Out photos** locally in IndexedDB (and JSON backups) and supports an optional **Require selfie photo** rule.
 - **Built-In Punch Protections:**
   - Punches after the configured late cutoff (default `10:15`) are automatically marked **Late**.
   - Prevents accidental double Check-In overwrites.

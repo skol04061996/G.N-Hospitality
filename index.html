@@ -823,12 +823,6 @@
                 Require selfie photo before Check-In / Check-Out
               </label>
             </div>
-            <div class="field">
-              <label class="inline-check">
-                <input id="cloudPhotoSyncCheck" type="checkbox" />
-                Upload punch photos to Google Drive (requires updated Code.gs)
-              </label>
-            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
               <button type="button" class="btn btn-primary" onclick="saveShiftConfig()">Save Rules</button>
               <button type="button" id="btnUnlockOutletAdmin" class="btn btn-secondary hidden" onclick="unlockOutletByAdmin()">Unlock Current QR Outlet</button>
@@ -979,8 +973,7 @@ function createDefaultState() {
       lateCutoff: "10:15",
       standardShiftHours: 9,
       autoLockQrOutlet: true,
-      requireSelfie: false,
-      cloudPhotoSync: false
+      requireSelfie: false
     }
   };
 }
@@ -1179,12 +1172,12 @@ function getPhotoForAttendance(rec, kind) {
     if (rec.SelfieKey && photoCache.has(rec.SelfieKey)) return photoCache.get(rec.SelfieKey);
     if (photoCache.has("att_" + rec.RecordID)) return photoCache.get("att_" + rec.RecordID);
     if (rec.Selfie && rec.Selfie.startsWith("data:image")) return rec.Selfie;
-    return rec.CheckInPhotoUrl || "";
+    return "";
   }
   if (kind === "out") {
     if (rec.CheckOutSelfieKey && photoCache.has(rec.CheckOutSelfieKey)) return photoCache.get(rec.CheckOutSelfieKey);
     if (photoCache.has("att_out_" + rec.RecordID)) return photoCache.get("att_out_" + rec.RecordID);
-    return rec.CheckOutPhotoUrl || "";
+    return "";
   }
   return getPhotoForAttendance(rec, "in") || getPhotoForAttendance(rec, "out");
 }
@@ -1209,13 +1202,6 @@ async function setAttendancePhoto(rec, dataUrl, kind) {
   if (saved) {
     delete rec.Selfie;
     saveState();
-  }
-  if (state.shiftConfig && state.shiftConfig.cloudPhotoSync) {
-    enqueueSyncOperation("uploadPhoto", `${rec.RecordID}_${k}`, {
-      recordId: rec.RecordID,
-      kind: k,
-      dataUrl
-    });
   }
 }
 
@@ -1342,6 +1328,7 @@ function loadState() {
       CheckOut: normalizeTimeStr(r.CheckOut)
     }));
     if (!Array.isArray(state.pendingQueue)) state.pendingQueue = [];
+    state.pendingQueue = state.pendingQueue.filter(q => q && q.action !== "uploadPhoto");
     if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
     if (!state.payrollConfig || typeof state.payrollConfig !== "object") {
       state.payrollConfig = { woPaid: true, daysBasis: "30" };
@@ -1473,7 +1460,6 @@ function initUI() {
   document.getElementById("shiftHoursInput").value = String(getStandardShiftHours());
   document.getElementById("autoLockQrCheck").checked = state.shiftConfig.autoLockQrOutlet !== false;
   document.getElementById("requireSelfieCheck").checked = Boolean(state.shiftConfig.requireSelfie);
-  document.getElementById("cloudPhotoSyncCheck").checked = Boolean(state.shiftConfig.cloudPhotoSync);
 
   updateCamPolicyUI();
   updateOutletUI();
@@ -2767,7 +2753,6 @@ function saveShiftConfig() {
   const hours = Number(document.getElementById("shiftHoursInput").value);
   const autoLock = document.getElementById("autoLockQrCheck").checked;
   const requireSelfie = document.getElementById("requireSelfieCheck").checked;
-  const cloudPhotoSync = document.getElementById("cloudPhotoSyncCheck").checked;
   if (!hours || hours < 1 || hours > 24) {
     showMsg("shiftConfigMsg", "err", "Standard shift hours must be between 1 and 24.");
     return;
@@ -2776,12 +2761,11 @@ function saveShiftConfig() {
     lateCutoff: cutoff,
     standardShiftHours: hours,
     autoLockQrOutlet: autoLock,
-    requireSelfie,
-    cloudPhotoSync
+    requireSelfie
   };
   saveState();
   updateCamPolicyUI();
-  showMsg("shiftConfigMsg", "ok", `Saved rules: Late after ${cutoff}, Shift ${hours}h, Selfie ${requireSelfie ? "Required" : "Optional"}, Drive Photos ${cloudPhotoSync ? "ON" : "OFF"}.`);
+  showMsg("shiftConfigMsg", "ok", `Saved rules: Late after ${cutoff}, Shift ${hours}h, Selfie ${requireSelfie ? "Required" : "Optional"}.`);
 }
 
 /* ---------- ADMIN PIN & SETTINGS ---------- */
@@ -2836,9 +2820,7 @@ function sanitizeAttendanceForSheet(r) {
     CheckOut: normalizeTimeStr(r.CheckOut),
     WorkMinutes: r.WorkMinutes || 0,
     OvertimeHours: r.OvertimeHours || 0,
-    UpdatedAt: r.UpdatedAt || new Date().toISOString(),
-    CheckInPhotoUrl: r.CheckInPhotoUrl || "",
-    CheckOutPhotoUrl: r.CheckOutPhotoUrl || ""
+    UpdatedAt: r.UpdatedAt || new Date().toISOString()
   };
 }
 
@@ -2889,7 +2871,7 @@ async function postPayloadToSheet(payload) {
       try {
         const json = await res.json();
         if (json && json.ok === false) return { ok: false, reason: json.error || "server-error" };
-        return { ok: true, verified: true, json };
+        return { ok: true, verified: true };
       } catch (_) {
         return { ok: true, verified: true };
       }
@@ -2945,30 +2927,12 @@ async function flushSyncQueue() {
         payload = { action: "deleteAttendance", recordId: item.data.recordId };
       } else if (item.action === "syncAllStaff") {
         payload = { action: "syncAllStaff", staff: item.data.staff };
-      } else if (item.action === "uploadPhoto") {
-        payload = {
-          action: "uploadPhoto",
-          recordId: item.data.recordId,
-          kind: item.data.kind,
-          dataUrl: item.data.dataUrl
-        };
       }
       if (!payload) continue;
       const res = await postPayloadToSheet(payload);
       if (res.ok) {
-        if (item.action === "uploadPhoto" && res.json && res.json.photoUrl) {
-          const rec = state.attendance.find(r => r.RecordID === item.data.recordId);
-          if (rec) {
-            if (item.data.kind === "out") rec.CheckOutPhotoUrl = res.json.photoUrl;
-            else rec.CheckInPhotoUrl = res.json.photoUrl;
-          }
-        }
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
         if (!res.verified) anyUnverified = true;
-      } else if (item.action === "uploadPhoto" && /Unknown action/i.test(res.reason || "")) {
-        // Apps Script hasn't been updated with Code.gs yet — drop unretriable uploadPhoto so queue stays healthy
-        state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
-        showMsg("sheetSyncMsg", "warn", "Deploy updated Code.gs to Google Apps Script to enable Google Drive photo upload.");
       }
     }
 
@@ -3066,9 +3030,7 @@ function mergeSheetData(data) {
         CheckOut: normalizeTimeStr(rawRow.CheckOut),
         WorkMinutes: Number(rawRow.WorkMinutes) || 0,
         OvertimeHours: Number(rawRow.OvertimeHours) || 0,
-        UpdatedAt: rawRow.UpdatedAt || "",
-        CheckInPhotoUrl: String(rawRow.CheckInPhotoUrl || ""),
-        CheckOutPhotoUrl: String(rawRow.CheckOutPhotoUrl || "")
+        UpdatedAt: rawRow.UpdatedAt || ""
       };
 
       const localRec = mergedMap.get(recId);
@@ -3087,12 +3049,7 @@ function mergeSheetData(data) {
         if (localRec.CheckInSelfieKey) winner.CheckInSelfieKey = localRec.CheckInSelfieKey;
         if (localRec.CheckOutSelfieKey) winner.CheckOutSelfieKey = localRec.CheckOutSelfieKey;
         if (localRec.Selfie && !winner.Selfie) winner.Selfie = localRec.Selfie;
-        if (!winner.CheckInPhotoUrl && localRec.CheckInPhotoUrl) winner.CheckInPhotoUrl = localRec.CheckInPhotoUrl;
-        if (!winner.CheckOutPhotoUrl && localRec.CheckOutPhotoUrl) winner.CheckOutPhotoUrl = localRec.CheckOutPhotoUrl;
         mergedMap.set(recId, winner);
-      } else {
-        if (!localRec.CheckInPhotoUrl && cleanSheet.CheckInPhotoUrl) localRec.CheckInPhotoUrl = cleanSheet.CheckInPhotoUrl;
-        if (!localRec.CheckOutPhotoUrl && cleanSheet.CheckOutPhotoUrl) localRec.CheckOutPhotoUrl = cleanSheet.CheckOutPhotoUrl;
       }
     });
 
