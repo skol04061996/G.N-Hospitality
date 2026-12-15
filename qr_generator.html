@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>GN Hospitality — Cloud 9 & Navras QR Cards</title>
+<title>GN Hospitality — Cloud 9 &amp; Navras QR Cards</title>
 <style>
   body { font-family: Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
   .wrap { max-width: 960px; margin: 0 auto; }
@@ -16,8 +16,9 @@
   .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 20px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
   .outlet { font-size: 24px; font-weight: 800; color: #1e3a8a; margin-bottom: 4px; }
   .hint { font-size: 13px; color: #64748b; margin-bottom: 14px; }
-  .qr-box { display: flex; justify-content: center; margin: 12px 0; }
+  .qr-box { display: flex; justify-content: center; margin: 12px 0; min-height: 220px; align-items: center; }
   .url-txt { font-size: 12px; color: #334155; word-break: break-all; margin-top: 10px; }
+  .err { color: #b91c1c; font-size: 13px; font-weight: 700; }
   @media print { .bar, button { display: none; } body { background: #fff; padding: 0; } }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -25,7 +26,7 @@
 <body>
 <div class="wrap">
   <h1>GN Hospitality — Outlet QR Codes</h1>
-  <p class="sub">Print or display at Cloud 9 and Navras counters for staff attendance check-in/out.</p>
+  <p class="sub">Print or display at Cloud 9 and Navras counters. Scanning each card automatically selects that outlet.</p>
   <div class="bar">
     <input id="targetUrl" type="text" value="https://skol04061996.github.io/G.N-Hospitality/" />
     <button type="button" onclick="renderQRs()">Update QR Codes</button>
@@ -47,14 +48,35 @@
   </div>
 </div>
 <script>
+function buildOutletUrl(base, outlet) {
+  try {
+    const url = new URL(base);
+    url.searchParams.set("outlet", outlet);
+    return url.toString();
+  } catch (_) {
+    const sep = base.includes("?") ? "&" : "?";
+    return base + sep + "outlet=" + encodeURIComponent(outlet);
+  }
+}
+
 function renderQRs() {
-  const u = document.getElementById("targetUrl").value.trim() || "https://skol04061996.github.io/G.N-Hospitality/";
-  document.getElementById("qrCloud9").innerHTML = "";
-  document.getElementById("qrNavras").innerHTML = "";
-  document.getElementById("urlLabel1").textContent = u;
-  document.getElementById("urlLabel2").textContent = u;
-  new QRCode(document.getElementById("qrCloud9"), { text: u, width: 220, height: 220 });
-  new QRCode(document.getElementById("qrNavras"), { text: u, width: 220, height: 220 });
+  const base = document.getElementById("targetUrl").value.trim() || "https://skol04061996.github.io/G.N-Hospitality/";
+  const u1 = buildOutletUrl(base, "Cloud 9");
+  const u2 = buildOutletUrl(base, "Navras");
+  const box1 = document.getElementById("qrCloud9");
+  const box2 = document.getElementById("qrNavras");
+  box1.innerHTML = "";
+  box2.innerHTML = "";
+  document.getElementById("urlLabel1").textContent = u1;
+  document.getElementById("urlLabel2").textContent = u2;
+
+  if (typeof QRCode === "undefined") {
+    box1.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
+    box2.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
+    return;
+  }
+  new QRCode(box1, { text: u1, width: 220, height: 220 });
+  new QRCode(box2, { text: u2, width: 220, height: 220 });
 }
 renderQRs();
 </script>
