@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GN Hospitality — Staff ID Cards (54 × 85.6 mm)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #cbd5e1;
+    --navy-1: #0f172a;
+    --navy-2: #1e3a8a;
+    --gold: #d97706;
+    --gold-light: #fef3c7;
+    --ok: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header.topbar {
+    background: linear-gradient(135deg, var(--navy-1), var(--navy-2));
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header.topbar h1 { margin: 0; font-size: 18px; }
+  header.topbar p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .wrap { max-width: 1320px; margin: 18px auto; padding: 0 14px 48px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="text"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--navy-2); color: #fff; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-secondary { background: #e2e8f0; color: var(--ink); }
+  .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 6px; }
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    margin: 0;
+  }
+  .inline-check input { width: auto; }
+  .status-line {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy-2);
+    margin-top: 8px;
+  }
+
+  /* Staff grid & card pairs */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .card-unit {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .unit-head {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .unit-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .unit-controls select {
+    grid-column: 1 / -1;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+
+  .card-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  /* CR80 Portrait Card: 54mm x 85.6mm (screen scaled 5x -> 270px x 428px) */
+  .id-card {
+    width: 270px;
+    height: 428px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slot-punch {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.28);
+    border: 1px solid rgba(255,255,255,0.45);
+    z-index: 2;
+  }
+  .id-header {
+    background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 24px 14px 14px;
+    text-align: center;
+    border-bottom: 4px solid #f59e0b;
+  }
+  .id-brand {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #fde68a;
+  }
+  .id-outlet-pill {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+  }
+  .id-body {
+    flex: 1;
+    padding: 16px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: radial-gradient(circle at top, #f8fafc, #ffffff 70%);
+  }
+  .photo-frame {
+    width: 118px;
+    height: 132px;
+    border-radius: 12px;
+    border: 3px solid #1e3a8a;
+    background: #e2e8f0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    box-shadow: 0 3px 8px rgba(15,23,42,0.12);
+  }
+  .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-initials {
+    font-size: 34px;
+    font-weight: 800;
+    color: #1e3a8a;
+    letter-spacing: 1px;
+  }
+  .staff-name {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    margin-bottom: 6px;
+    word-break: break-word;
+  }
+  .staff-role {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1e3a8a;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+  .staff-id-box {
+    margin-top: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 5px 14px;
+    letter-spacing: 1px;
+  }
+  .id-footer {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 8px 12px;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.35;
+    border-top: 2px solid #f59e0b;
+  }
+  .id-footer strong { color: #fde68a; }
+
+  /* Back of card */
+  .id-back-body {
+    flex: 1;
+    padding: 16px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #334155;
+    text-align: center;
+  }
+  .back-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .back-box .lbl {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.6px;
+    margin-bottom: 3px;
+  }
+  .back-box .val {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .sig-line {
+    border-top: 1px solid #94a3b8;
+    width: 140px;
+    margin: 24px auto 4px;
+    padding-top: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #475569;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Print styles: CR80 54mm x 85.6mm on A4 */
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  @media print {
+    body { background: #fff; }
+    header.topbar, .no-print, .unit-head, .unit-controls { display: none !important; }
+    .wrap { max-width: none; margin: 0; padding: 0; }
+    .cards-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6mm;
+      justify-content: flex-start;
+    }
+    .card-unit {
+      border: none;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .card-unit.print-excluded { display: none !important; }
+    .card-pair { gap: 4mm; }
+    .id-card {
+      width: 54mm;
+      height: 85.6mm;
+      border-radius: 3mm;
+      border: 0.25mm dashed #94a3b8;
+      box-shadow: none;
+    }
+    .id-header { padding: 5.5mm 3mm 3mm; border-bottom-width: 1mm; }
+    .id-brand { font-size: 8.5pt; }
+    .id-outlet-pill { font-size: 6.5pt; padding: 0.8mm 2.5mm; margin-top: 1.5mm; }
+    .id-body { padding: 3.5mm 3mm 2mm; }
+    .photo-frame { width: 24mm; height: 27mm; border-width: 0.7mm; border-radius: 2.5mm; margin-bottom: 2.5mm; }
+    .photo-initials { font-size: 18pt; }
+    .staff-name { font-size: 11pt; margin-bottom: 1.5mm; }
+    .staff-role { font-size: 6.8pt; padding: 1mm 2.8mm; margin-bottom: 2mm; }
+    .staff-id-box { font-size: 8pt; padding: 1mm 3mm; }
+    .id-footer { font-size: 6.2pt; padding: 1.8mm 2.5mm; }
+    .id-back-body { padding: 3.5mm 3mm 2.5mm; font-size: 6.8pt; }
+    .back-box { padding: 2mm; }
+    .back-box .lbl { font-size: 5.8pt; }
+    .back-box .val { font-size: 7.5pt; }
+    .sig-line { width: 30mm; margin-top: 5mm; font-size: 6pt; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>GN Hospitality — Staff ID Card Studio</h1>
+    <p>Vertical Portrait Lanyard Cards (54 × 85.6 mm) | Cloud 9 &amp; Navras</p>
+  </div>
+  <div class="top-actions">
+    <a href="index.html" class="btn btn-ghost">← Back to Kiosk</a>
+    <button type="button" class="btn btn-ghost" onclick="syncStaffFromSheet()">Sync Staff from Sheet</button>
+    <button type="button" class="btn btn-ok" onclick="downloadAllSelectedPNGs()">Download Selected PNGs</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print Selected Cards</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel no-print">
+    <div class="controls-grid">
+      <div>
+        <label for="brandInput">Brand / Header Title</label>
+        <input id="brandInput" type="text" value="GN HOSPITALITY" oninput="saveCardConfig(); renderCards();" />
+      </div>
+      <div>
+        <label for="emergencyInput">Emergency / Manager Contact</label>
+        <input id="emergencyInput" type="text" placeholder="e.g. Manager: +91 98XXX XXXXX" oninput="saveCardConfig(); renderCards();" />
+      </div>
+      <div>
+        <label for="validThruInput">Valid Thru / Footer Note</label>
+        <input id="validThruInput" type="text" value="Valid: 2026–2027" oninput="saveCardConfig(); renderCards();" />
+      </div>
+      <div>
+        <label for="bulkOutletSelect">Set Outlet for All Staff</label>
+        <select id="bulkOutletSelect" onchange="applyBulkOutlet(this.value)">
+          <option value="">-- Choose to Apply All --</option>
+          <option value="Cloud 9 & Navras">Cloud 9 &amp; Navras</option>
+          <option value="Cloud 9">Cloud 9</option>
+          <option value="Navras">Navras</option>
+        </select>
+      </div>
+      <div>
+        <label for="searchInput">Filter Staff</label>
+        <input id="searchInput" type="text" placeholder="Search name, ID, role..." oninput="renderCards()" />
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+        <label class="inline-check">
+          <input id="showBackCheck" type="checkbox" checked onchange="saveCardConfig(); renderCards();" />
+          Include Card Back (Emergency Contact &amp; Rules)
+        </label>
+        <label class="inline-check">
+          <input id="showSlotCheck" type="checkbox" checked onchange="saveCardConfig(); renderCards();" />
+          Show Lanyard Slot Guide
+        </label>
+        <label class="inline-check">
+          <input id="includeInactiveCheck" type="checkbox" onchange="renderCards()" />
+          Include Inactive Staff
+        </label>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="selectAllVisible(true)">Select All</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="selectAllVisible(false)">Clear Selection</button>
+      </div>
+    </div>
+    <div id="statusLine" class="status-line">Loading staff and photos...</div>
+  </div>
+
+  <div id="cardsGrid" class="cards-grid"></div>
+</div>
+
+<input id="hiddenPhotoUpload" type="file" accept="image/*" class="hidden" onchange="handlePhotoFileChange(event)" />
+
+<script>
+const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyLojs8Us0ua8lXWkNSJVLHjqvaRwOzsRPoz1W_iZLMKqeVXCt5DQNJcUi-qstjQmP7/exec";
+const STORAGE_KEY = "gn_hosp_attendance_v8";
+const CARD_CONFIG_KEY = "gn_hosp_id_card_cfg_v1";
+const IDB_NAME = "gn_hosp_db_v1";
+const IDB_VERSION = 1;
+
+const INITIAL_STAFF = [
+  { id: "GNH-01", name: "Sukhendu Naskar", role: "HEAD CHEF", active: true },
+  { id: "GNH-02", name: "Sandip Mukherjee", role: "Assistant Manager", active: true },
+  { id: "GNH-03", name: "Susanta Majumder", role: "CHI CHEF", active: true },
+  { id: "GNH-04", name: "Goutam Mirdya", role: "TAN CHEF", active: true },
+  { id: "GNH-05", name: "Pradip Das", role: "IND COMMI", active: true },
+  { id: "GNH-06", name: "Somnath Soren", role: "TAN CHEF", active: true },
+  { id: "GNH-07", name: "Rajeep Gurung", role: "CHI CHEF", active: true },
+  { id: "GNH-08", name: "Nirmal Bar", role: "IND CHEF", active: true },
+  { id: "GNH-09", name: "Shambhu Mahesh", role: "Tan Chef", active: true },
+  { id: "GNH-10", name: "Sohan Rai", role: "CHI HELPER", active: true },
+  { id: "GNH-11", name: "Pintu Mondal", role: "IND COMMI", active: true },
+  { id: "GNH-12", name: "Ranjit Chaudhury", role: "IND CHEF", active: true },
+  { id: "GNH-13", name: "Niher", role: "Ind Chef", active: true },
+  { id: "GNH-14", name: "Ujjal Majhi", role: "CAPTAIN", active: true },
+  { id: "GNH-15", name: "Ashim Sarkar", role: "CAPTAIN", active: true },
+  { id: "GNH-16", name: "Amit Ghosh", role: "CAPTAIN", active: true },
+  { id: "GNH-17", name: "Prittis Paul", role: "SERVICE", active: true },
+  { id: "GNH-18", name: "Rubel Dutta", role: "SERVICE", active: true },
+  { id: "GNH-19", name: "Sandip Munda", role: "RUNNAR", active: true },
+  { id: "GNH-20", name: "Sonjoy Ghosh", role: "DELIVERY BOY", active: true },
+  { id: "GNH-21", name: "Bikash Rawat", role: "DELIVERY BOY", active: true },
+  { id: "GNH-22", name: "Laltu Pal", role: "DELIVERY BOY", active: true },
+  { id: "GNH-23", name: "Srikanto Mardi", role: "KST", active: true },
+  { id: "GNH-24", name: "Kumar Ghosh", role: "KST", active: true },
+  { id: "GNH-25", name: "Dhanjoy Biswas", role: "KST", active: true },
+  { id: "GNH-26", name: "Shahabat Ali Shekh", role: "KST", active: true }
+];
+
+let staffList = [];
+let sheetUrl = DEFAULT_SHEET_URL;
+let cardCfg = {
+  brand: "GN HOSPITALITY",
+  emergency: "",
+  validThru: "Valid: 2026–2027",
+  showBack: true,
+  showSlot: true,
+  outlets: {},
+  selected: {}
+};
+const photoMap = new Map();
+let uploadTargetId = null;
+
+function escapeHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getInitials(name) {
+  return String(name || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+}
+
+function openIDB() {
+  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  return new Promise(resolve => {
+    try {
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos");
+        if (!db.objectStoreNames.contains("backups")) db.createObjectStore("backups");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function idbGetAllPhotos() {
+  const db = await openIDB();
+  if (!db) return {};
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction("photos", "readonly");
+      const req = tx.objectStore("photos").openCursor();
+      const out = {};
+      req.onsuccess = e => {
+        const cursor = e.target.result;
+        if (cursor) {
+          out[cursor.key] = cursor.value;
+          cursor.continue();
+        } else {
+          resolve(out);
+        }
+      };
+      req.onerror = () => resolve({});
+    } catch (_) {
+      resolve({});
+    }
+  });
+}
+
+async function idbPutPhoto(key, value) {
+  const db = await openIDB();
+  if (!db) return false;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
+async function idbDeletePhoto(key) {
+  const db = await openIDB();
+  if (!db) return false;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
+function loadLocalData() {
+  try {
+    const rawCfg = localStorage.getItem(CARD_CONFIG_KEY);
+    if (rawCfg) {
+      const parsed = JSON.parse(rawCfg);
+      cardCfg = Object.assign({}, cardCfg, parsed);
+    }
+  } catch (_) {}
+
+  document.getElementById("brandInput").value = cardCfg.brand || "GN HOSPITALITY";
+  document.getElementById("emergencyInput").value = cardCfg.emergency || "";
+  document.getElementById("validThruInput").value = cardCfg.validThru || "";
+  document.getElementById("showBackCheck").checked = cardCfg.showBack !== false;
+  document.getElementById("showSlotCheck").checked = cardCfg.showSlot !== false;
+
+  try {
+    const rawApp = localStorage.getItem(STORAGE_KEY);
+    if (rawApp) {
+      const parsed = JSON.parse(rawApp);
+      if (parsed.sheetUrl) sheetUrl = parsed.sheetUrl;
+      if (Array.isArray(parsed.staff) && parsed.staff.length > 0) {
+        staffList = parsed.staff.map(s => ({
+          id: s.id,
+          name: s.name || "",
+          role: s.role || "",
+          active: s.active !== false
+        }));
+        parsed.staff.forEach(s => {
+          if (s.refFace && s.refFace.startsWith("data:image")) {
+            photoMap.set(s.id, s.refFace);
+          }
+        });
+      }
+    }
+  } catch (_) {}
+
+  if (staffList.length === 0) {
+    staffList = JSON.parse(JSON.stringify(INITIAL_STAFF));
+  }
+}
+
+function saveCardConfig() {
+  cardCfg.brand = document.getElementById("brandInput").value.trim() || "GN HOSPITALITY";
+  cardCfg.emergency = document.getElementById("emergencyInput").value.trim();
+  cardCfg.validThru = document.getElementById("validThruInput").value.trim();
+  cardCfg.showBack = document.getElementById("showBackCheck").checked;
+  cardCfg.showSlot = document.getElementById("showSlotCheck").checked;
+  try {
+    localStorage.setItem(CARD_CONFIG_KEY, JSON.stringify(cardCfg));
+  } catch (_) {}
+}
+
+async function loadIDBPhotos() {
+  const photos = await idbGetAllPhotos();
+  staffList.forEach(s => {
+    const refKey = "ref_" + s.id;
+    if (photos[refKey]) {
+      photoMap.set(s.id, photos[refKey]);
+    }
+  });
+  renderCards();
+}
+
+async function syncStaffFromSheet() {
+  const statusEl = document.getElementById("statusLine");
+  statusEl.textContent = "Syncing latest staff list from Google Sheet...";
+  try {
+    const res = await fetch(sheetUrl);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data && Array.isArray(data.staff) && data.staff.length > 0) {
+      staffList = data.staff.map((row, idx) => ({
+        id: row.StaffID || row.id || `GNH-${String(idx + 1).padStart(2, "0")}`,
+        name: row.Name || row.name || "",
+        role: row.Role !== undefined ? row.Role : (row.role || ""),
+        active: row.Active !== false && row.active !== false
+      }));
+      await loadIDBPhotos();
+      statusEl.textContent = `Loaded ${staffList.length} staff from Google Sheet.`;
+    } else {
+      statusEl.textContent = `Using ${staffList.length} local staff records.`;
+    }
+  } catch (_) {
+    statusEl.textContent = `Offline / Sheet unavailable — using ${staffList.length} local staff records.`;
+  }
+  renderCards();
+}
+
+function getOutletForStaff(id) {
+  return cardCfg.outlets[id] || "Cloud 9 & Navras";
+}
+
+function isStaffSelected(id) {
+  return cardCfg.selected[id] !== false;
+}
+
+function toggleSelectStaff(id, checked) {
+  cardCfg.selected[id] = checked;
+  saveCardConfig();
+  const unit = document.getElementById("unit_" + id);
+  if (unit) unit.classList.toggle("print-excluded", !checked);
+}
+
+function selectAllVisible(flag) {
+  getFilteredStaff().forEach(s => {
+    cardCfg.selected[s.id] = flag;
+  });
+  saveCardConfig();
+  renderCards();
+}
+
+function setStaffOutlet(id, outlet) {
+  cardCfg.outlets[id] = outlet;
+  saveCardConfig();
+  renderCards();
+}
+
+function applyBulkOutlet(outlet) {
+  if (!outlet) return;
+  getFilteredStaff().forEach(s => {
+    cardCfg.outlets[s.id] = outlet;
+  });
+  saveCardConfig();
+  renderCards();
+  document.getElementById("bulkOutletSelect").value = "";
+}
+
+function getFilteredStaff() {
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const incInactive = document.getElementById("includeInactiveCheck").checked;
+  return staffList.filter(s => {
+    if (!incInactive && s.active === false) return false;
+    if (!q) return true;
+    return (
+      String(s.name).toLowerCase().includes(q) ||
+      String(s.id).toLowerCase().includes(q) ||
+      String(s.role || "").toLowerCase().includes(q)
+    );
+  });
+}
+
+function triggerPhotoUpload(staffId) {
+  uploadTargetId = staffId;
+  document.getElementById("hiddenPhotoUpload").click();
+}
+
+function compressImageFile(file, maxSize = 400) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotoFileChange(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
+  if (!file || !uploadTargetId) return;
+  const id = uploadTargetId;
+  uploadTargetId = null;
+
+  try {
+    const dataUrl = await compressImageFile(file, 420);
+    photoMap.set(id, dataUrl);
+    await idbPutPhoto("ref_" + id, dataUrl);
+    // Mark hasRefPhoto in kiosk state if present
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.staff)) {
+          const st = parsed.staff.find(x => x.id === id);
+          if (st) {
+            st.hasRefPhoto = true;
+            delete st.refFace;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          }
+        }
+      }
+    } catch (_) {}
+    document.getElementById("statusLine").textContent = `Photo saved for ${id} (also synced to Kiosk Ref Photo).`;
+    renderCards();
+  } catch (_) {
+    document.getElementById("statusLine").textContent = "Could not load selected image.";
+  }
+}
+
+async function removeStaffPhoto(id) {
+  photoMap.delete(id);
+  await idbDeletePhoto("ref_" + id);
+  renderCards();
+}
+
+function renderCards() {
+  const grid = document.getElementById("cardsGrid");
+  const list = getFilteredStaff();
+  const brand = cardCfg.brand || "GN HOSPITALITY";
+  const emergency = cardCfg.emergency || "";
+  const validThru = cardCfg.validThru || "";
+  const showBack = cardCfg.showBack !== false;
+  const showSlot = cardCfg.showSlot !== false;
+
+  grid.innerHTML = "";
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1; text-align:center; color:var(--muted);">No matching staff found.</div>`;
+    return;
+  }
+
+  list.forEach(s => {
+    const outlet = getOutletForStaff(s.id);
+    const checked = isStaffSelected(s.id);
+    const photo = photoMap.get(s.id) || "";
+    const initials = getInitials(s.name);
+    const roleLabel = s.role || "STAFF";
+
+    const unit = document.createElement("div");
+    unit.id = "unit_" + s.id;
+    unit.className = "card-unit" + (checked ? "" : " print-excluded");
+
+    const backHtml = showBack ? `
+      <div class="id-card">
+        ${showSlot ? '<div class="slot-punch"></div>' : ""}
+        <div class="id-header">
+          <div class="id-brand">${escapeHtml(brand)}</div>
+          <div class="id-outlet-pill">STAFF IDENTITY CARD</div>
+        </div>
+        <div class="id-back-body">
+          <div class="back-box">
+            <div class="lbl">Cardholder &amp; ID</div>
+            <div class="val">${escapeHtml(s.name)} (${escapeHtml(s.id)})</div>
+            <div style="margin-top:3px; font-size:10px; color:#475569;">Outlet: ${escapeHtml(outlet)}</div>
+          </div>
+
+          <div class="back-box">
+            <div class="lbl">Emergency / Manager Contact</div>
+            <div class="val">${escapeHtml(emergency || "Contact Outlet Manager")}</div>
+          </div>
+
+          <div style="font-size:10px; color:#475569; line-height:1.45; padding:0 4px;">
+            This ID card is the property of <strong>${escapeHtml(brand)}</strong>.
+            It must be worn during duty hours and returned upon leaving service.
+            If found, please return to Cloud 9 or Navras counter.
+          </div>
+
+          <div>
+            <div class="sig-line">Authorized Signatory</div>
+          </div>
+        </div>
+        <div class="id-footer">
+          <strong>${escapeHtml(validThru || "AUTHORIZED STAFF")}</strong>
+        </div>
+      </div>
+    ` : "";
+
+    unit.innerHTML = `
+      <div class="unit-head">
+        <label class="inline-check">
+          <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSelectStaff('${escapeHtml(s.id)}', this.checked)" />
+          <strong>${escapeHtml(s.id)}</strong> — ${escapeHtml(s.name)}
+        </label>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadCardPNG('${escapeHtml(s.id)}')">PNG</button>
+      </div>
+
+      <div class="unit-controls">
+        <select onchange="setStaffOutlet('${escapeHtml(s.id)}', this.value)">
+          <option value="Cloud 9 & Navras" ${outlet === "Cloud 9 & Navras" ? "selected" : ""}>Outlet: Cloud 9 &amp; Navras</option>
+          <option value="Cloud 9" ${outlet === "Cloud 9" ? "selected" : ""}>Outlet: Cloud 9</option>
+          <option value="Navras" ${outlet === "Navras" ? "selected" : ""}>Outlet: Navras</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="triggerPhotoUpload('${escapeHtml(s.id)}')">${photo ? "Change Photo" : "+ Add Photo"}</button>
+        ${photo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="removeStaffPhoto('${escapeHtml(s.id)}')">Remove Photo</button>` : `<span style="font-size:11px; color:var(--muted); align-self:center; text-align:center;">No photo</span>`}
+      </div>
+
+      <div class="card-pair">
+        <div class="id-card">
+          ${showSlot ? '<div class="slot-punch"></div>' : ""}
+          <div class="id-header">
+            <div class="id-brand">${escapeHtml(brand)}</div>
+            <div class="id-outlet-pill">${escapeHtml(outlet)}</div>
+          </div>
+          <div class="id-body">
+            <div class="photo-frame">
+              ${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(s.name)}" />` : `<div class="photo-initials">${escapeHtml(initials)}</div>`}
+            </div>
+            <div class="staff-name">${escapeHtml(s.name)}</div>
+            <div class="staff-role">${escapeHtml(roleLabel)}</div>
+            <div class="staff-id-box">ID: ${escapeHtml(s.id)}</div>
+          </div>
+          <div class="id-footer">
+            ${emergency ? `<strong>${escapeHtml(emergency)}</strong><br/>` : ""}
+            ${escapeHtml(validThru || "AUTHORIZED STAFF")}
+          </div>
+        </div>
+        ${backHtml}
+      </div>
+    `;
+    grid.appendChild(unit);
+  });
+
+  const selectedCount = list.filter(s => isStaffSelected(s.id)).length;
+  document.getElementById("statusLine").textContent =
+    `Showing ${list.length} staff (${selectedCount} selected for print/export).`;
+}
+
+/* ---------- HIGH-RES 300-DPI CR80 PNG RENDERER (648 × 1027 px) ---------- */
+function wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text || "").split(/\s+/);
+  const lines = [];
+  let current = "";
+  for (const w of words) {
+    const test = current ? current + " " + w : w;
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = w;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function loadImgAsync(src) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function renderFrontCanvas(s) {
+  const W = 648, H = 1027; // 54x85.6mm @ ~300 DPI
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+
+  const brand = cardCfg.brand || "GN HOSPITALITY";
+  const outlet = getOutletForStaff(s.id);
+  const emergency = cardCfg.emergency || "";
+  const validThru = cardCfg.validThru || "AUTHORIZED STAFF";
+  const roleLabel = (s.role || "STAFF").toUpperCase();
+  const photo = photoMap.get(s.id) || "";
+
+  // Base white card
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  // Header gradient
+  const grad = ctx.createLinearGradient(0, 0, W, 220);
+  grad.addColorStop(0, "#0f172a");
+  grad.addColorStop(1, "#1e3a8a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 210);
+
+  // Gold accent bar
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, 210, W, 10);
+
+  // Lanyard slot guide
+  if (cardCfg.showSlot !== false) {
+    drawRoundedRect(ctx, W / 2 - 52, 20, 104, 18, 9);
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Brand title
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "800 31px Arial, sans-serif";
+  ctx.fillText(brand.toUpperCase(), W / 2, 92, W - 48);
+
+  // Outlet pill
+  ctx.font = "800 22px Arial, sans-serif";
+  const pillW = Math.min(W - 80, ctx.measureText(outlet.toUpperCase()).width + 54);
+  drawRoundedRect(ctx, (W - pillW) / 2, 122, pillW, 48, 24);
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(outlet.toUpperCase(), W / 2, 154, pillW - 24);
+
+  // Photo box
+  const pw = 280, ph = 314;
+  const px = (W - pw) / 2, py = 264;
+  ctx.save();
+  drawRoundedRect(ctx, px, py, pw, ph, 26);
+  ctx.clip();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(px, py, pw, ph);
+
+  if (photo) {
+    const img = await loadImgAsync(photo);
+    if (img) {
+      const scale = Math.max(pw / img.width, ph / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+    }
+  } else {
+    ctx.fillStyle = "#1e3a8a";
+    ctx.font = "800 84px Arial, sans-serif";
+    ctx.fillText(getInitials(s.name), W / 2, py + ph / 2 + 28);
+  }
+  ctx.restore();
+
+  drawRoundedRect(ctx, px, py, pw, ph, 26);
+  ctx.strokeStyle = "#1e3a8a";
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Name
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "800 42px Arial, sans-serif";
+  const nameLines = wrapCanvasText(ctx, s.name, W - 70).slice(0, 2);
+  let yCursor = 642;
+  nameLines.forEach(line => {
+    ctx.fillText(line, W / 2, yCursor, W - 70);
+    yCursor += 48;
+  });
+
+  // Role pill
+  ctx.font = "800 24px Arial, sans-serif";
+  const rLines = wrapCanvasText(ctx, roleLabel, W - 120).slice(0, 2);
+  const roleBoxW = Math.min(W - 76, Math.max(...rLines.map(l => ctx.measureText(l).width)) + 56);
+  const roleBoxH = rLines.length * 30 + 24;
+  const roleY = yCursor + 2;
+  drawRoundedRect(ctx, (W - roleBoxW) / 2, roleY, roleBoxW, roleBoxH, 26);
+  ctx.fillStyle = "#eff6ff";
+  ctx.fill();
+  ctx.strokeStyle = "#bfdbfe";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#1e3a8a";
+  rLines.forEach((l, idx) => {
+    ctx.fillText(l, W / 2, roleY + 35 + idx * 30, roleBoxW - 24);
+  });
+
+  // Staff ID badge
+  const idY = Math.max(roleY + roleBoxH + 20, 816);
+  ctx.font = "800 30px monospace";
+  const idTxt = "ID: " + s.id;
+  const idW = ctx.measureText(idTxt).width + 64;
+  drawRoundedRect(ctx, (W - idW) / 2, idY, idW, 56, 16);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fill();
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText(idTxt, W / 2, idY + 38);
+
+  // Footer
+  const footerH = emergency ? 102 : 76;
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, H - footerH - 5, W, 5);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, H - footerH, W, footerH);
+  if (emergency) {
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "800 23px Arial, sans-serif";
+    ctx.fillText(emergency, W / 2, H - 56, W - 48);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 20px Arial, sans-serif";
+    ctx.fillText(validThru, W / 2, H - 22, W - 48);
+  } else {
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "700 22px Arial, sans-serif";
+    ctx.fillText(validThru, W / 2, H - 30, W - 48);
+  }
+
+  return c;
+}
+
+function renderBackCanvas(s) {
+  const W = 648, H = 1027;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+
+  const brand = cardCfg.brand || "GN HOSPITALITY";
+  const outlet = getOutletForStaff(s.id);
+  const emergency = cardCfg.emergency || "Contact Outlet Manager";
+  const validThru = cardCfg.validThru || "AUTHORIZED STAFF";
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  const grad = ctx.createLinearGradient(0, 0, W, 210);
+  grad.addColorStop(0, "#0f172a");
+  grad.addColorStop(1, "#1e3a8a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 210);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, 210, W, 10);
+
+  if (cardCfg.showSlot !== false) {
+    drawRoundedRect(ctx, W / 2 - 52, 20, 104, 18, 9);
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fill();
+  }
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "800 31px Arial, sans-serif";
+  ctx.fillText(brand.toUpperCase(), W / 2, 92, W - 48);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 22px Arial, sans-serif";
+  ctx.fillText("STAFF IDENTITY CARD", W / 2, 152, W - 48);
+
+  // Box 1: Cardholder
+  drawRoundedRect(ctx, 44, 268, W - 88, 150, 18);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fill();
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "800 20px Arial, sans-serif";
+  ctx.fillText("CARDHOLDER & ID", W / 2, 308);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "800 28px Arial, sans-serif";
+  ctx.fillText(`${s.name} (${s.id})`, W / 2, 352, W - 120);
+  ctx.fillStyle = "#475569";
+  ctx.font = "600 22px Arial, sans-serif";
+  ctx.fillText(`Outlet: ${outlet}`, W / 2, 392, W - 120);
+
+  // Box 2: Emergency contact
+  drawRoundedRect(ctx, 44, 452, W - 88, 130, 18);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#64748b";
+  ctx.font = "800 20px Arial, sans-serif";
+  ctx.fillText("EMERGENCY / MANAGER CONTACT", W / 2, 494);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "800 28px Arial, sans-serif";
+  ctx.fillText(emergency, W / 2, 544, W - 120);
+
+  // Rules
+  ctx.fillStyle = "#475569";
+  ctx.font = "600 22px Arial, sans-serif";
+  const ruleText = `This ID card is the property of ${brand}. It must be worn during duty hours and returned upon leaving service. If found, please return to Cloud 9 or Navras counter.`;
+  const rLines = wrapCanvasText(ctx, ruleText, W - 104);
+  rLines.forEach((l, i) => {
+    ctx.fillText(l, W / 2, 646 + i * 32, W - 100);
+  });
+
+  // Signature line
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 150, 874);
+  ctx.lineTo(W / 2 + 150, 874);
+  ctx.stroke();
+  ctx.fillStyle = "#475569";
+  ctx.font = "700 22px Arial, sans-serif";
+  ctx.fillText("Authorized Signatory", W / 2, 906);
+
+  // Footer
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, H - 81, W, 5);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, H - 76, W, 76);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "800 23px Arial, sans-serif";
+  ctx.fillText(validThru, W / 2, H - 29, W - 48);
+
+  return c;
+}
+
+function downloadCanvas(canvas, filename) {
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = filename;
+  a.click();
+}
+
+async function downloadCardPNG(staffId) {
+  const s = staffList.find(x => x.id === staffId);
+  if (!s) return;
+  const safeName = String(s.name || "Staff").replace(/[^a-zA-Z0-9_-]+/g, "_");
+  const front = await renderFrontCanvas(s);
+  downloadCanvas(front, `ID_${s.id}_${safeName}_Front.png`);
+  if (cardCfg.showBack !== false) {
+    const back = renderBackCanvas(s);
+    setTimeout(() => downloadCanvas(back, `ID_${s.id}_${safeName}_Back.png`), 180);
+  }
+}
+
+async function downloadAllSelectedPNGs() {
+  const selected = getFilteredStaff().filter(s => isStaffSelected(s.id));
+  if (selected.length === 0) {
+    document.getElementById("statusLine").textContent = "Select at least one staff card to download.";
+    return;
+  }
+  document.getElementById("statusLine").textContent = `Exporting ${selected.length} staff ID card(s)...`;
+  for (let i = 0; i < selected.length; i++) {
+    await downloadCardPNG(selected[i].id);
+    await new Promise(r => setTimeout(r, 320));
+  }
+  document.getElementById("statusLine").textContent = `Downloaded PNGs for ${selected.length} staff member(s).`;
+}
+
+loadLocalData();
+loadIDBPhotos();
+syncStaffFromSheet();
+</script>
+</body>
+</html>

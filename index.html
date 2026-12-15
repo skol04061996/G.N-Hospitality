@@ -518,7 +518,10 @@
         <div class="sub-card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <strong id="staffCountTitle">Registered Staff Members</strong>
-            <button type="button" class="btn btn-primary btn-sm" onclick="pushStaffToSheet()">Push Staff List to Google Sheet</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="id_cards.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">Staff ID Cards</a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="pushStaffToSheet()">Push Staff List to Google Sheet</button>
+            </div>
           </div>
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:8px; align-items:end;">
             <div>
