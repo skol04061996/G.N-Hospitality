@@ -162,36 +162,6 @@
     flex-wrap: wrap;
     align-items: center;
   }
-  .cam-box {
-    border: 1px dashed #94a3b8;
-    border-radius: 10px;
-    padding: 10px;
-    background: #f8fafc;
-    margin-bottom: 12px;
-  }
-  video, canvas, img.snap {
-    width: 100%;
-    max-height: 180px;
-    object-fit: cover;
-    border-radius: 8px;
-    background: #0f172a;
-    display: block;
-  }
-  video.mirror-preview { transform: scaleX(-1); }
-  .thumb-pair { display: inline-flex; gap: 4px; align-items: center; }
-  .audit-photos.cols-3 { grid-template-columns: repeat(3, 1fr); }
-  .snap-empty {
-    height: 90px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #e2e8f0;
-    color: #475569;
-    font-size: 12px;
-    font-weight: 600;
-    border-radius: 8px;
-  }
-  .cam-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
   .kpi { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
   .kpi .num { font-size: 20px; font-weight: 800; color: var(--primary); }
@@ -235,11 +205,6 @@
   }
   .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   .hidden { display: none !important; }
-  .thumb { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; border: 1px solid var(--line); cursor: pointer; }
-  .thumb-empty {
-    width: 36px; height: 36px; border-radius: 6px; background: #e2e8f0; color: #475569;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
-  }
   .storage-banner {
     max-width: 1240px;
     margin: 12px auto 0;
@@ -300,49 +265,6 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-  }
-  .audit-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-    gap: 12px;
-  }
-  .audit-card {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px;
-    background: #f8fafc;
-  }
-  .audit-photos {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 8px 0;
-  }
-  .audit-photo-box {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 6px;
-    text-align: center;
-  }
-  .audit-photo-box img {
-    width: 100%;
-    height: 110px;
-    object-fit: cover;
-    border-radius: 6px;
-    display: block;
-    cursor: pointer;
-  }
-  .audit-photo-empty {
-    height: 110px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #e2e8f0;
-    color: #475569;
-    font-size: 11px;
-    font-weight: 700;
-    border-radius: 6px;
   }
   .adj-inp {
     width: 72px !important;
@@ -405,8 +327,7 @@
     body.printing-payslip header,
     body.printing-payslip #storageAlertBanner,
     body.printing-payslip main,
-    body.printing-payslip #editLogModal,
-    body.printing-payslip #photoModal { display: none !important; }
+    body.printing-payslip #editLogModal { display: none !important; }
     body.printing-payslip #payslipModal {
       position: static;
       background: #fff;
@@ -462,28 +383,7 @@
 
         <div class="field">
           <label for="kioskStaffSelect" id="kioskStaffLabel">Select Staff Member</label>
-          <select id="kioskStaffSelect" onchange="onStaffSelectChange()"></select>
-        </div>
-
-        <div class="cam-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong id="camBoxTitle" style="font-size:12px;">Selfie / Photo Snapshot (Optional)</strong>
-            <span id="refBadge" class="badge b-WO">No Ref Photo</span>
-          </div>
-          <video id="camVideo" autoplay playsinline muted class="hidden mirror-preview"></video>
-          <canvas id="camCanvas" class="hidden"></canvas>
-          <img id="selfiePreview" class="snap hidden" alt="Selfie snapshot" />
-          <div id="selfieEmpty" class="snap-empty">Camera off — tap Start Camera or Take Photo</div>
-          <div class="cam-controls">
-            <button id="btnStartCam" type="button" class="btn btn-secondary btn-sm" onclick="startCamera()">Start Camera</button>
-            <button id="btnCapSelfie" type="button" class="btn btn-secondary btn-sm" onclick="captureSelfie()">Capture Selfie</button>
-            <button type="button" id="btnFlipCam" class="btn btn-secondary btn-sm" onclick="flipCamera()">Flip Cam (Front)</button>
-            <button type="button" id="btnNativeCamera" class="btn btn-secondary btn-sm" onclick="openNativeCamera()">Take Photo</button>
-            <button id="btnStopCam" type="button" class="btn btn-secondary btn-sm" onclick="stopCamera(true)">Stop Camera</button>
-            <button id="btnSaveRef" type="button" class="btn btn-secondary btn-sm" onclick="enrollRefFace()">Save Ref Photo</button>
-          </div>
-          <input id="nativeCamInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleNativeCameraFile(event)" />
-          <div id="faceMatchText" style="font-size:12px; color:var(--muted); margin-top:6px;">Camera idle. You can punch with PIN alone or capture a selfie.</div>
+          <select id="kioskStaffSelect"></select>
         </div>
 
         <div class="field">
@@ -540,7 +440,6 @@
           <table>
             <thead>
               <tr>
-                <th>Photo</th>
                 <th>Staff</th>
                 <th>Role</th>
                 <th>Outlet</th>
@@ -606,7 +505,6 @@
       <div class="tabs">
         <button id="tabRoster" class="tab-btn active" type="button" onclick="switchAdminTab('roster')">Quick Roster</button>
         <button id="tabLogs" class="tab-btn" type="button" onclick="switchAdminTab('logs')">Attendance Logs</button>
-        <button id="tabAudit" class="tab-btn" type="button" onclick="switchAdminTab('audit')">Photo Audit</button>
         <button id="tabStaff" class="tab-btn" type="button" onclick="switchAdminTab('staff')">Staff Directory</button>
         <button id="tabPayroll" class="tab-btn" type="button" onclick="switchAdminTab('payroll')">Monthly Payroll &amp; CSV</button>
         <button id="tabAnalytics" class="tab-btn" type="button" onclick="switchAdminTab('analytics')">Analytics</button>
@@ -681,7 +579,6 @@
           <table>
             <thead>
               <tr>
-                <th>Photo</th>
                 <th>Date</th>
                 <th>Staff</th>
                 <th>Designation</th>
@@ -696,26 +593,6 @@
             <tbody id="logsTableBody"></tbody>
           </table>
         </div>
-      </div>
-
-      <!-- TAB 2B: PHOTO AUDIT -->
-      <div id="panelAudit" class="hidden">
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
-          <div>
-            <label for="auditDateFilter">Audit Date</label>
-            <input id="auditDateFilter" type="date" onchange="renderAuditGrid()" />
-          </div>
-          <div>
-            <label for="auditOutletFilter">Filter by Outlet</label>
-            <select id="auditOutletFilter" onchange="renderAuditGrid()">
-              <option value="ALL">All Outlets</option>
-              <option value="Cloud 9">Cloud 9</option>
-              <option value="Navras">Navras</option>
-            </select>
-          </div>
-        </div>
-        <div id="auditMsg" class="status-msg"></div>
-        <div id="auditGrid" class="audit-grid"></div>
       </div>
 
       <!-- TAB 3: STAFF DIRECTORY -->
@@ -953,12 +830,6 @@
                 Lock outlet selection when opened from QR code
               </label>
             </div>
-            <div class="field">
-              <label class="inline-check">
-                <input id="requireSelfieCheck" type="checkbox" />
-                Require selfie photo before Check-In / Check-Out
-              </label>
-            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
               <button type="button" class="btn btn-primary" onclick="saveShiftConfig()">Save Rules</button>
               <button type="button" id="btnUnlockOutletAdmin" class="btn btn-secondary hidden" onclick="unlockOutletByAdmin()">Unlock Current QR Outlet</button>
@@ -1046,15 +917,6 @@
       <button type="button" class="btn btn-secondary" onclick="closeEditLogModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="saveEditedLog()">Save Changes</button>
     </div>
-  </div>
-</div>
-
-<!-- PHOTO PREVIEW MODAL -->
-<div id="photoModal" class="modal-backdrop hidden" onclick="closePhotoModal()">
-  <div class="modal-card" style="max-width:360px; text-align:center;" onclick="event.stopPropagation()">
-    <h3 id="photoModalTitle" style="margin:0 0 10px;">Snapshot</h3>
-    <img id="photoModalImg" src="" alt="Staff snapshot" style="width:100%; border-radius:8px; margin-bottom:10px;" />
-    <button type="button" class="btn btn-secondary" onclick="closePhotoModal()">Close</button>
   </div>
 </div>
 
@@ -1153,8 +1015,7 @@ function createDefaultState() {
     shiftConfig: {
       lateCutoff: "10:15",
       standardShiftHours: 9,
-      autoLockQrOutlet: true,
-      requireSelfie: false
+      autoLockQrOutlet: true
     },
     lang: "en",
     lastBackupAt: ""
@@ -1178,11 +1039,6 @@ const I18N = {
     kioskHeading: "Staff Check-In / Check-Out",
     selectOutletLbl: "Select Outlet",
     kioskPinLbl: "4-Digit Staff PIN",
-    btnStartCam: "Start Camera",
-    btnCapSelfie: "Capture Selfie",
-    btnNativeCamera: "Take Photo",
-    btnStopCam: "Stop Camera",
-    btnSaveRef: "Save Ref Photo",
     btnCheckIn: "CHECK IN",
     btnCheckOut: "CHECK OUT",
     btnShareDailyWa: "WhatsApp Summary",
@@ -1193,7 +1049,6 @@ const I18N = {
     btnLockAdmin: "Lock Portal",
     tabRoster: "Quick Roster",
     tabLogs: "Attendance Logs",
-    tabAudit: "Photo Audit",
     tabStaff: "Staff Directory",
     tabPayroll: "Monthly Payroll & CSV",
     tabAnalytics: "Analytics",
@@ -1208,11 +1063,6 @@ const I18N = {
     kioskHeading: "স্টাফ চেক-ইন / চেক-আউট",
     selectOutletLbl: "আউটলেট বাছুন",
     kioskPinLbl: "৪-অঙ্কের স্টাফ পিন",
-    btnStartCam: "ক্যামেরা চালু",
-    btnCapSelfie: "সেলফি তুলুন",
-    btnNativeCamera: "ফোন ক্যামেরা",
-    btnStopCam: "ক্যামেরা বন্ধ",
-    btnSaveRef: "রেফ ছবি সেভ",
     btnCheckIn: "চেক ইন (IN)",
     btnCheckOut: "চেক আউট (OUT)",
     btnShareDailyWa: "WhatsApp রিপোর্ট",
@@ -1223,7 +1073,6 @@ const I18N = {
     btnLockAdmin: "লক করুন",
     tabRoster: "কুইক রোস্টার",
     tabLogs: "হাজিরা লগ",
-    tabAudit: "ফটো অডিট",
     tabStaff: "স্টাফ তালিকা",
     tabPayroll: "মাসিক বেতন ও CSV",
     tabAnalytics: "রিপোর্ট (Analytics)",
@@ -1238,11 +1087,6 @@ const I18N = {
     kioskHeading: "स्टाफ चेक-इन / चेक-आउट",
     selectOutletLbl: "आउटलेट चुनें",
     kioskPinLbl: "4-अंक का स्टाफ पिन",
-    btnStartCam: "कैमरा चालू",
-    btnCapSelfie: "सेल्फी लें",
-    btnNativeCamera: "फ़ोन कैमरा",
-    btnStopCam: "कैमरा बंद",
-    btnSaveRef: "रेफ फोटो सेव",
     btnCheckIn: "चेक इन (IN)",
     btnCheckOut: "चेक आउट (OUT)",
     btnShareDailyWa: "WhatsApp रिपोर्ट",
@@ -1253,7 +1097,6 @@ const I18N = {
     btnLockAdmin: "पोर्टल लॉक",
     tabRoster: "क्विक रोस्टर",
     tabLogs: "हाजिरी लॉग",
-    tabAudit: "फोटो ऑडिट",
     tabStaff: "स्टाफ सूची",
     tabPayroll: "मासिक वेतन और CSV",
     tabAnalytics: "एनालिटिक्स",
@@ -1267,9 +1110,6 @@ let adminIdleTimer = null;
 let adminLoginFailCount = 0;
 let adminLockUntilMs = 0;
 let outletLockedByQr = false;
-let currentSelfie = "";
-let camStream = null;
-let camFacingMode = "user";
 let idbPromise = null;
 let pendingDeleteId = null;
 let isSyncing = false;
@@ -1478,47 +1318,6 @@ async function idbGetAllPhotos() {
   });
 }
 
-function getPhotoForAttendance(rec, kind) {
-  if (!rec) return "";
-  if (kind === "in") {
-    if (rec.CheckInSelfieKey && photoCache.has(rec.CheckInSelfieKey)) return photoCache.get(rec.CheckInSelfieKey);
-    if (photoCache.has("att_in_" + rec.RecordID)) return photoCache.get("att_in_" + rec.RecordID);
-    if (rec.SelfieKey && photoCache.has(rec.SelfieKey)) return photoCache.get(rec.SelfieKey);
-    if (photoCache.has("att_" + rec.RecordID)) return photoCache.get("att_" + rec.RecordID);
-    if (rec.Selfie && rec.Selfie.startsWith("data:image")) return rec.Selfie;
-    return "";
-  }
-  if (kind === "out") {
-    if (rec.CheckOutSelfieKey && photoCache.has(rec.CheckOutSelfieKey)) return photoCache.get(rec.CheckOutSelfieKey);
-    if (photoCache.has("att_out_" + rec.RecordID)) return photoCache.get("att_out_" + rec.RecordID);
-    return "";
-  }
-  return getPhotoForAttendance(rec, "in") || getPhotoForAttendance(rec, "out");
-}
-
-function hasRefPhoto(st) {
-  if (!st) return false;
-  return Boolean(st.hasRefPhoto || st.refFace || photoCache.has("ref_" + st.id));
-}
-
-async function setAttendancePhoto(rec, dataUrl, kind) {
-  if (!rec || !dataUrl) return;
-  const k = kind === "out" ? "out" : "in";
-  const key = `att_${k}_${rec.RecordID}`;
-  photoCache.set(key, dataUrl);
-  if (k === "out") {
-    rec.CheckOutSelfieKey = key;
-  } else {
-    rec.CheckInSelfieKey = key;
-    rec.SelfieKey = key;
-  }
-  const saved = await idbPut("photos", key, dataUrl);
-  if (saved) {
-    delete rec.Selfie;
-    saveState();
-  }
-}
-
 async function hydratePhotosAndMigrateLegacy() {
   const photos = await idbGetAllPhotos();
   Object.entries(photos).forEach(([k, v]) => photoCache.set(k, v));
@@ -1553,7 +1352,6 @@ async function hydratePhotosAndMigrateLegacy() {
   }
 
   if (migrated) saveState();
-  onStaffSelectChange();
   renderTodaySummary();
   renderLogsTable();
 }
@@ -1603,7 +1401,7 @@ function compactStateForLocalStorage(srcState) {
     payrollAdjustments: srcState.payrollAdjustments && typeof srcState.payrollAdjustments === "object" ? srcState.payrollAdjustments : {},
     shiftConfig: srcState.shiftConfig && typeof srcState.shiftConfig === "object"
       ? srcState.shiftConfig
-      : { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true, requireSelfie: false },
+      : { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true },
     lang: srcState.lang || "en",
     lastBackupAt: srcState.lastBackupAt || ""
   };
@@ -1831,7 +1629,6 @@ function initUI() {
   document.getElementById("todayLabel").textContent = todayStr();
   if (!document.getElementById("rosterDate").value) document.getElementById("rosterDate").value = todayStr();
   if (!document.getElementById("logDateFilter").value) document.getElementById("logDateFilter").value = todayStr();
-  if (!document.getElementById("auditDateFilter").value) document.getElementById("auditDateFilter").value = todayStr();
   if (!document.getElementById("payrollMonth").value) document.getElementById("payrollMonth").value = currentMonthStr();
   if (!document.getElementById("analyticsMonth").value) document.getElementById("analyticsMonth").value = currentMonthStr();
   document.getElementById("sheetUrlInput").value = state.sheetUrl || "";
@@ -1840,19 +1637,15 @@ function initUI() {
   document.getElementById("lateCutoffInput").value = getLateCutoff();
   document.getElementById("shiftHoursInput").value = String(getStandardShiftHours());
   document.getElementById("autoLockQrCheck").checked = state.shiftConfig.autoLockQrOutlet !== false;
-  document.getElementById("requireSelfieCheck").checked = Boolean(state.shiftConfig.requireSelfie);
 
   applyLanguage();
-  updateCamPolicyUI();
   updateOutletUI();
   updateHeaderAndCounts();
   populateStaffSelect();
   populateLogStaffFilter();
-  onStaffSelectChange();
   renderTodaySummary();
   renderRosterTable();
   renderLogsTable();
-  renderAuditGrid();
   renderStaffTable();
   renderPayrollTable();
   renderAnalyticsPanel();
@@ -1889,19 +1682,6 @@ function populateLogStaffFilter() {
     sel.appendChild(opt);
   });
   sel.value = prevVal;
-}
-
-function onStaffSelectChange() {
-  const staffId = document.getElementById("kioskStaffSelect").value;
-  const st = state.staff.find(s => s.id === staffId);
-  const badge = document.getElementById("refBadge");
-  if (hasRefPhoto(st)) {
-    badge.className = "badge b-P";
-    badge.textContent = "Ref Photo Saved";
-  } else {
-    badge.className = "badge b-WO";
-    badge.textContent = "No Ref Photo";
-  }
 }
 
 function updateOutletUI() {
@@ -1952,280 +1732,6 @@ function backPin() {
 }
 function clearPin() {
   document.getElementById("kioskPin").value = "";
-}
-
-/* ---------- CAMERA, WATERMARK & NATIVE FALLBACK ---------- */
-function updateCamPolicyUI() {
-  const req = Boolean(state.shiftConfig && state.shiftConfig.requireSelfie);
-  const titleEl = document.getElementById("camBoxTitle");
-  if (titleEl) {
-    titleEl.textContent = req ? "Selfie / Photo Snapshot (Required)" : "Selfie / Photo Snapshot (Optional)";
-  }
-  const flipBtn = document.getElementById("btnFlipCam");
-  if (flipBtn) {
-    flipBtn.textContent = camFacingMode === "user" ? "Flip Cam (Front)" : "Flip Cam (Back)";
-  }
-  const vid = document.getElementById("camVideo");
-  if (vid) vid.classList.toggle("mirror-preview", camFacingMode === "user");
-  const nativeInp = document.getElementById("nativeCamInput");
-  if (nativeInp) nativeInp.capture = camFacingMode;
-}
-
-function getSelectedStaffForCam() {
-  const sel = document.getElementById("kioskStaffSelect");
-  const staffId = sel ? sel.value : "";
-  return state.staff.find(s => s.id === staffId) || null;
-}
-
-function stampPhotoWatermark(ctx, w, h, staffName, outlet, dateStr, timeStr) {
-  if (!ctx || !w || !h) return;
-  const barH = Math.max(34, Math.round(h * 0.19));
-  ctx.fillStyle = "rgba(15, 23, 42, 0.74)";
-  ctx.fillRect(0, h - barH, w, barH);
-  ctx.fillStyle = "#fde68a";
-  ctx.font = `bold ${Math.max(11, Math.round(barH * 0.36))}px Arial, sans-serif`;
-  ctx.textAlign = "left";
-  ctx.fillText(`${staffName || "STAFF"} • ${outlet || ""}`, 8, h - barH + Math.round(barH * 0.44), w - 16);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `600 ${Math.max(10, Math.round(barH * 0.32))}px monospace`;
-  ctx.fillText(`${dateStr} ${timeStr}`, 8, h - Math.round(barH * 0.18), w - 16);
-}
-
-function showSelfiePreview(dataUrl) {
-  const img = document.getElementById("selfiePreview");
-  const empty = document.getElementById("selfieEmpty");
-  if (dataUrl) {
-    img.src = dataUrl;
-    img.classList.remove("hidden");
-    empty.classList.add("hidden");
-  } else {
-    img.removeAttribute("src");
-    img.classList.add("hidden");
-    empty.classList.remove("hidden");
-  }
-}
-
-function stopCamera(silent) {
-  if (camStream) {
-    camStream.getTracks().forEach(t => t.stop());
-    camStream = null;
-  }
-  const vid = document.getElementById("camVideo");
-  if (vid) {
-    vid.srcObject = null;
-    vid.classList.add("hidden");
-  }
-  showSelfiePreview(currentSelfie);
-  if (!silent) showMsg("kioskMsg", "ok", "Camera stopped.");
-}
-
-async function startCamera() {
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showMsg("kioskMsg", "warn", "Live camera API unavailable; tap 'Take Photo' to use phone camera.");
-      return;
-    }
-    stopCamera(true);
-    updateCamPolicyUI();
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacingMode }, audio: false });
-    const vid = document.getElementById("camVideo");
-    vid.srcObject = camStream;
-    vid.classList.remove("hidden");
-    document.getElementById("selfiePreview").classList.add("hidden");
-    document.getElementById("selfieEmpty").classList.add("hidden");
-    showMsg("kioskMsg", "ok", "Camera started. Tap Capture Selfie or Punch directly.");
-  } catch (err) {
-    showMsg("kioskMsg", "warn", "Live camera blocked/unavailable. Tap 'Take Photo' to open your phone camera.");
-  }
-}
-
-function flipCamera() {
-  camFacingMode = camFacingMode === "user" ? "environment" : "user";
-  updateCamPolicyUI();
-  if (camStream) {
-    startCamera();
-  } else {
-    showMsg("kioskMsg", "ok", `Camera set to ${camFacingMode === "user" ? "Front" : "Back"}.`);
-  }
-}
-
-function openNativeCamera() {
-  const inp = document.getElementById("nativeCamInput");
-  if (inp) inp.click();
-}
-
-/* ---------- FACE SIMILARITY CHECK (PURE CLIENT CANVAS) ---------- */
-function loadImgForSimilarity(src) {
-  return new Promise(resolve => {
-    if (typeof Image === "undefined") return resolve(null);
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-
-function computePatchNCC(vecA, vecB) {
-  if (!vecA || !vecB || vecA.length !== vecB.length || vecA.length === 0) return null;
-  let meanA = 0, meanB = 0;
-  for (let i = 0; i < vecA.length; i++) {
-    meanA += vecA[i];
-    meanB += vecB[i];
-  }
-  meanA /= vecA.length;
-  meanB /= vecB.length;
-  let num = 0, denA = 0, denB = 0;
-  for (let i = 0; i < vecA.length; i++) {
-    const da = vecA[i] - meanA;
-    const db = vecB[i] - meanB;
-    num += da * db;
-    denA += da * da;
-    denB += db * db;
-  }
-  const den = Math.sqrt(denA * denB);
-  if (!den) return 0;
-  const corr = num / den; // [-1, 1]
-  return Math.max(0, Math.min(100, Math.round(((corr + 1) / 2) * 100)));
-}
-
-async function computeImageSimilarity(srcA, srcB) {
-  if (!srcA || !srcB || typeof document === "undefined") return null;
-  const [imgA, imgB] = await Promise.all([loadImgForSimilarity(srcA), loadImgForSimilarity(srcB)]);
-  if (!imgA || !imgB) return null;
-  const N = 24;
-  const samplePatch = img => {
-    const c = document.createElement("canvas");
-    c.width = N;
-    c.height = N;
-    const ctx = c.getContext("2d");
-    if (!ctx || !ctx.getImageData) return null;
-    // Focus on upper/center face region (avoiding bottom watermark bar)
-    const sx = Math.round(img.width * 0.15);
-    const sy = Math.round(img.height * 0.10);
-    const sw = Math.max(1, Math.round(img.width * 0.70));
-    const sh = Math.max(1, Math.round(img.height * 0.65));
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, N, N);
-    const data = ctx.getImageData(0, 0, N, N).data;
-    const lum = new Array(N * N);
-    for (let i = 0; i < N * N; i++) {
-      lum[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
-    }
-    return lum;
-  };
-  const vA = samplePatch(imgA);
-  const vB = samplePatch(imgB);
-  return computePatchNCC(vA, vB);
-}
-
-async function evaluateSelfieMatch(st, snap) {
-  const matchEl = document.getElementById("faceMatchText");
-  if (!st || !snap) return null;
-  const refPhoto = photoCache.get("ref_" + st.id) || "";
-  if (!refPhoto) {
-    if (matchEl) matchEl.textContent = "Selfie captured with timestamp (no reference photo enrolled yet).";
-    return null;
-  }
-  const score = await computeImageSimilarity(refPhoto, snap);
-  if (score === null) {
-    if (matchEl) matchEl.textContent = "Selfie captured with timestamp (reference photo on file).";
-    return null;
-  }
-  if (matchEl) {
-    matchEl.innerHTML = score >= 60
-      ? `<span class="match-good">Visual match: ${score}% (Good match with Ref Photo)</span>`
-      : `<span class="match-low">Visual match: ${score}% (Low match — review in Photo Audit)</span>`;
-  }
-  return score;
-}
-
-function handleNativeCameraFile(event) {
-  const file = event.target.files && event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-
-  const st = getSelectedStaffForCam();
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = async () => {
-      const canvas = document.getElementById("camCanvas");
-      const maxW = 320;
-      const scale = Math.min(1, maxW / img.width);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      stampPhotoWatermark(ctx, canvas.width, canvas.height, st ? st.name : "STAFF", state.kioskOutlet, todayStr(), nowTimeStr());
-      currentSelfie = canvas.toDataURL("image/jpeg", 0.62);
-      stopCamera(true);
-      showSelfiePreview(currentSelfie);
-      await evaluateSelfieMatch(st, currentSelfie);
-      showMsg("kioskMsg", "ok", "Photo captured from phone camera.");
-    };
-    img.src = String(reader.result || "");
-  };
-  reader.readAsDataURL(file);
-}
-
-function captureFromStreamIfLive() {
-  const vid = document.getElementById("camVideo");
-  const canvas = document.getElementById("camCanvas");
-  if (!camStream || vid.classList.contains("hidden") || vid.videoWidth === 0) return false;
-
-  const st = getSelectedStaffForCam();
-  const maxW = 320;
-  const scale = Math.min(1, maxW / vid.videoWidth);
-  const w = Math.round(vid.videoWidth * scale);
-  const h = Math.round(vid.videoHeight * scale);
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  ctx.save();
-  if (camFacingMode === "user") {
-    ctx.translate(w, 0);
-    ctx.scale(-1, 1);
-  }
-  ctx.drawImage(vid, 0, 0, w, h);
-  ctx.restore();
-  stampPhotoWatermark(ctx, w, h, st ? st.name : "STAFF", state.kioskOutlet, todayStr(), nowTimeStr());
-  currentSelfie = canvas.toDataURL("image/jpeg", 0.62);
-  stopCamera(true);
-  return true;
-}
-
-async function captureSelfie() {
-  const captured = captureFromStreamIfLive();
-  const st = getSelectedStaffForCam();
-  const matchEl = document.getElementById("faceMatchText");
-
-  if (!captured) {
-    showMsg("kioskMsg", "warn", "Live camera is off. Tap 'Start Camera' or 'Take Photo'.");
-    matchEl.textContent = currentSelfie ? "Using previously captured selfie." : "Camera off — no selfie captured.";
-    return;
-  }
-
-  showSelfiePreview(currentSelfie);
-  await evaluateSelfieMatch(st, currentSelfie);
-}
-
-async function enrollRefFace() {
-  captureFromStreamIfLive();
-  if (!currentSelfie) {
-    showMsg("kioskMsg", "warn", "Start camera and capture a selfie first to save Reference Photo.");
-    return;
-  }
-  const staffId = document.getElementById("kioskStaffSelect").value;
-  const st = state.staff.find(s => s.id === staffId);
-  if (!st) return;
-
-  const key = "ref_" + st.id;
-  photoCache.set(key, currentSelfie);
-  await idbPut("photos", key, currentSelfie);
-  st.hasRefPhoto = true;
-  delete st.refFace;
-  saveState();
-  onStaffSelectChange();
-  showMsg("kioskMsg", "ok", `Reference photo saved locally for ${st.name}.`);
 }
 
 /* ---------- KIOSK PUNCH WITH DOUBLE-PUNCH & OVERNIGHT PROTECTION ---------- */
@@ -2314,15 +1820,6 @@ function handlePunch(type, forceConfirm) {
     return;
   }
 
-  // Capture live selfie if camera is currently running
-  captureFromStreamIfLive();
-  const snap = currentSelfie || "";
-
-  if (state.shiftConfig && state.shiftConfig.requireSelfie && !snap) {
-    showMsg("kioskMsg", "err", "Selfie required: Tap 'Start Camera' or 'Take Photo' before punching.");
-    return;
-  }
-
   const lateCutoff = getLateCutoff(st);
   if (!targetRec) {
     const status = type === "IN"
@@ -2365,25 +1862,6 @@ function handlePunch(type, forceConfirm) {
         targetRec.OvertimeHours = metrics.overtimeHours;
       }
     }
-  }
-
-  if (snap) {
-    const pKind = type === "IN" ? "in" : "out";
-    setAttendancePhoto(targetRec, snap, pKind);
-    const refPhoto = photoCache.get("ref_" + st.id) || "";
-    if (refPhoto) {
-      computeImageSimilarity(refPhoto, snap).then(score => {
-        if (score !== null) {
-          if (pKind === "out") targetRec.FaceMatchOut = score;
-          else targetRec.FaceMatchIn = score;
-          saveState();
-          renderAuditGrid();
-        }
-      });
-    }
-    currentSelfie = "";
-    showSelfiePreview("");
-    document.getElementById("faceMatchText").textContent = "Selfie saved with punch.";
   }
 
   // Clear tombstone if this RecordID was previously deleted
@@ -2476,20 +1954,6 @@ function sharePayslipWhatsApp() {
 }
 
 /* ---------- TODAY SUMMARY ---------- */
-function renderThumbPairHtml(rec, initials) {
-  const inPhoto = getPhotoForAttendance(rec, "in");
-  const outPhoto = getPhotoForAttendance(rec, "out");
-  if (!inPhoto && !outPhoto) return `<span class="thumb-empty">${initials}</span>`;
-  const parts = [];
-  if (inPhoto) {
-    parts.push(`<img src="${escapeHtml(inPhoto)}" class="thumb" title="Check-In Selfie" alt="in" onclick="openPhotoModal('${escapeHtml(rec.RecordID)}','in')" />`);
-  }
-  if (outPhoto && outPhoto !== inPhoto) {
-    parts.push(`<img src="${escapeHtml(outPhoto)}" class="thumb" title="Check-Out Selfie" alt="out" onclick="openPhotoModal('${escapeHtml(rec.RecordID)}','out')" />`);
-  }
-  return `<div class="thumb-pair">${parts.join("")}</div>`;
-}
-
 function renderTodaySummary() {
   const t = todayStr();
   document.getElementById("todayLabel").textContent = t;
@@ -2505,15 +1969,13 @@ function renderTodaySummary() {
   const tbody = document.getElementById("todayTableBody");
   tbody.innerHTML = "";
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No punches recorded yet today.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No punches recorded yet today.</td></tr>`;
     return;
   }
   rows.forEach(r => {
     const stCode = r.Status === "Half-Day" ? "HD" : (r.Status === "WO" ? "WO" : (r.Status || "P").charAt(0).toUpperCase());
-    const initials = escapeHtml((r.StaffName || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase());
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${renderThumbPairHtml(r, initials)}</td>
       <td><strong>${escapeHtml(r.StaffName)}</strong></td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
@@ -2522,19 +1984,6 @@ function renderTodaySummary() {
     `;
     tbody.appendChild(tr);
   });
-}
-
-function openPhotoModal(recordId, kind) {
-  const rec = state.attendance.find(r => r.RecordID === recordId);
-  const src = getPhotoForAttendance(rec, kind);
-  if (!src) return;
-  const label = kind === "out" ? "Check-Out" : (kind === "in" ? "Check-In" : "Snapshot");
-  document.getElementById("photoModalTitle").textContent = `${rec.StaffName} — ${rec.Date} (${label})`;
-  document.getElementById("photoModalImg").src = src;
-  document.getElementById("photoModal").classList.remove("hidden");
-}
-function closePhotoModal() {
-  document.getElementById("photoModal").classList.add("hidden");
 }
 
 /* ---------- VIEW & ADMIN AUTH ---------- */
@@ -2576,8 +2025,6 @@ function resetAdminIdleTimer() {
 }
 
 function showView(view) {
-  if (view !== "kiosk") stopCamera(true);
-
   document.getElementById("viewKiosk").classList.toggle("hidden", view !== "kiosk");
   document.getElementById("navKiosk").classList.toggle("active", view === "kiosk");
   document.getElementById("navKiosk").classList.toggle("ghost", view !== "kiosk");
@@ -2591,7 +2038,6 @@ function showView(view) {
       resetAdminIdleTimer();
       renderRosterTable();
       renderLogsTable();
-      renderAuditGrid();
       renderStaffTable();
       renderPayrollTable();
       renderAnalyticsPanel();
@@ -2707,100 +2153,13 @@ function copyRecoveryCode() {
 }
 
 function switchAdminTab(tab) {
-  const tabs = ["roster", "logs", "audit", "staff", "payroll", "analytics", "settings"];
+  const tabs = ["roster", "logs", "staff", "payroll", "analytics", "settings"];
   tabs.forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById("tab" + cap).classList.toggle("active", t === tab);
     document.getElementById("panel" + cap).classList.toggle("hidden", t !== tab);
   });
-  if (tab === "audit") renderAuditGrid();
   if (tab === "analytics") renderAnalyticsPanel();
-}
-
-/* ---------- PHOTO AUDIT ---------- */
-function renderAuditGrid() {
-  const dateFilter = document.getElementById("auditDateFilter").value || todayStr();
-  const outletFilter = document.getElementById("auditOutletFilter").value || "ALL";
-  const grid = document.getElementById("auditGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-
-  const rows = state.attendance.filter(r => {
-    if (dateFilter && r.Date !== dateFilter) return false;
-    if (outletFilter !== "ALL" && r.Outlet !== outletFilter) return false;
-    return true;
-  });
-
-  if (rows.length === 0) {
-    grid.innerHTML = `<div style="grid-column:1/-1; color:var(--muted); font-size:13px;">No attendance punches found for ${escapeHtml(dateFilter)}.</div>`;
-    return;
-  }
-
-  rows.forEach(r => {
-    const refPhoto = photoCache.get("ref_" + r.StaffID) || "";
-    const inPhoto = getPhotoForAttendance(r, "in");
-    const outPhoto = getPhotoForAttendance(r, "out");
-    const stCode = r.Status === "Half-Day" ? "HD" : (r.Status === "WO" ? "WO" : (r.Status || "P").charAt(0).toUpperCase());
-
-    const matchHtml = (r.FaceMatchIn !== undefined || r.FaceMatchOut !== undefined)
-      ? `<div style="font-size:11px; margin-bottom:6px;">
-           ${r.FaceMatchIn !== undefined ? `<span class="${r.FaceMatchIn >= 60 ? "match-good" : "match-low"}">In Match: ${r.FaceMatchIn}%</span>` : ""}
-           ${r.FaceMatchOut !== undefined ? ` <span class="${r.FaceMatchOut >= 60 ? "match-good" : "match-low"}">Out Match: ${r.FaceMatchOut}%</span>` : ""}
-         </div>`
-      : "";
-
-    const card = document.createElement("div");
-    card.className = "audit-card";
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-        <strong>${escapeHtml(r.StaffName)}</strong>
-        <span class="badge b-${escapeHtml(stCode)}">${escapeHtml(r.Status || "Present")}</span>
-      </div>
-      <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-        ${escapeHtml(r.Outlet || "-")} | In: ${escapeHtml(r.CheckIn || "-")} | Out: ${escapeHtml(r.CheckOut || "-")}
-      </div>
-      <div class="audit-photos cols-3">
-        <div class="audit-photo-box">
-          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">Ref Photo</div>
-          ${refPhoto ? `<img src="${escapeHtml(refPhoto)}" alt="ref" onclick="openImagePreviewModal('${escapeHtml(r.StaffName)} (Ref)','ref_${escapeHtml(r.StaffID)}')" />` : `<div class="audit-photo-empty">No Ref</div>`}
-        </div>
-        <div class="audit-photo-box">
-          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">In Selfie</div>
-          ${inPhoto ? `<img src="${escapeHtml(inPhoto)}" alt="in" onclick="openPhotoModal('${escapeHtml(r.RecordID)}','in')" />` : `<div class="audit-photo-empty">No In</div>`}
-        </div>
-        <div class="audit-photo-box">
-          <div style="font-size:10px; font-weight:700; color:var(--muted); margin-bottom:4px;">Out Selfie</div>
-          ${outPhoto ? `<img src="${escapeHtml(outPhoto)}" alt="out" onclick="openPhotoModal('${escapeHtml(r.RecordID)}','out')" />` : `<div class="audit-photo-empty">No Out</div>`}
-        </div>
-      </div>
-      ${matchHtml}
-      ${inPhoto ? `<button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="promotePunchPhotoToRef('${escapeHtml(r.RecordID)}')">Set In Selfie as Ref Photo</button>` : ""}
-    `;
-    grid.appendChild(card);
-  });
-}
-
-function openImagePreviewModal(title, cacheKey) {
-  const src = photoCache.get(cacheKey);
-  if (!src) return;
-  document.getElementById("photoModalTitle").textContent = title;
-  document.getElementById("photoModalImg").src = src;
-  document.getElementById("photoModal").classList.remove("hidden");
-}
-
-async function promotePunchPhotoToRef(recordId) {
-  const rec = state.attendance.find(r => r.RecordID === recordId);
-  const punchPhoto = getPhotoForAttendance(rec);
-  if (!rec || !punchPhoto) return;
-  const refKey = "ref_" + rec.StaffID;
-  photoCache.set(refKey, punchPhoto);
-  await idbPut("photos", refKey, punchPhoto);
-  const st = state.staff.find(s => s.id === rec.StaffID);
-  if (st) st.hasRefPhoto = true;
-  saveState();
-  onStaffSelectChange();
-  renderAuditGrid();
-  showMsg("auditMsg", "ok", `Saved punch selfie as reference photo for ${rec.StaffName}.`);
 }
 
 /* ---------- UNDO STACK & BACKUP REMINDER ---------- */
@@ -2848,7 +2207,6 @@ function undoLastAction() {
   renderTodaySummary();
   renderRosterTable();
   renderLogsTable();
-  renderAuditGrid();
   renderPayrollTable();
   renderAnalyticsPanel();
   showMsg("logsMsg", "ok", `Undid: ${label}`);
@@ -3052,12 +2410,11 @@ function renderLogsTable() {
     .sort((a, b) => (b.Date || "").localeCompare(a.Date || "") || (b.UpdatedAt || "").localeCompare(a.UpdatedAt || ""));
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted);">No attendance logs match filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="color:var(--muted);">No attendance logs match filter.</td></tr>`;
     return;
   }
 
   filtered.forEach(r => {
-    const initials = escapeHtml((r.StaffName || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase());
     const isConfirming = pendingDeleteId === r.RecordID;
     const actionHtml = isConfirming
       ? `<button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteLog('${escapeHtml(r.RecordID)}')">Confirm</button>
@@ -3067,7 +2424,6 @@ function renderLogsTable() {
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${renderThumbPairHtml(r, initials)}</td>
       <td>${escapeHtml(r.Date)}</td>
       <td><strong>${escapeHtml(r.StaffName)}</strong></td>
       <td>${escapeHtml(r.Role || "-")}</td>
@@ -3644,7 +3000,6 @@ function saveShiftConfig() {
   const cutoff = normalizeTimeStr(document.getElementById("lateCutoffInput").value) || "10:15";
   const hours = Number(document.getElementById("shiftHoursInput").value);
   const autoLock = document.getElementById("autoLockQrCheck").checked;
-  const requireSelfie = document.getElementById("requireSelfieCheck").checked;
   if (!hours || hours < 1 || hours > 24) {
     showMsg("shiftConfigMsg", "err", "Standard shift hours must be between 1 and 24.");
     return;
@@ -3652,12 +3007,10 @@ function saveShiftConfig() {
   state.shiftConfig = {
     lateCutoff: cutoff,
     standardShiftHours: hours,
-    autoLockQrOutlet: autoLock,
-    requireSelfie
+    autoLockQrOutlet: autoLock
   };
   saveState();
-  updateCamPolicyUI();
-  showMsg("shiftConfigMsg", "ok", `Saved rules: Late after ${cutoff}, Shift ${hours}h, Selfie ${requireSelfie ? "Required" : "Optional"}.`);
+  showMsg("shiftConfigMsg", "ok", `Saved rules: Late after ${cutoff}, Shift ${hours}h, QR auto-lock ${autoLock ? "ON" : "OFF"}.`);
 }
 
 /* ---------- ADMIN PIN & SETTINGS ---------- */

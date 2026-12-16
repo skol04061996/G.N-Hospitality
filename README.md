@@ -24,11 +24,7 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 - **Language Toggle:** Switch between **English (`EN`)**, **বাংলা (`bn`)**, and **हिन्दी (`hi`)** in the top bar.
 - **Outlet Selection:** Tap **Cloud 9** or **Navras**, or scan the outlet's QR card (`?outlet=Cloud+9&lock=1` / `?outlet=Navras&lock=1`) to auto-select and lock that outlet.
 - **PIN Check-In / Check-Out:** Select your name, enter your 4-digit PIN (on-screen keypad or keyboard), and tap **CHECK IN** or **CHECK OUT**.
-- **Selfie, Watermark & Visual Match:**
-  - Tap **Start Camera** → **Capture Selfie** (or punch directly while live camera is on), use **Flip Cam** (Front/Back with natural front mirroring), or tap **Take Photo** to use your phone's native camera app.
-  - Captured photos are automatically stamped with a **staff name, outlet, date, and time watermark**.
-  - Compares the captured selfie with the staff member's enrolled **Ref Photo** directly in the browser to show a **Visual Match %** score, and keeps **separate Check-In and Check-Out photos** locally in IndexedDB.
-  - Supports an optional **Require selfie photo** rule and **WhatsApp Summary** sharing on Today's Live Summary.
+- **WhatsApp Summary:** Share Today's Live Summary directly via WhatsApp.
 - **Built-In Punch Protections:**
   - Punches after the staff member's assigned shift cutoff (`General`, `Morning 09:15`, `Evening 14:15`, `Split 11:00`) are automatically marked **Late**.
   - Prevents accidental double Check-In overwrites.
@@ -40,8 +36,7 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 - **Default Admin PIN:** `1234` (change it immediately under **Sync, Rules & Backup**). The portal stays locked on page reload.
 - **Backup Reminder & Undo Protection:** Reminds you to export a JSON backup if none was exported in the last 7 days, and provides **Undo** for recent Roster/Log edits and deletions.
 - **Quick Roster:** Mark daily statuses (`P` Present, `L` Late, `HD` Half-Day, `A` Absent, `WO` Weekly Off), switch outlets, set overtime hours, or use **Mark Unmarked Present**.
-- **Attendance Logs:** Filter by date, outlet, or staff; view punch photos; **Edit** Check-In/Out/Status/OT; or **Delete** with two-step confirmation.
-- **Photo Audit:** Compare each staff member's **Ref Photo** side-by-side with their daily **In Selfie** and **Out Selfie** (with **Match %** score), and promote an In Selfie to Ref Photo in one click.
+- **Attendance Logs:** Filter by date, outlet, or staff; **Edit** Check-In/Out/Status/OT; or **Delete** with two-step confirmation.
 - **Staff Directory:** Edit names, designations, monthly salaries, unique 4-digit PINs, **Shift** (`General` / `Morning` / `Evening` / `Split`), **Leave/Mo** allowance, and Active/Inactive status; add new staff (`+ Add Staff`); or jump directly to **Staff ID Cards**.
 - **Monthly Payroll, Adjustments & Payslips:**
   - Choose salary divisor (**30 Days / Month** or **Actual Days in Month**) and whether **Weekly Off (WO)** counts as a paid day.
