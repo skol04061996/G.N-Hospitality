@@ -556,14 +556,32 @@
 
   <!-- ADMIN LOGIN -->
   <section id="viewAdminLogin" class="hidden">
-    <div class="card" style="max-width:400px; margin:30px auto;">
+    <div class="card" style="max-width:420px; margin:30px auto;">
       <h2>Admin Portal Login</h2>
       <p style="font-size:13px; color:var(--muted);">Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll &amp; Backups.</p>
       <div class="field">
         <label for="adminLoginPin">Admin PIN</label>
-        <input id="adminLoginPin" type="password" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') loginAdmin()" />
+        <div style="display:flex; gap:6px;">
+          <input id="adminLoginPin" type="password" inputmode="numeric" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') loginAdmin()" />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('adminLoginPin', this)">Show</button>
+        </div>
       </div>
       <button type="button" class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">Unlock Admin Portal</button>
+      <div style="margin-top:10px; text-align:right;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminRecovery()">Forgot PIN?</button>
+      </div>
+      <div id="adminRecoveryBox" class="sub-card hidden" style="margin-top:10px;">
+        <div style="font-size:12px; font-weight:700; margin-bottom:8px;">Reset Admin PIN via Recovery Code</div>
+        <div class="field">
+          <label for="recoveryCodeInput">Recovery Code (saved in Admin Settings)</label>
+          <input id="recoveryCodeInput" type="text" placeholder="e.g. GNH-XXXX-XXXX" />
+        </div>
+        <div class="field">
+          <label for="recoveryNewPin">New Admin PIN (4+ digits)</label>
+          <input id="recoveryNewPin" type="password" inputmode="numeric" placeholder="New PIN" />
+        </div>
+        <button type="button" class="btn btn-warn btn-sm" style="width:100%;" onclick="recoverAdminPin()">Verify Code &amp; Reset PIN</button>
+      </div>
       <div id="adminLoginMsg" class="status-msg"></div>
     </div>
   </section>
@@ -951,17 +969,33 @@
             <h3>Change Admin PIN</h3>
             <div class="field">
               <label for="curAdminPin">Current Admin PIN</label>
-              <input id="curAdminPin" type="password" placeholder="Current PIN" />
+              <div style="display:flex; gap:6px;">
+                <input id="curAdminPin" type="password" inputmode="numeric" placeholder="Current PIN" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('curAdminPin', this)">Show</button>
+              </div>
             </div>
             <div class="field">
               <label for="newAdminPin">New Admin PIN (4+ digits)</label>
-              <input id="newAdminPin" type="password" placeholder="New PIN" />
+              <div style="display:flex; gap:6px;">
+                <input id="newAdminPin" type="password" inputmode="numeric" placeholder="New PIN" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('newAdminPin', this)">Show</button>
+              </div>
             </div>
             <div class="field">
               <label for="confirmAdminPin">Confirm New Admin PIN</label>
-              <input id="confirmAdminPin" type="password" placeholder="Confirm New PIN" />
+              <div style="display:flex; gap:6px;">
+                <input id="confirmAdminPin" type="password" inputmode="numeric" placeholder="Confirm New PIN" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('confirmAdminPin', this)">Show</button>
+              </div>
             </div>
             <button type="button" class="btn btn-primary" onclick="changeAdminPin()">Update Admin PIN</button>
+            <div class="sub-card" style="margin-top:12px; margin-bottom:0;">
+              <div style="font-size:11px; font-weight:700; color:var(--muted);">PIN Recovery Code (keep this safe):</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+                <code id="recoveryCodeDisplay" style="font-size:13px; font-weight:800; color:var(--primary);">GNH-0000-0000</code>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copyRecoveryCode()">Copy Code</button>
+              </div>
+            </div>
             <div id="pinChangeMsg" class="status-msg"></div>
           </div>
         </div>
@@ -1043,6 +1077,8 @@ const LEGACY_SHEET_URLS = new Set([
 ]);
 const STORAGE_KEY = "gn_hosp_attendance_v8";
 const BACKUP_STORAGE_KEY = "gn_hosp_attendance_v8_backup";
+const ADMIN_PIN_KEY = "gn_hosp_admin_pin_v1";
+const ADMIN_IDLE_MS = 5 * 60 * 1000;
 const IDB_NAME = "gn_hosp_db_v1";
 const IDB_VERSION = 1;
 const LATE_CUTOFF = "10:15";
@@ -1077,9 +1113,17 @@ const INITIAL_STAFF = [
   { id: "GNH-26", name: "Shahabat Ali Shekh", role: "KST", salary: "", pin: "1026", active: true }
 ];
 
+function generateRecoveryCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `GNH-${part()}-${part()}`;
+}
+
 function createDefaultState() {
   return {
     adminPin: "1234",
+    adminPinUpdatedAt: "",
+    recoveryCode: generateRecoveryCode(),
     sheetUrl: DEFAULT_SHEET_URL,
     kioskOutlet: "Cloud 9",
     staff: JSON.parse(JSON.stringify(INITIAL_STAFF)),
@@ -1198,6 +1242,9 @@ const I18N = {
 
 let state = createDefaultState();
 let adminUnlocked = false;
+let adminIdleTimer = null;
+let adminLoginFailCount = 0;
+let adminLockUntilMs = 0;
 let outletLockedByQr = false;
 let currentSelfie = "";
 let camStream = null;
@@ -1505,6 +1552,8 @@ function setStorageAlert(msg) {
 function compactStateForLocalStorage(srcState) {
   return {
     adminPin: String(srcState.adminPin || "1234"),
+    adminPinUpdatedAt: srcState.adminPinUpdatedAt || "",
+    recoveryCode: srcState.recoveryCode || "",
     sheetUrl: srcState.sheetUrl || DEFAULT_SHEET_URL,
     kioskOutlet: srcState.kioskOutlet || "Cloud 9",
     staff: (srcState.staff || []).map(s => ({
@@ -1591,6 +1640,8 @@ function loadState() {
       state.shiftConfig = { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true };
     }
     if (!state.adminPin) state.adminPin = "1234";
+    if (!state.adminPinUpdatedAt) state.adminPinUpdatedAt = "";
+    if (!state.recoveryCode) state.recoveryCode = generateRecoveryCode();
     if (!state.lang || !I18N[state.lang]) state.lang = "en";
     if (!state.lastBackupAt) state.lastBackupAt = "";
     if (!state.sheetUrl || LEGACY_SHEET_URLS.has(state.sheetUrl)) {
@@ -1601,6 +1652,24 @@ function loadState() {
   } else {
     state = defaults;
   }
+
+  // Restore Admin PIN from dedicated backup key if main storage lost it or has older PIN
+  try {
+    const rawPin = localStorage.getItem(ADMIN_PIN_KEY);
+    if (rawPin) {
+      const pinObj = JSON.parse(rawPin);
+      const savedPin = String(pinObj.adminPin || "");
+      const savedMs = parseTimestampMs(pinObj.updatedAt);
+      const curMs = parseTimestampMs(state.adminPinUpdatedAt);
+      if (/^\d{4,}$/.test(savedPin) && (savedMs > curMs || (state.adminPin === "1234" && savedPin !== "1234"))) {
+        state.adminPin = savedPin;
+        state.adminPinUpdatedAt = pinObj.updatedAt || state.adminPinUpdatedAt;
+      }
+      if (pinObj.recoveryCode && !state.recoveryCode) {
+        state.recoveryCode = pinObj.recoveryCode;
+      }
+    }
+  } catch (_) {}
 
   // Apply QR ?outlet= and optional ?lock=1 query parameters
   outletLockedByQr = false;
@@ -1620,9 +1689,45 @@ function loadState() {
   } catch (_) {}
 }
 
+function persistAdminPinMirror() {
+  const payload = {
+    adminPin: String(state.adminPin || "1234"),
+    updatedAt: state.adminPinUpdatedAt || "",
+    recoveryCode: state.recoveryCode || ""
+  };
+  try {
+    localStorage.setItem(ADMIN_PIN_KEY, JSON.stringify(payload));
+  } catch (_) {}
+  idbPut("backups", "adminConfig", payload);
+}
+
+async function hydrateAdminConfigFromIDB() {
+  const db = await openIDB();
+  if (!db) return;
+  try {
+    const tx = db.transaction("backups", "readonly");
+    const req = tx.objectStore("backups").get("adminConfig");
+    req.onsuccess = () => {
+      const cfg = req.result;
+      if (!cfg || !cfg.adminPin) return;
+      const savedPin = String(cfg.adminPin);
+      const savedMs = parseTimestampMs(cfg.updatedAt);
+      const curMs = parseTimestampMs(state.adminPinUpdatedAt);
+      if (/^\d{4,}$/.test(savedPin) && (savedMs > curMs || (state.adminPin === "1234" && savedPin !== "1234"))) {
+        state.adminPin = savedPin;
+        state.adminPinUpdatedAt = cfg.updatedAt || state.adminPinUpdatedAt;
+        if (cfg.recoveryCode) state.recoveryCode = cfg.recoveryCode;
+        saveState();
+        updateRecoveryCodeDisplay();
+      }
+    };
+  } catch (_) {}
+}
+
 function saveState() {
   const compact = compactStateForLocalStorage(state);
   const serialized = JSON.stringify(compact);
+  persistAdminPinMirror();
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
     try {
@@ -1731,6 +1836,7 @@ function initUI() {
   renderAnalyticsPanel();
   updateBackupReminderUI();
   updateUndoButtonsUI();
+  updateRecoveryCodeDisplay();
   updateSyncBadge(navigator.onLine ? "Sync: Ready" : "Sync: Offline", navigator.onLine ? "" : "warn");
 }
 
@@ -2410,6 +2516,43 @@ function closePhotoModal() {
 }
 
 /* ---------- VIEW & ADMIN AUTH ---------- */
+function togglePinField(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  if (btnEl) btnEl.textContent = show ? "Hide" : "Show";
+}
+
+function clearAdminLoginForm() {
+  const inp = document.getElementById("adminLoginPin");
+  if (inp) {
+    inp.value = "";
+    inp.type = "password";
+  }
+  const box = document.getElementById("adminRecoveryBox");
+  if (box) box.classList.add("hidden");
+  const rc = document.getElementById("recoveryCodeInput");
+  if (rc) rc.value = "";
+  const rnp = document.getElementById("recoveryNewPin");
+  if (rnp) rnp.value = "";
+}
+
+function stopAdminIdleTimer() {
+  if (adminIdleTimer) {
+    clearTimeout(adminIdleTimer);
+    adminIdleTimer = null;
+  }
+}
+
+function resetAdminIdleTimer() {
+  stopAdminIdleTimer();
+  if (!adminUnlocked) return;
+  adminIdleTimer = setTimeout(() => {
+    lockAdmin("Admin Portal locked automatically after inactivity.");
+  }, ADMIN_IDLE_MS);
+}
+
 function showView(view) {
   if (view !== "kiosk") stopCamera(true);
 
@@ -2423,6 +2566,7 @@ function showView(view) {
     if (adminUnlocked) {
       document.getElementById("viewAdminLogin").classList.add("hidden");
       document.getElementById("viewAdmin").classList.remove("hidden");
+      resetAdminIdleTimer();
       renderRosterTable();
       renderLogsTable();
       renderAuditGrid();
@@ -2431,11 +2575,18 @@ function showView(view) {
       renderAnalyticsPanel();
       updateBackupReminderUI();
       updateUndoButtonsUI();
+      updateRecoveryCodeDisplay();
     } else {
       document.getElementById("viewAdminLogin").classList.remove("hidden");
       document.getElementById("viewAdmin").classList.add("hidden");
+      const inp = document.getElementById("adminLoginPin");
+      if (inp && inp.focus) inp.focus();
     }
   } else {
+    // Always lock Admin Portal when returning to Staff Kiosk so password is never skipped
+    adminUnlocked = false;
+    stopAdminIdleTimer();
+    clearAdminLoginForm();
     document.getElementById("viewAdminLogin").classList.add("hidden");
     document.getElementById("viewAdmin").classList.add("hidden");
     document.getElementById("navAdmin").classList.remove("active");
@@ -2445,20 +2596,92 @@ function showView(view) {
 }
 
 function loginAdmin() {
+  const now = Date.now();
+  if (adminLockUntilMs > now) {
+    const secs = Math.ceil((adminLockUntilMs - now) / 1000);
+    showMsg("adminLoginMsg", "err", `Too many wrong attempts. Try again in ${secs}s.`);
+    return;
+  }
   const pin = document.getElementById("adminLoginPin").value.trim();
+  if (!pin) {
+    showMsg("adminLoginMsg", "err", "Please enter Admin PIN.");
+    return;
+  }
   if (pin === String(state.adminPin)) {
     adminUnlocked = true;
-    document.getElementById("adminLoginPin").value = "";
+    adminLoginFailCount = 0;
+    adminLockUntilMs = 0;
+    clearAdminLoginForm();
     showMsg("adminLoginMsg", "", "");
     showView("admin");
   } else {
-    showMsg("adminLoginMsg", "err", "Incorrect Admin PIN.");
+    adminLoginFailCount += 1;
+    if (adminLoginFailCount >= 5) {
+      adminLockUntilMs = now + 30000;
+      adminLoginFailCount = 0;
+      showMsg("adminLoginMsg", "err", "Too many wrong PIN attempts. Locked for 30 seconds.");
+    } else {
+      showMsg("adminLoginMsg", "err", `Incorrect Admin PIN (${5 - adminLoginFailCount} attempts left).`);
+    }
   }
 }
 
-function lockAdmin() {
+function lockAdmin(reasonMsg) {
   adminUnlocked = false;
-  showView("kiosk");
+  stopAdminIdleTimer();
+  clearAdminLoginForm();
+  if (typeof reasonMsg === "string" && reasonMsg) {
+    showView("admin");
+    showMsg("adminLoginMsg", "warn", reasonMsg);
+  } else {
+    showView("kiosk");
+  }
+}
+
+function toggleAdminRecovery() {
+  const box = document.getElementById("adminRecoveryBox");
+  if (box) box.classList.toggle("hidden");
+}
+
+function recoverAdminPin() {
+  const code = document.getElementById("recoveryCodeInput").value.trim().toUpperCase();
+  const nw = document.getElementById("recoveryNewPin").value.trim();
+  if (!code || code !== String(state.recoveryCode || "").toUpperCase()) {
+    showMsg("adminLoginMsg", "err", "Invalid Recovery Code.");
+    return;
+  }
+  if (!/^\d{4,}$/.test(nw)) {
+    showMsg("adminLoginMsg", "err", "New PIN must be at least 4 numeric digits.");
+    return;
+  }
+  state.adminPin = nw;
+  state.adminPinUpdatedAt = new Date().toISOString();
+  state.recoveryCode = generateRecoveryCode();
+  adminLoginFailCount = 0;
+  adminLockUntilMs = 0;
+  adminUnlocked = true;
+  saveState();
+  enqueueSyncOperation("saveConfig", "adminPin", {
+    key: "adminPin",
+    value: state.adminPin,
+    updatedAt: state.adminPinUpdatedAt
+  });
+  clearAdminLoginForm();
+  showMsg("adminLoginMsg", "", "");
+  showView("admin");
+  switchAdminTab("settings");
+  showMsg("pinChangeMsg", "ok", "Admin PIN reset via Recovery Code. A new Recovery Code has been generated.");
+}
+
+function updateRecoveryCodeDisplay() {
+  const el = document.getElementById("recoveryCodeDisplay");
+  if (el) el.textContent = state.recoveryCode || "";
+}
+
+function copyRecoveryCode() {
+  if (!state.recoveryCode) return;
+  copyTextSafe(state.recoveryCode);
+  showMsg("pinChangeMsg", "ok", `Copied Recovery Code: ${state.recoveryCode}`);
 }
 
 function switchAdminTab(tab) {
@@ -3434,11 +3657,18 @@ function changeAdminPin() {
     return;
   }
   state.adminPin = nw;
+  state.adminPinUpdatedAt = new Date().toISOString();
   saveState();
+  updateRecoveryCodeDisplay();
+  enqueueSyncOperation("saveConfig", "adminPin", {
+    key: "adminPin",
+    value: state.adminPin,
+    updatedAt: state.adminPinUpdatedAt
+  });
   document.getElementById("curAdminPin").value = "";
   document.getElementById("newAdminPin").value = "";
   document.getElementById("confirmAdminPin").value = "";
-  showMsg("pinChangeMsg", "ok", "Admin PIN updated successfully.");
+  showMsg("pinChangeMsg", "ok", "Admin PIN updated and backed up safely.");
 }
 
 function saveSheetUrl() {
@@ -3574,12 +3804,22 @@ async function flushSyncQueue() {
         payload = { action: "deleteAttendance", recordId: item.data.recordId };
       } else if (item.action === "syncAllStaff") {
         payload = { action: "syncAllStaff", staff: item.data.staff };
+      } else if (item.action === "saveConfig") {
+        payload = {
+          action: "saveConfig",
+          key: item.data.key,
+          value: item.data.value,
+          updatedAt: item.data.updatedAt
+        };
       }
       if (!payload) continue;
       const res = await postPayloadToSheet(payload);
       if (res.ok) {
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
         if (!res.verified) anyUnverified = true;
+      } else if (item.action === "saveConfig" && /Unknown action/i.test(res.reason || "")) {
+        // Legacy Apps Script doesn't implement saveConfig yet — keep local PIN safe without blocking queue
+        state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
       }
     }
 
@@ -3618,6 +3858,17 @@ function mergeSheetData(data) {
       .map(q => q.key)
   );
   const pendingStaffSync = state.pendingQueue.some(q => q.action === "syncAllStaff");
+
+  const pendingPinSync = state.pendingQueue.some(q => q.action === "saveConfig" && q.key === "adminPin");
+  if (!pendingPinSync && data && data.config && data.config.adminPin && data.config.adminPin.value) {
+    const sheetPin = String(data.config.adminPin.value).trim();
+    const sheetPinMs = parseTimestampMs(data.config.adminPin.updatedAt);
+    const localPinMs = parseTimestampMs(state.adminPinUpdatedAt);
+    if (/^\d{4,}$/.test(sheetPin) && (sheetPinMs > localPinMs || (state.adminPin === "1234" && sheetPin !== "1234"))) {
+      state.adminPin = sheetPin;
+      state.adminPinUpdatedAt = data.config.adminPin.updatedAt || state.adminPinUpdatedAt;
+    }
+  }
 
   if (data && Array.isArray(data.staff) && data.staff.length > 0 && !pendingStaffSync) {
     const incomingStaff = data.staff.map((row, idx) => {
@@ -3832,7 +4083,14 @@ async function applyBackupRestore(mode) {
   if (mode === "replace") {
     state = Object.assign(createDefaultState(), incoming);
   } else {
-    // Safe merge: keep newer records by UpdatedAt
+    // Safe merge: keep newer records by UpdatedAt (including Admin PIN)
+    const incPin = String(incoming.adminPin || "");
+    const incPinMs = parseTimestampMs(incoming.adminPinUpdatedAt);
+    const curPinMs = parseTimestampMs(state.adminPinUpdatedAt);
+    if (/^\d{4,}$/.test(incPin) && (incPinMs > curPinMs || (state.adminPin === "1234" && incPin !== "1234"))) {
+      state.adminPin = incPin;
+      state.adminPinUpdatedAt = incoming.adminPinUpdatedAt || state.adminPinUpdatedAt;
+    }
     const staffMap = new Map(state.staff.map(s => [s.id, s]));
     incoming.staff.forEach(s => {
       if (!staffMap.has(s.id)) staffMap.set(s.id, s);
@@ -3886,9 +4144,19 @@ document.addEventListener("keydown", e => {
   }
 });
 
+["click", "keydown", "input", "change"].forEach(evtName => {
+  const adminPanel = document.getElementById("viewAdmin");
+  if (adminPanel && adminPanel.addEventListener) {
+    adminPanel.addEventListener(evtName, () => {
+      if (adminUnlocked) resetAdminIdleTimer();
+    });
+  }
+});
+
 loadState();
 initUI();
 hydratePhotosAndMigrateLegacy();
+hydrateAdminConfigFromIDB();
 syncNow();
 
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {

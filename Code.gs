@@ -9,6 +9,7 @@ const ATT_HEADERS = [
   "Outlet", "Status", "CheckIn", "CheckOut", "WorkMinutes",
   "OvertimeHours", "UpdatedAt"
 ];
+const CONFIG_HEADERS = ["Key", "Value", "UpdatedAt"];
 
 function getOrCreateSheet_(ss, name, headers) {
   let sh = ss.getSheetByName(name);
@@ -36,6 +37,21 @@ function sheetToObjects_(sh) {
   return rows;
 }
 
+function configSheetToMap_(sh) {
+  const rows = sheetToObjects_(sh);
+  const map = {};
+  rows.forEach(r => {
+    const k = String(r.Key || "");
+    if (k) {
+      map[k] = {
+        value: String(r.Value || ""),
+        updatedAt: String(r.UpdatedAt || "")
+      };
+    }
+  });
+  return map;
+}
+
 function jsonOut_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
@@ -46,10 +62,12 @@ function doGet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const staffSh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
   const attSh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
+  const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
   return jsonOut_({
     ok: true,
     staff: sheetToObjects_(staffSh),
-    attendance: sheetToObjects_(attSh)
+    attendance: sheetToObjects_(attSh),
+    config: configSheetToMap_(cfgSh)
   });
 }
 
@@ -80,12 +98,37 @@ function doPost(e) {
       return jsonOut_({ ok: true, count: staff.length });
     }
 
+    if (payload.action === "saveConfig") {
+      const sh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+      saveConfigValue_(sh, String(payload.key || ""), String(payload.value || ""), String(payload.updatedAt || new Date().toISOString()));
+      return jsonOut_({ ok: true });
+    }
+
     return jsonOut_({ ok: false, error: "Unknown action" });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+function saveConfigValue_(sh, key, value, updatedAt) {
+  if (!key) return;
+  const lastRow = sh.getLastRow();
+  const incomingMs = Date.parse(updatedAt) || 0;
+  if (lastRow > 1) {
+    const data = sh.getRange(2, 1, lastRow - 1, CONFIG_HEADERS.length).getValues();
+    for (let i = 0; i < data.length; i++) {
+      if (String(data[i][0]) === key) {
+        const curMs = Date.parse(data[i][2] || "") || 0;
+        if (incomingMs === 0 || incomingMs >= curMs) {
+          sh.getRange(i + 2, 1, 1, CONFIG_HEADERS.length).setValues([[key, value, updatedAt]]);
+        }
+        return;
+      }
+    }
+  }
+  sh.appendRow([key, value, updatedAt]);
 }
 
 function upsertAttendanceRows_(sh, records) {
