@@ -21,14 +21,16 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 ## How Each Feature Works
 
 ### 1. Staff Kiosk (`index.html`)
+- **Language Toggle:** Switch between **English (`EN`)**, **বাংলা (`bn`)**, and **हिन्दी (`hi`)** in the top bar.
 - **Outlet Selection:** Tap **Cloud 9** or **Navras**, or scan the outlet's QR card (`?outlet=Cloud+9&lock=1` / `?outlet=Navras&lock=1`) to auto-select and lock that outlet.
 - **PIN Check-In / Check-Out:** Select your name, enter your 4-digit PIN (on-screen keypad or keyboard), and tap **CHECK IN** or **CHECK OUT**.
-- **Selfie & Photo Capture:**
+- **Selfie, Watermark & Visual Match:**
   - Tap **Start Camera** → **Capture Selfie** (or punch directly while live camera is on), use **Flip Cam** (Front/Back with natural front mirroring), or tap **Take Photo** to use your phone's native camera app.
   - Captured photos are automatically stamped with a **staff name, outlet, date, and time watermark**.
-  - Keeps **separate Check-In and Check-Out photos** locally in IndexedDB (and JSON backups) and supports an optional **Require selfie photo** rule.
+  - Compares the captured selfie with the staff member's enrolled **Ref Photo** directly in the browser to show a **Visual Match %** score, and keeps **separate Check-In and Check-Out photos** locally in IndexedDB.
+  - Supports an optional **Require selfie photo** rule and **WhatsApp Summary** sharing on Today's Live Summary.
 - **Built-In Punch Protections:**
-  - Punches after the configured late cutoff (default `10:15`) are automatically marked **Late**.
+  - Punches after the staff member's assigned shift cutoff (`General`, `Morning 09:15`, `Evening 14:15`, `Split 11:00`) are automatically marked **Late**.
   - Prevents accidental double Check-In overwrites.
   - Asks for inline confirmation before Check-Out without a Check-In or updating an existing Check-Out.
   - Automatically closes an open shift from the previous day if a staff member works past midnight.
@@ -36,14 +38,16 @@ Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generato
 
 ### 2. Admin Control Center (`index.html` → Admin Portal)
 - **Default Admin PIN:** `1234` (change it immediately under **Sync, Rules & Backup**). The portal stays locked on page reload.
+- **Backup Reminder & Undo Protection:** Reminds you to export a JSON backup if none was exported in the last 7 days, and provides **Undo** for recent Roster/Log edits and deletions.
 - **Quick Roster:** Mark daily statuses (`P` Present, `L` Late, `HD` Half-Day, `A` Absent, `WO` Weekly Off), switch outlets, set overtime hours, or use **Mark Unmarked Present**.
 - **Attendance Logs:** Filter by date, outlet, or staff; view punch photos; **Edit** Check-In/Out/Status/OT; or **Delete** with two-step confirmation.
-- **Photo Audit:** Compare each staff member's **Ref Photo** side-by-side with their daily **Punch Selfie**, and promote a punch selfie to Ref Photo in one click.
-- **Staff Directory:** Edit names, designations, monthly salaries, unique 4-digit PINs, and Active/Inactive status; add new staff (`+ Add Staff`); or jump directly to **Staff ID Cards**.
+- **Photo Audit:** Compare each staff member's **Ref Photo** side-by-side with their daily **In Selfie** and **Out Selfie** (with **Match %** score), and promote an In Selfie to Ref Photo in one click.
+- **Staff Directory:** Edit names, designations, monthly salaries, unique 4-digit PINs, **Shift** (`General` / `Morning` / `Evening` / `Split`), **Leave/Mo** allowance, and Active/Inactive status; add new staff (`+ Add Staff`); or jump directly to **Staff ID Cards**.
 - **Monthly Payroll, Adjustments & Payslips:**
   - Choose salary divisor (**30 Days / Month** or **Actual Days in Month**) and whether **Weekly Off (WO)** counts as a paid day.
-  - Enter monthly **Bonus**, **Advance**, and **Deduction** amounts per staff member to calculate **Gross (₹)** and **Net Pay (₹)**, and print individual **Monthly Payslips** (**Slip** button).
+  - Shows **Leave Bal** (`remaining / allowance`), monthly **Bonus**, **Advance**, and **Deduction** inputs, **Gross (₹)**, and **Net Pay (₹)**, plus printable & WhatsApp-shareable **Monthly Payslips** (**Slip** button).
   - **Download CSV (with Est. Pay)** exports an Excel-ready UTF-8 CSV including Gross, Bonus, Advance, Deduction, Est. Net Pay, and a `TOTAL` row.
+- **Analytics:** View monthly **Attendance Rate (%)**, **Cloud 9 vs Navras Est. Cost (₹)**, **Late Punches**, **OT Hours**, leave usage, and download **Analytics CSV**.
 - **Shift, Late & QR Rules:** Configure **Late After**, **Standard Shift (Hours)**, and **Lock outlet selection when opened from QR code**.
 
 ### 3. Data Safety & Offline Sync (`index.html`)

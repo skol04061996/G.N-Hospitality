@@ -371,6 +371,36 @@
     font-weight: 800;
     color: var(--primary);
   }
+  .lang-select {
+    width: auto !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.35) !important;
+    background: rgba(255,255,255,0.16) !important;
+    color: #fff !important;
+  }
+  .lang-select option { color: #0f172a; background: #fff; }
+  .reminder-bar {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .kpis-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .kpis-4 { grid-template-columns: repeat(2, 1fr); } }
+  .match-good { color: var(--ok); font-weight: 700; }
+  .match-low { color: var(--bad); font-weight: 700; }
   @media print {
     body.printing-payslip header,
     body.printing-payslip #storageAlertBanner,
@@ -394,10 +424,15 @@
 
 <header>
   <div class="brand">
-    <h1>GN Hospitality — Attendance &amp; Quick Roster</h1>
+    <h1 id="brandTitle">GN Hospitality — Attendance &amp; Quick Roster</h1>
     <p id="headerSub">Outlets: Cloud 9 &amp; Navras | Active Staff: 26 | Google Sheets Connected</p>
   </div>
   <div class="header-right">
+    <select id="langSelect" class="lang-select" aria-label="Language" onchange="setLanguage(this.value)">
+      <option value="en">EN</option>
+      <option value="bn">বাংলা</option>
+      <option value="hi">हिन्दी</option>
+    </select>
     <span id="syncStatus" class="sync-pill">Sync: Ready</span>
     <button id="btnSyncNow" class="nav-btn ghost" type="button" onclick="syncNow()">Sync Sheet</button>
     <button id="navKiosk" class="nav-btn active" type="button" onclick="showView('kiosk')">Staff Kiosk</button>
@@ -412,9 +447,9 @@
   <section id="viewKiosk">
     <div class="grid-2">
       <div class="card">
-        <h2>Staff Check-In / Check-Out</h2>
+        <h2 id="kioskHeading">Staff Check-In / Check-Out</h2>
 
-        <label>Select Outlet</label>
+        <label id="selectOutletLbl">Select Outlet</label>
         <div class="outlet-row">
           <div id="outletCloud9" class="outlet-pick active" onclick="selectKioskOutlet('Cloud 9')">Cloud 9</div>
           <div id="outletNavras" class="outlet-pick" onclick="selectKioskOutlet('Navras')">Navras</div>
@@ -439,19 +474,19 @@
           <img id="selfiePreview" class="snap hidden" alt="Selfie snapshot" />
           <div id="selfieEmpty" class="snap-empty">Camera off — tap Start Camera or Take Photo</div>
           <div class="cam-controls">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="startCamera()">Start Camera</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="captureSelfie()">Capture Selfie</button>
+            <button id="btnStartCam" type="button" class="btn btn-secondary btn-sm" onclick="startCamera()">Start Camera</button>
+            <button id="btnCapSelfie" type="button" class="btn btn-secondary btn-sm" onclick="captureSelfie()">Capture Selfie</button>
             <button type="button" id="btnFlipCam" class="btn btn-secondary btn-sm" onclick="flipCamera()">Flip Cam (Front)</button>
             <button type="button" id="btnNativeCamera" class="btn btn-secondary btn-sm" onclick="openNativeCamera()">Take Photo</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="stopCamera(true)">Stop Camera</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="enrollRefFace()">Save Ref Photo</button>
+            <button id="btnStopCam" type="button" class="btn btn-secondary btn-sm" onclick="stopCamera(true)">Stop Camera</button>
+            <button id="btnSaveRef" type="button" class="btn btn-secondary btn-sm" onclick="enrollRefFace()">Save Ref Photo</button>
           </div>
           <input id="nativeCamInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleNativeCameraFile(event)" />
           <div id="faceMatchText" style="font-size:12px; color:var(--muted); margin-top:6px;">Camera idle. You can punch with PIN alone or capture a selfie.</div>
         </div>
 
         <div class="field">
-          <label for="kioskPin">4-Digit Staff PIN</label>
+          <label for="kioskPin" id="kioskPinLbl">4-Digit Staff PIN</label>
           <input id="kioskPin" type="password" class="pin-display" maxlength="4" placeholder="••••" readonly />
         </div>
 
@@ -471,8 +506,8 @@
         </div>
 
         <div class="action-row">
-          <button type="button" class="btn btn-in" onclick="handlePunch('IN')">CHECK IN</button>
-          <button type="button" class="btn btn-out" onclick="handlePunch('OUT')">CHECK OUT</button>
+          <button id="btnCheckIn" type="button" class="btn btn-in" onclick="handlePunch('IN')">CHECK IN</button>
+          <button id="btnCheckOut" type="button" class="btn btn-out" onclick="handlePunch('OUT')">CHECK OUT</button>
         </div>
 
         <div id="kioskMsg" class="status-msg"></div>
@@ -480,19 +515,23 @@
       </div>
 
       <div class="card">
-        <h2>Today's Live Outlet Summary (<span id="todayLabel"></span>)</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <h2 id="todaySummaryHeading" style="margin:0;">Today's Live Outlet Summary (<span id="todayLabel"></span>)</h2>
+          <button type="button" id="btnShareDailyWa" class="btn btn-in btn-sm" onclick="shareDailyWhatsApp()">WhatsApp Summary</button>
+        </div>
+        <div id="todayShareBar" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
         <div class="kpis">
           <div class="kpi">
             <div id="kpiTotalStaff" class="num">0</div>
-            <div class="lbl">Active Staff</div>
+            <div id="kpiLblStaff" class="lbl">Active Staff</div>
           </div>
           <div class="kpi">
             <div id="kpiCloud9" class="num">0</div>
-            <div class="lbl">Cloud 9 Today</div>
+            <div id="kpiLblC9" class="lbl">Cloud 9 Today</div>
           </div>
           <div class="kpi">
             <div id="kpiNavras" class="num">0</div>
-            <div class="lbl">Navras Today</div>
+            <div id="kpiLblNv" class="lbl">Navras Today</div>
           </div>
         </div>
 
@@ -533,8 +572,16 @@
   <section id="viewAdmin" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-        <h2 style="margin:0;">Admin Control Center</h2>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="lockAdmin()">Lock Portal</button>
+        <h2 id="adminTitle" style="margin:0;">Admin Control Center</h2>
+        <button id="btnLockAdmin" type="button" class="btn btn-secondary btn-sm" onclick="lockAdmin()">Lock Portal</button>
+      </div>
+
+      <div id="backupReminderBar" class="reminder-bar hidden">
+        <span id="backupReminderText">Backup Reminder: Export a JSON backup to protect all local attendance &amp; photo data.</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-in btn-sm" onclick="exportFullBackup()">Backup Now</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dismissBackupReminder()">Dismiss</button>
+        </div>
       </div>
 
       <div class="tabs">
@@ -543,6 +590,7 @@
         <button id="tabAudit" class="tab-btn" type="button" onclick="switchAdminTab('audit')">Photo Audit</button>
         <button id="tabStaff" class="tab-btn" type="button" onclick="switchAdminTab('staff')">Staff Directory</button>
         <button id="tabPayroll" class="tab-btn" type="button" onclick="switchAdminTab('payroll')">Monthly Payroll &amp; CSV</button>
+        <button id="tabAnalytics" class="tab-btn" type="button" onclick="switchAdminTab('analytics')">Analytics</button>
         <button id="tabSettings" class="tab-btn" type="button" onclick="switchAdminTab('settings')">Sync, Rules &amp; Backup</button>
       </div>
 
@@ -560,8 +608,9 @@
               <option value="Navras">Navras</option>
             </select>
           </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button type="button" class="btn btn-in" style="width:100%;" onclick="markAllPresent()">Mark Unmarked Present</button>
+          <div style="display:flex; gap:8px; align-items:flex-end;">
+            <button type="button" class="btn btn-in" style="flex:1;" onclick="markAllPresent()">Mark Unmarked Present</button>
+            <button id="btnUndoRoster" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -603,8 +652,9 @@
               <option value="ALL">All Staff</option>
             </select>
           </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button type="button" class="btn btn-secondary" style="width:100%;" onclick="clearLogFilters()">Show All Dates</button>
+          <div style="display:flex; gap:8px; align-items:flex-end;">
+            <button type="button" class="btn btn-secondary" style="flex:1;" onclick="clearLogFilters()">Show All Dates</button>
+            <button id="btnUndoLogs" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
           </div>
         </div>
         <div id="logsMsg" class="status-msg"></div>
@@ -677,6 +727,19 @@
               <input id="newStaffPin" type="text" maxlength="4" placeholder="e.g. 1027" />
             </div>
             <div>
+              <label for="newStaffShift">Shift</label>
+              <select id="newStaffShift">
+                <option value="General">General</option>
+                <option value="Morning">Morning (09:15)</option>
+                <option value="Evening">Evening (14:15)</option>
+                <option value="Split">Split (11:00)</option>
+              </select>
+            </div>
+            <div>
+              <label for="newStaffLeave">Leave / Mo</label>
+              <input id="newStaffLeave" type="number" min="0" max="31" value="4" />
+            </div>
+            <div>
               <button type="button" class="btn btn-in" style="width:100%;" onclick="addNewStaff()">+ Add Staff</button>
             </div>
           </div>
@@ -690,7 +753,9 @@
                 <th>Name</th>
                 <th>Designation</th>
                 <th>Salary (₹)</th>
-                <th>PIN (4 digits)</th>
+                <th>PIN</th>
+                <th>Shift</th>
+                <th>Leave/Mo</th>
                 <th>Active</th>
                 <th>Save</th>
               </tr>
@@ -754,6 +819,7 @@
                 <th>HD</th>
                 <th>WO</th>
                 <th>Abs</th>
+                <th>Leave Bal</th>
                 <th>Paid Days</th>
                 <th>OT Hrs</th>
                 <th>Gross (₹)</th>
@@ -765,6 +831,57 @@
               </tr>
             </thead>
             <tbody id="payrollTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4B: MONTHLY ANALYTICS -->
+      <div id="panelAnalytics" class="hidden">
+        <div class="sub-card" style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+          <div>
+            <label for="analyticsMonth">Select Month</label>
+            <input id="analyticsMonth" type="month" onchange="renderAnalyticsPanel()" />
+          </div>
+          <div style="margin-left:auto;">
+            <button type="button" class="btn btn-primary" onclick="exportAnalyticsCSV()">Download Analytics CSV</button>
+          </div>
+        </div>
+
+        <div class="kpis-4">
+          <div class="kpi">
+            <div id="kpiAnaAttRate" class="num">0%</div>
+            <div class="lbl">Attendance Rate</div>
+          </div>
+          <div class="kpi">
+            <div id="kpiAnaC9Cost" class="num">₹0</div>
+            <div class="lbl">Cloud 9 Est. Cost</div>
+          </div>
+          <div class="kpi">
+            <div id="kpiAnaNvCost" class="num">₹0</div>
+            <div class="lbl">Navras Est. Cost</div>
+          </div>
+          <div class="kpi">
+            <div id="kpiAnaLateOt" class="num">0 / 0h</div>
+            <div class="lbl">Late Punches / OT Hrs</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Staff</th>
+                <th>Shift</th>
+                <th>C9 / NV Days</th>
+                <th>Present</th>
+                <th>Late</th>
+                <th>Half-Day</th>
+                <th>Leave (Used / Allow)</th>
+                <th>OT Hrs</th>
+                <th>Est. Cost (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="analyticsTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -910,7 +1027,9 @@
 <div id="payslipModal" class="modal-backdrop hidden" onclick="closePayslipModal()">
   <div class="modal-card" style="max-width:500px;" onclick="event.stopPropagation()">
     <div id="payslipContent" class="payslip-box"></div>
-    <div class="no-print" style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+    <div id="payslipShareBar" class="inline-confirm hidden no-print" style="margin-top:8px;"></div>
+    <div class="no-print" style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:12px;">
+      <button type="button" class="btn btn-in" onclick="sharePayslipWhatsApp()">Copy / WhatsApp Slip</button>
       <button type="button" class="btn btn-secondary" onclick="closePayslipModal()">Close</button>
       <button type="button" class="btn btn-primary" onclick="printCurrentPayslip()">Print / Save PDF</button>
     </div>
@@ -974,9 +1093,108 @@ function createDefaultState() {
       standardShiftHours: 9,
       autoLockQrOutlet: true,
       requireSelfie: false
-    }
+    },
+    lang: "en",
+    lastBackupAt: ""
   };
 }
+
+const SHIFT_PRESETS = {
+  General: { label: "General", cutoff: "", hours: 0 },
+  Morning: { label: "Morning", cutoff: "09:15", hours: 9 },
+  Evening: { label: "Evening", cutoff: "14:15", hours: 9 },
+  Split: { label: "Split", cutoff: "11:00", hours: 9 }
+};
+
+const I18N = {
+  en: {
+    brandTitle: "GN Hospitality — Attendance & Quick Roster",
+    btnSyncNow: "Sync Sheet",
+    navKiosk: "Staff Kiosk",
+    navAdmin: "Admin Portal",
+    kioskHeading: "Staff Check-In / Check-Out",
+    selectOutletLbl: "Select Outlet",
+    kioskPinLbl: "4-Digit Staff PIN",
+    btnStartCam: "Start Camera",
+    btnCapSelfie: "Capture Selfie",
+    btnNativeCamera: "Take Photo",
+    btnStopCam: "Stop Camera",
+    btnSaveRef: "Save Ref Photo",
+    btnCheckIn: "CHECK IN",
+    btnCheckOut: "CHECK OUT",
+    btnShareDailyWa: "WhatsApp Summary",
+    kpiLblStaff: "Active Staff",
+    kpiLblC9: "Cloud 9 Today",
+    kpiLblNv: "Navras Today",
+    adminTitle: "Admin Control Center",
+    btnLockAdmin: "Lock Portal",
+    tabRoster: "Quick Roster",
+    tabLogs: "Attendance Logs",
+    tabAudit: "Photo Audit",
+    tabStaff: "Staff Directory",
+    tabPayroll: "Monthly Payroll & CSV",
+    tabAnalytics: "Analytics",
+    tabSettings: "Sync, Rules & Backup"
+  },
+  bn: {
+    brandTitle: "GN Hospitality — হাজিরা ও কুইক রোস্টার",
+    btnSyncNow: "শিট সিঙ্ক",
+    navKiosk: "স্টাফ কাইওস্ক",
+    navAdmin: "অ্যাডমিন পোর্টাল",
+    kioskHeading: "স্টাফ চেক-ইন / চেক-আউট",
+    selectOutletLbl: "আউটলেট বাছুন",
+    kioskPinLbl: "৪-অঙ্কের স্টাফ পিন",
+    btnStartCam: "ক্যামেরা চালু",
+    btnCapSelfie: "সেলফি তুলুন",
+    btnNativeCamera: "ফোন ক্যামেরা",
+    btnStopCam: "ক্যামেরা বন্ধ",
+    btnSaveRef: "রেফ ছবি সেভ",
+    btnCheckIn: "চেক ইন (IN)",
+    btnCheckOut: "চেক আউট (OUT)",
+    btnShareDailyWa: "WhatsApp রিপোর্ট",
+    kpiLblStaff: "মোট স্টাফ",
+    kpiLblC9: "আজ Cloud 9",
+    kpiLblNv: "আজ Navras",
+    adminTitle: "অ্যাডমিন কন্ট্রোল সেন্টার",
+    btnLockAdmin: "লক করুন",
+    tabRoster: "কুইক রোস্টার",
+    tabLogs: "হাজিরা লগ",
+    tabAudit: "ফটো অডিট",
+    tabStaff: "স্টাফ তালিকা",
+    tabPayroll: "মাসিক বেতন ও CSV",
+    tabAnalytics: "রিপোর্ট (Analytics)",
+    tabSettings: "সিঙ্ক, নিয়ম ও ব্যাকআপ"
+  },
+  hi: {
+    brandTitle: "GN Hospitality — स्टाफ हाजिरी और रोस्टर",
+    btnSyncNow: "शीट सिंक",
+    navKiosk: "स्टाफ कियोस्क",
+    navAdmin: "एडमिन पोर्टल",
+    kioskHeading: "स्टाफ चेक-इन / चेक-आउट",
+    selectOutletLbl: "आउटलेट चुनें",
+    kioskPinLbl: "4-अंक का स्टाफ पिन",
+    btnStartCam: "कैमरा चालू",
+    btnCapSelfie: "सेल्फी लें",
+    btnNativeCamera: "फ़ोन कैमरा",
+    btnStopCam: "कैमरा बंद",
+    btnSaveRef: "रेफ फोटो सेव",
+    btnCheckIn: "चेक इन (IN)",
+    btnCheckOut: "चेक आउट (OUT)",
+    btnShareDailyWa: "WhatsApp रिपोर्ट",
+    kpiLblStaff: "कुल स्टाफ",
+    kpiLblC9: "आज Cloud 9",
+    kpiLblNv: "आज Navras",
+    adminTitle: "एडमिन कंट्रोल सेंटर",
+    btnLockAdmin: "पोर्टल लॉक",
+    tabRoster: "क्विक रोस्टर",
+    tabLogs: "हाजिरी लॉग",
+    tabAudit: "फोटो ऑडिट",
+    tabStaff: "स्टाफ सूची",
+    tabPayroll: "मासिक वेतन और CSV",
+    tabAnalytics: "एनालिटिक्स",
+    tabSettings: "सिंक, नियम और बैकअप"
+  }
+};
 
 let state = createDefaultState();
 let adminUnlocked = false;
@@ -987,17 +1205,44 @@ let camFacingMode = "user";
 let idbPromise = null;
 let pendingDeleteId = null;
 let isSyncing = false;
+let reminderDismissed = false;
+let currentPayslipText = "";
+const undoStack = [];
 const photoCache = new Map();
 
-function getLateCutoff() {
+function getLateCutoff(staffObj) {
+  const shiftKey = staffObj && staffObj.shift;
+  if (shiftKey && SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].cutoff) {
+    return SHIFT_PRESETS[shiftKey].cutoff;
+  }
   return normalizeTimeStr(state.shiftConfig && state.shiftConfig.lateCutoff) || LATE_CUTOFF;
 }
-function getStandardShiftHours() {
+function getStandardShiftHours(staffObj) {
+  const shiftKey = staffObj && staffObj.shift;
+  if (shiftKey && SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].hours > 0) {
+    return SHIFT_PRESETS[shiftKey].hours;
+  }
   const h = Number(state.shiftConfig && state.shiftConfig.standardShiftHours);
   return h > 0 ? h : 9;
 }
-function getStandardShiftMins() {
-  return Math.round(getStandardShiftHours() * 60);
+function getStandardShiftMins(staffObj) {
+  return Math.round(getStandardShiftHours(staffObj) * 60);
+}
+
+function setLanguage(lang) {
+  state.lang = I18N[lang] ? lang : "en";
+  saveState();
+  applyLanguage();
+}
+
+function applyLanguage() {
+  const dict = I18N[state.lang] || I18N.en;
+  const sel = document.getElementById("langSelect");
+  if (sel) sel.value = state.lang || "en";
+  Object.entries(dict).forEach(([id, txt]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
 }
 
 /* ---------- DATE & FORMAT HELPERS ---------- */
@@ -1068,7 +1313,7 @@ function csvCell(val) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-function computeWorkMetrics(checkIn, checkOut) {
+function computeWorkMetrics(checkIn, checkOut, staffObj) {
   const inTime = normalizeTimeStr(checkIn);
   const outTime = normalizeTimeStr(checkOut);
   if (!inTime || !outTime) return { workMinutes: 0, overtimeHours: 0 };
@@ -1077,7 +1322,7 @@ function computeWorkMetrics(checkIn, checkOut) {
   if ([ih, im, oh, om].some(Number.isNaN)) return { workMinutes: 0, overtimeHours: 0 };
   let mins = (oh * 60 + om) - (ih * 60 + im);
   if (mins < 0) mins += 1440;
-  const stdMins = getStandardShiftMins();
+  const stdMins = getStandardShiftMins(staffObj);
   const ot = mins > stdMins ? Number(((mins - stdMins) / 60).toFixed(1)) : 0;
   return { workMinutes: mins, overtimeHours: ot };
 }
@@ -1268,6 +1513,8 @@ function compactStateForLocalStorage(srcState) {
       role: s.role || "",
       salary: s.salary || "",
       pin: String(s.pin),
+      shift: s.shift || "General",
+      leaveAllowance: s.leaveAllowance !== undefined ? Number(s.leaveAllowance) : 4,
       active: s.active !== false,
       hasRefPhoto: Boolean(s.hasRefPhoto || photoCache.has("ref_" + s.id))
     })),
@@ -1285,7 +1532,9 @@ function compactStateForLocalStorage(srcState) {
     payrollAdjustments: srcState.payrollAdjustments && typeof srcState.payrollAdjustments === "object" ? srcState.payrollAdjustments : {},
     shiftConfig: srcState.shiftConfig && typeof srcState.shiftConfig === "object"
       ? srcState.shiftConfig
-      : { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true }
+      : { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true, requireSelfie: false },
+    lang: srcState.lang || "en",
+    lastBackupAt: srcState.lastBackupAt || ""
   };
 }
 
@@ -1316,6 +1565,8 @@ function loadState() {
         role: String(s.role || ""),
         salary: s.salary !== undefined && s.salary !== null ? String(s.salary) : "",
         pin: String(s.pin || String(1001 + idx)),
+        shift: s.shift && SHIFT_PRESETS[s.shift] ? s.shift : "General",
+        leaveAllowance: s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 4,
         active: s.active !== false,
         hasRefPhoto: Boolean(s.hasRefPhoto || s.refFace),
         refFace: s.refFace || ""
@@ -1340,6 +1591,8 @@ function loadState() {
       state.shiftConfig = { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true };
     }
     if (!state.adminPin) state.adminPin = "1234";
+    if (!state.lang || !I18N[state.lang]) state.lang = "en";
+    if (!state.lastBackupAt) state.lastBackupAt = "";
     if (!state.sheetUrl || LEGACY_SHEET_URLS.has(state.sheetUrl)) {
       state.sheetUrl = DEFAULT_SHEET_URL;
     }
@@ -1453,6 +1706,7 @@ function initUI() {
   if (!document.getElementById("logDateFilter").value) document.getElementById("logDateFilter").value = todayStr();
   if (!document.getElementById("auditDateFilter").value) document.getElementById("auditDateFilter").value = todayStr();
   if (!document.getElementById("payrollMonth").value) document.getElementById("payrollMonth").value = currentMonthStr();
+  if (!document.getElementById("analyticsMonth").value) document.getElementById("analyticsMonth").value = currentMonthStr();
   document.getElementById("sheetUrlInput").value = state.sheetUrl || "";
   document.getElementById("payrollDaysBasis").value = state.payrollConfig.daysBasis || "30";
   document.getElementById("payrollWoPaid").checked = state.payrollConfig.woPaid !== false;
@@ -1461,6 +1715,7 @@ function initUI() {
   document.getElementById("autoLockQrCheck").checked = state.shiftConfig.autoLockQrOutlet !== false;
   document.getElementById("requireSelfieCheck").checked = Boolean(state.shiftConfig.requireSelfie);
 
+  applyLanguage();
   updateCamPolicyUI();
   updateOutletUI();
   updateHeaderAndCounts();
@@ -1473,6 +1728,9 @@ function initUI() {
   renderAuditGrid();
   renderStaffTable();
   renderPayrollTable();
+  renderAnalyticsPanel();
+  updateBackupReminderUI();
+  updateUndoButtonsUI();
   updateSyncBadge(navigator.onLine ? "Sync: Ready" : "Sync: Offline", navigator.onLine ? "" : "warn");
 }
 
@@ -1668,6 +1926,90 @@ function openNativeCamera() {
   if (inp) inp.click();
 }
 
+/* ---------- FACE SIMILARITY CHECK (PURE CLIENT CANVAS) ---------- */
+function loadImgForSimilarity(src) {
+  return new Promise(resolve => {
+    if (typeof Image === "undefined") return resolve(null);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function computePatchNCC(vecA, vecB) {
+  if (!vecA || !vecB || vecA.length !== vecB.length || vecA.length === 0) return null;
+  let meanA = 0, meanB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    meanA += vecA[i];
+    meanB += vecB[i];
+  }
+  meanA /= vecA.length;
+  meanB /= vecB.length;
+  let num = 0, denA = 0, denB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    const da = vecA[i] - meanA;
+    const db = vecB[i] - meanB;
+    num += da * db;
+    denA += da * da;
+    denB += db * db;
+  }
+  const den = Math.sqrt(denA * denB);
+  if (!den) return 0;
+  const corr = num / den; // [-1, 1]
+  return Math.max(0, Math.min(100, Math.round(((corr + 1) / 2) * 100)));
+}
+
+async function computeImageSimilarity(srcA, srcB) {
+  if (!srcA || !srcB || typeof document === "undefined") return null;
+  const [imgA, imgB] = await Promise.all([loadImgForSimilarity(srcA), loadImgForSimilarity(srcB)]);
+  if (!imgA || !imgB) return null;
+  const N = 24;
+  const samplePatch = img => {
+    const c = document.createElement("canvas");
+    c.width = N;
+    c.height = N;
+    const ctx = c.getContext("2d");
+    if (!ctx || !ctx.getImageData) return null;
+    // Focus on upper/center face region (avoiding bottom watermark bar)
+    const sx = Math.round(img.width * 0.15);
+    const sy = Math.round(img.height * 0.10);
+    const sw = Math.max(1, Math.round(img.width * 0.70));
+    const sh = Math.max(1, Math.round(img.height * 0.65));
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, N, N);
+    const data = ctx.getImageData(0, 0, N, N).data;
+    const lum = new Array(N * N);
+    for (let i = 0; i < N * N; i++) {
+      lum[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    }
+    return lum;
+  };
+  const vA = samplePatch(imgA);
+  const vB = samplePatch(imgB);
+  return computePatchNCC(vA, vB);
+}
+
+async function evaluateSelfieMatch(st, snap) {
+  const matchEl = document.getElementById("faceMatchText");
+  if (!st || !snap) return null;
+  const refPhoto = photoCache.get("ref_" + st.id) || "";
+  if (!refPhoto) {
+    if (matchEl) matchEl.textContent = "Selfie captured with timestamp (no reference photo enrolled yet).";
+    return null;
+  }
+  const score = await computeImageSimilarity(refPhoto, snap);
+  if (score === null) {
+    if (matchEl) matchEl.textContent = "Selfie captured with timestamp (reference photo on file).";
+    return null;
+  }
+  if (matchEl) {
+    matchEl.innerHTML = score >= 60
+      ? `<span class="match-good">Visual match: ${score}% (Good match with Ref Photo)</span>`
+      : `<span class="match-low">Visual match: ${score}% (Low match — review in Photo Audit)</span>`;
+  }
+  return score;
+}
+
 function handleNativeCameraFile(event) {
   const file = event.target.files && event.target.files[0];
   event.target.value = "";
@@ -1677,7 +2019,7 @@ function handleNativeCameraFile(event) {
   const reader = new FileReader();
   reader.onload = () => {
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       const canvas = document.getElementById("camCanvas");
       const maxW = 320;
       const scale = Math.min(1, maxW / img.width);
@@ -1689,9 +2031,7 @@ function handleNativeCameraFile(event) {
       currentSelfie = canvas.toDataURL("image/jpeg", 0.62);
       stopCamera(true);
       showSelfiePreview(currentSelfie);
-      document.getElementById("faceMatchText").textContent = hasRefPhoto(st)
-        ? "Photo captured with timestamp (ref photo on file)."
-        : "Photo captured with timestamp.";
+      await evaluateSelfieMatch(st, currentSelfie);
       showMsg("kioskMsg", "ok", "Photo captured from phone camera.");
     };
     img.src = String(reader.result || "");
@@ -1725,7 +2065,7 @@ function captureFromStreamIfLive() {
   return true;
 }
 
-function captureSelfie() {
+async function captureSelfie() {
   const captured = captureFromStreamIfLive();
   const st = getSelectedStaffForCam();
   const matchEl = document.getElementById("faceMatchText");
@@ -1737,9 +2077,7 @@ function captureSelfie() {
   }
 
   showSelfiePreview(currentSelfie);
-  matchEl.textContent = hasRefPhoto(st)
-    ? "Selfie captured with timestamp (reference photo on file)."
-    : "Selfie captured with timestamp (no reference photo enrolled yet).";
+  await evaluateSelfieMatch(st, currentSelfie);
 }
 
 async function enrollRefFace() {
@@ -1857,7 +2195,7 @@ function handlePunch(type, forceConfirm) {
     return;
   }
 
-  const lateCutoff = getLateCutoff();
+  const lateCutoff = getLateCutoff(st);
   if (!targetRec) {
     const status = type === "IN"
       ? (time > lateCutoff ? "Late" : "Present")
@@ -1894,7 +2232,7 @@ function handlePunch(type, forceConfirm) {
         targetRec.Status = "Present";
       }
       if (targetRec.CheckIn) {
-        const metrics = computeWorkMetrics(targetRec.CheckIn, targetRec.CheckOut);
+        const metrics = computeWorkMetrics(targetRec.CheckIn, targetRec.CheckOut, st);
         targetRec.WorkMinutes = metrics.workMinutes;
         targetRec.OvertimeHours = metrics.overtimeHours;
       }
@@ -1902,7 +2240,19 @@ function handlePunch(type, forceConfirm) {
   }
 
   if (snap) {
-    setAttendancePhoto(targetRec, snap, type === "IN" ? "in" : "out");
+    const pKind = type === "IN" ? "in" : "out";
+    setAttendancePhoto(targetRec, snap, pKind);
+    const refPhoto = photoCache.get("ref_" + st.id) || "";
+    if (refPhoto) {
+      computeImageSimilarity(refPhoto, snap).then(score => {
+        if (score !== null) {
+          if (pKind === "out") targetRec.FaceMatchOut = score;
+          else targetRec.FaceMatchIn = score;
+          saveState();
+          renderAuditGrid();
+        }
+      });
+    }
     currentSelfie = "";
     showSelfiePreview("");
     document.getElementById("faceMatchText").textContent = "Selfie saved with punch.";
@@ -1923,6 +2273,78 @@ function handlePunch(type, forceConfirm) {
   const shiftLabel = isOvernight ? ` (closed shift from ${targetRec.Date})` : "";
   showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${time} (${targetRec.Outlet})${shiftLabel}.`);
   enqueueSyncOperation("upsertAttendance", targetRec.RecordID, targetRec);
+}
+
+/* ---------- WHATSAPP SHARE HELPERS ---------- */
+function copyTextSafe(text) {
+  if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => {});
+  }
+  return Promise.resolve();
+}
+
+function renderShareBar(barId, text, label) {
+  const bar = document.getElementById(barId);
+  if (!bar) return;
+  copyTextSafe(text);
+  bar.innerHTML = "";
+  const msg = document.createElement("span");
+  msg.style.fontSize = "12px";
+  msg.style.fontWeight = "600";
+  msg.style.color = "var(--ok)";
+  msg.textContent = `${label} copied!`;
+  const link = document.createElement("a");
+  link.href = "https://wa.me/?text=" + encodeURIComponent(text);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.className = "btn btn-in btn-sm";
+  link.style.textDecoration = "none";
+  link.textContent = "Open WhatsApp";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn btn-secondary btn-sm";
+  closeBtn.textContent = "Hide";
+  closeBtn.onclick = () => { bar.innerHTML = ""; bar.classList.add("hidden"); };
+  bar.appendChild(msg);
+  bar.appendChild(link);
+  bar.appendChild(closeBtn);
+  bar.classList.remove("hidden");
+}
+
+function buildDailyWhatsAppText(date) {
+  const t = date || todayStr();
+  const rows = state.attendance.filter(r => r.Date === t);
+  const c9 = rows.filter(r => r.Outlet === "Cloud 9" && r.Status !== "Absent" && r.Status !== "WO");
+  const nv = rows.filter(r => r.Outlet === "Navras" && r.Status !== "Absent" && r.Status !== "WO");
+  const off = rows.filter(r => r.Status === "Absent" || r.Status === "WO");
+
+  const fmtList = list => list.length
+    ? list.map(r => `- ${r.StaffName} (${r.CheckIn || "--"}${r.CheckOut ? " - " + r.CheckOut : ""}, ${r.Status})`).join("\n")
+    : "- None";
+
+  return [
+    `*GN Hospitality Attendance (${t})*`,
+    `Active Staff: ${state.staff.filter(s => s.active !== false).length}`,
+    ``,
+    `*Cloud 9 (${c9.length}):*`,
+    fmtList(c9),
+    ``,
+    `*Navras (${nv.length}):*`,
+    fmtList(nv),
+    ``,
+    `*Absent / WO (${off.length}):*`,
+    off.length ? off.map(r => `- ${r.StaffName} (${r.Status})`).join("\n") : "- None"
+  ].join("\n");
+}
+
+function shareDailyWhatsApp() {
+  const text = buildDailyWhatsAppText(todayStr());
+  renderShareBar("todayShareBar", text, "Daily summary");
+}
+
+function sharePayslipWhatsApp() {
+  if (!currentPayslipText) return;
+  renderShareBar("payslipShareBar", currentPayslipText, "Payslip");
 }
 
 /* ---------- TODAY SUMMARY ---------- */
@@ -2006,6 +2428,9 @@ function showView(view) {
       renderAuditGrid();
       renderStaffTable();
       renderPayrollTable();
+      renderAnalyticsPanel();
+      updateBackupReminderUI();
+      updateUndoButtonsUI();
     } else {
       document.getElementById("viewAdminLogin").classList.remove("hidden");
       document.getElementById("viewAdmin").classList.add("hidden");
@@ -2037,13 +2462,14 @@ function lockAdmin() {
 }
 
 function switchAdminTab(tab) {
-  const tabs = ["roster", "logs", "audit", "staff", "payroll", "settings"];
+  const tabs = ["roster", "logs", "audit", "staff", "payroll", "analytics", "settings"];
   tabs.forEach(t => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById("tab" + cap).classList.toggle("active", t === tab);
     document.getElementById("panel" + cap).classList.toggle("hidden", t !== tab);
   });
   if (tab === "audit") renderAuditGrid();
+  if (tab === "analytics") renderAnalyticsPanel();
 }
 
 /* ---------- PHOTO AUDIT ---------- */
@@ -2071,6 +2497,13 @@ function renderAuditGrid() {
     const outPhoto = getPhotoForAttendance(r, "out");
     const stCode = r.Status === "Half-Day" ? "HD" : (r.Status === "WO" ? "WO" : (r.Status || "P").charAt(0).toUpperCase());
 
+    const matchHtml = (r.FaceMatchIn !== undefined || r.FaceMatchOut !== undefined)
+      ? `<div style="font-size:11px; margin-bottom:6px;">
+           ${r.FaceMatchIn !== undefined ? `<span class="${r.FaceMatchIn >= 60 ? "match-good" : "match-low"}">In Match: ${r.FaceMatchIn}%</span>` : ""}
+           ${r.FaceMatchOut !== undefined ? ` <span class="${r.FaceMatchOut >= 60 ? "match-good" : "match-low"}">Out Match: ${r.FaceMatchOut}%</span>` : ""}
+         </div>`
+      : "";
+
     const card = document.createElement("div");
     card.className = "audit-card";
     card.innerHTML = `
@@ -2095,6 +2528,7 @@ function renderAuditGrid() {
           ${outPhoto ? `<img src="${escapeHtml(outPhoto)}" alt="out" onclick="openPhotoModal('${escapeHtml(r.RecordID)}','out')" />` : `<div class="audit-photo-empty">No Out</div>`}
         </div>
       </div>
+      ${matchHtml}
       ${inPhoto ? `<button type="button" class="btn btn-secondary btn-sm" style="width:100%;" onclick="promotePunchPhotoToRef('${escapeHtml(r.RecordID)}')">Set In Selfie as Ref Photo</button>` : ""}
     `;
     grid.appendChild(card);
@@ -2122,6 +2556,83 @@ async function promotePunchPhotoToRef(recordId) {
   onStaffSelectChange();
   renderAuditGrid();
   showMsg("auditMsg", "ok", `Saved punch selfie as reference photo for ${rec.StaffName}.`);
+}
+
+/* ---------- UNDO STACK & BACKUP REMINDER ---------- */
+function pushUndoSnapshot(recordId, label) {
+  const existing = state.attendance.find(r => r.RecordID === recordId);
+  undoStack.push({
+    recordId,
+    label,
+    prevRecord: existing ? JSON.parse(JSON.stringify(existing)) : null,
+    prevDeletedAt: state.deletedIds[recordId] || null
+  });
+  if (undoStack.length > 10) undoStack.shift();
+  updateUndoButtonsUI();
+}
+
+function updateUndoButtonsUI() {
+  const hasUndo = undoStack.length > 0;
+  const topLabel = hasUndo ? `Undo (${undoStack[undoStack.length - 1].label})` : "Undo";
+  ["btnUndoRoster", "btnUndoLogs"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle("hidden", !hasUndo);
+    btn.textContent = topLabel;
+  });
+}
+
+function undoLastAction() {
+  const entry = undoStack.pop();
+  if (!entry) return;
+  const { recordId, prevRecord, prevDeletedAt, label } = entry;
+
+  state.attendance = state.attendance.filter(r => r.RecordID !== recordId);
+  if (prevRecord) {
+    state.attendance.unshift(prevRecord);
+    if (prevDeletedAt) state.deletedIds[recordId] = prevDeletedAt;
+    else delete state.deletedIds[recordId];
+    enqueueSyncOperation("upsertAttendance", recordId, prevRecord);
+  } else {
+    state.deletedIds[recordId] = new Date().toISOString();
+    enqueueSyncOperation("deleteAttendance", recordId, { recordId, deletedAt: state.deletedIds[recordId] });
+  }
+
+  saveState();
+  updateUndoButtonsUI();
+  renderTodaySummary();
+  renderRosterTable();
+  renderLogsTable();
+  renderAuditGrid();
+  renderPayrollTable();
+  renderAnalyticsPanel();
+  showMsg("logsMsg", "ok", `Undid: ${label}`);
+  showMsg("rosterMsg", "ok", `Undid: ${label}`);
+}
+
+function updateBackupReminderUI() {
+  const bar = document.getElementById("backupReminderBar");
+  const txt = document.getElementById("backupReminderText");
+  if (!bar || !txt) return;
+  if (reminderDismissed || state.attendance.length === 0) {
+    bar.classList.add("hidden");
+    return;
+  }
+  const lastMs = parseTimestampMs(state.lastBackupAt);
+  const days = lastMs ? Math.floor((Date.now() - lastMs) / 86400000) : 999;
+  if (!lastMs || days >= 7) {
+    txt.textContent = lastMs
+      ? `Backup Reminder: Last JSON backup was ${days} day(s) ago. Export a backup now to keep all data safe.`
+      : `Backup Reminder: You have ${state.attendance.length} attendance log(s) and no JSON backup yet.`;
+    bar.classList.remove("hidden");
+  } else {
+    bar.classList.add("hidden");
+  }
+}
+
+function dismissBackupReminder() {
+  reminderDismissed = true;
+  updateBackupReminderUI();
 }
 
 /* ---------- QUICK ROSTER ---------- */
@@ -2199,6 +2710,7 @@ function setRosterStatus(date, staffId, status) {
   const st = state.staff.find(s => s.id === staffId);
   const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
   if (!st) return;
+  pushUndoSnapshot(`${date}_${st.id}`, `Roster ${st.name}`);
   const rec = getOrCreateRosterRec(date, st, defOutlet);
   rec.Status = status;
   rec.Role = st.role || rec.Role;
@@ -2209,6 +2721,7 @@ function setRosterStatus(date, staffId, status) {
   renderTodaySummary();
   renderLogsTable();
   renderPayrollTable();
+  renderAnalyticsPanel();
   showMsg("rosterMsg", "ok", `${st.name} marked as ${status} on ${date}.`);
   enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
 }
@@ -2216,6 +2729,7 @@ function setRosterStatus(date, staffId, status) {
 function setRosterOutlet(date, staffId, outlet) {
   const st = state.staff.find(s => s.id === staffId);
   if (!st) return;
+  pushUndoSnapshot(`${date}_${st.id}`, `Outlet ${st.name}`);
   const rec = getOrCreateRosterRec(date, st, outlet);
   rec.Outlet = outlet;
   rec.UpdatedAt = new Date().toISOString();
@@ -2223,6 +2737,7 @@ function setRosterOutlet(date, staffId, outlet) {
   renderTodaySummary();
   renderLogsTable();
   renderPayrollTable();
+  renderAnalyticsPanel();
   enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
 }
 
@@ -2230,12 +2745,14 @@ function setRosterOT(date, staffId, otVal) {
   const st = state.staff.find(s => s.id === staffId);
   const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
   if (!st) return;
+  pushUndoSnapshot(`${date}_${st.id}`, `OT ${st.name}`);
   const rec = getOrCreateRosterRec(date, st, defOutlet);
   rec.OvertimeHours = Math.max(0, Number(otVal) || 0);
   rec.UpdatedAt = new Date().toISOString();
   saveState();
   renderLogsTable();
   renderPayrollTable();
+  renderAnalyticsPanel();
   enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
 }
 
@@ -2330,6 +2847,7 @@ function cancelDeleteLog() {
 }
 function confirmDeleteLog(recordId) {
   pendingDeleteId = null;
+  pushUndoSnapshot(recordId, `Delete ${recordId}`);
   state.attendance = state.attendance.filter(r => r.RecordID !== recordId);
   state.deletedIds[recordId] = new Date().toISOString();
   ["att_" + recordId, "att_in_" + recordId, "att_out_" + recordId].forEach(k => {
@@ -2341,6 +2859,7 @@ function confirmDeleteLog(recordId) {
   renderTodaySummary();
   renderRosterTable();
   renderPayrollTable();
+  renderAnalyticsPanel();
   showMsg("logsMsg", "ok", `Deleted attendance record ${recordId}.`);
   enqueueSyncOperation("deleteAttendance", recordId, { recordId, deletedAt: state.deletedIds[recordId] });
 }
@@ -2366,6 +2885,7 @@ function saveEditedLog() {
   const recordId = document.getElementById("editLogId").value;
   const rec = state.attendance.find(r => r.RecordID === recordId);
   if (!rec) return;
+  pushUndoSnapshot(recordId, `Edit ${rec.StaffName}`);
 
   const newIn = normalizeTimeStr(document.getElementById("editLogIn").value);
   const newOut = normalizeTimeStr(document.getElementById("editLogOut").value);
@@ -2377,8 +2897,9 @@ function saveEditedLog() {
   rec.CheckOut = newOut;
 
   const manualOt = Math.max(0, Number(document.getElementById("editLogOt").value) || 0);
+  const stObj = state.staff.find(s => s.id === rec.StaffID) || null;
   if (newIn && newOut) {
-    const metrics = computeWorkMetrics(newIn, newOut);
+    const metrics = computeWorkMetrics(newIn, newOut, stObj);
     rec.WorkMinutes = metrics.workMinutes;
     rec.OvertimeHours = timesChanged ? metrics.overtimeHours : manualOt;
   } else {
@@ -2403,13 +2924,24 @@ function renderStaffTable() {
   const tbody = document.getElementById("staffTableBody");
   tbody.innerHTML = "";
   state.staff.forEach((st, i) => {
+    const curShift = st.shift || "General";
+    const curLeave = st.leaveAllowance !== undefined ? st.leaveAllowance : 4;
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
       <td><input id="sname_${i}" type="text" value="${escapeHtml(st.name)}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
-      <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:90px; padding:5px 7px; font-size:12px;" /></td>
-      <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:70px; padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
+      <td>
+        <select id="sshift_${i}" style="padding:5px 6px; font-size:12px; width:105px;">
+          <option value="General" ${curShift === "General" ? "selected" : ""}>General</option>
+          <option value="Morning" ${curShift === "Morning" ? "selected" : ""}>Morning</option>
+          <option value="Evening" ${curShift === "Evening" ? "selected" : ""}>Evening</option>
+          <option value="Split" ${curShift === "Split" ? "selected" : ""}>Split</option>
+        </select>
+      </td>
+      <td><input id="sleave_${i}" type="number" min="0" max="31" value="${escapeHtml(curLeave)}" style="width:54px; padding:5px 6px; font-size:12px;" /></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td><button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button></td>
     `;
@@ -2435,6 +2967,10 @@ function saveStaffRow(i) {
   const newRole = document.getElementById("srole_" + i).value.trim();
   const newSal = document.getElementById("ssal_" + i).value.trim();
   const newPin = document.getElementById("spin_" + i).value.trim();
+  const shiftEl = document.getElementById("sshift_" + i);
+  const leaveEl = document.getElementById("sleave_" + i);
+  const newShift = shiftEl ? shiftEl.value : (st.shift || "General");
+  const newLeave = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : (st.leaveAllowance ?? 4);
   const newActive = document.getElementById("sact_" + i).checked;
 
   if (!newName) {
@@ -2451,6 +2987,8 @@ function saveStaffRow(i) {
   st.role = newRole;
   st.salary = newSal;
   st.pin = newPin;
+  st.shift = newShift;
+  st.leaveAllowance = newLeave;
   st.active = newActive;
 
   // Keep today's records consistent with updated name/role
@@ -2489,6 +3027,10 @@ function addNewStaff() {
   const role = document.getElementById("newStaffRole").value.trim();
   const salary = document.getElementById("newStaffSalary").value.trim();
   const pin = document.getElementById("newStaffPin").value.trim();
+  const shiftEl = document.getElementById("newStaffShift");
+  const leaveEl = document.getElementById("newStaffLeave");
+  const shift = shiftEl ? shiftEl.value : "General";
+  const leaveAllowance = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : 4;
 
   if (!name) {
     showMsg("staffMsg", "err", "Please enter the new staff member's name.");
@@ -2506,6 +3048,8 @@ function addNewStaff() {
     role,
     salary,
     pin,
+    shift,
+    leaveAllowance,
     active: true,
     hasRefPhoto: false
   };
@@ -2567,17 +3111,18 @@ function getMonthDaysCount(monthStr) {
 function computePayrollRows(month) {
   const woPaid = state.payrollConfig.woPaid !== false;
   const daysBasis = state.payrollConfig.daysBasis === "actual" ? getMonthDaysCount(month) : 30;
-  const shiftHrs = getStandardShiftHours();
 
   return state.staff
     .filter(st => st.active !== false || state.attendance.some(r => r.StaffID === st.id && String(r.Date || "").startsWith(month)))
     .map(st => {
+      const shiftHrs = getStandardShiftHours(st);
       const recs = state.attendance.filter(r => r.StaffID === st.id && String(r.Date || "").startsWith(month));
-      let c9Days = 0, nvDays = 0, pOrL = 0, hd = 0, wo = 0, abs = 0, ot = 0;
+      let c9Days = 0, nvDays = 0, pCount = 0, lCount = 0, hd = 0, wo = 0, abs = 0, ot = 0;
 
       recs.forEach(r => {
         if (r.Status === "Present" || r.Status === "Late") {
-          pOrL += 1;
+          if (r.Status === "Late") lCount += 1;
+          else pCount += 1;
           if (r.Outlet === "Cloud 9") c9Days += 1;
           if (r.Outlet === "Navras") nvDays += 1;
         } else if (r.Status === "Half-Day") {
@@ -2592,6 +3137,7 @@ function computePayrollRows(month) {
         ot += Number(r.OvertimeHours) || 0;
       });
 
+      const pOrL = pCount + lCount;
       const salNum = Number(st.salary) || 0;
       const paidDays = pOrL + hd * 0.5 + (woPaid ? wo : 0);
       const dailyRate = salNum > 0 ? salNum / daysBasis : 0;
@@ -2602,15 +3148,23 @@ function computePayrollRows(month) {
       const netPay = (salNum > 0 || adj.bonus > 0 || adj.advance > 0 || adj.deduction > 0)
         ? Math.max(0, grossPay + adj.bonus - adj.advance - adj.deduction)
         : 0;
+      const leaveAllowance = st.leaveAllowance !== undefined ? Number(st.leaveAllowance) : 4;
+      const leaveUsed = wo + abs;
+      const leaveBal = leaveAllowance - leaveUsed;
 
       return {
         staff: st,
         c9Days,
         nvDays,
+        pCount,
+        lCount,
         pOrL,
         hd,
         wo,
         abs,
+        leaveAllowance,
+        leaveUsed,
+        leaveBal,
         paidDays,
         ot: Number(ot.toFixed(1)),
         salNum,
@@ -2649,6 +3203,7 @@ function renderPayrollTable() {
       <td>${row.hd}</td>
       <td>${row.wo}</td>
       <td>${row.abs}</td>
+      <td><span class="${row.leaveBal < 0 ? "match-low" : ""}">${row.leaveBal}</span>/${row.leaveAllowance}</td>
       <td><strong>${row.paidDays}</strong></td>
       <td>${row.ot}</td>
       <td>${row.salNum > 0 ? "₹" + row.grossPay.toLocaleString("en-IN") : "-"}</td>
@@ -2670,6 +3225,20 @@ function openPayslipModal(staffId, month) {
   const rows = computePayrollRows(month);
   const r = rows.find(x => x.staff.id === staffId);
   if (!r) return;
+  const shareBar = document.getElementById("payslipShareBar");
+  if (shareBar) { shareBar.innerHTML = ""; shareBar.classList.add("hidden"); }
+
+  currentPayslipText = [
+    `*GN Hospitality — Payslip (${month})*`,
+    `Staff: ${r.staff.name} (${r.staff.id})`,
+    `Role: ${r.staff.role || "-"}`,
+    `Base Salary: ₹${r.salNum.toLocaleString("en-IN")}`,
+    `Worked: Cloud 9 (${r.c9Days}d), Navras (${r.nvDays}d) | Paid Days: ${r.paidDays} | OT: ${r.ot}h`,
+    `Gross: ₹${r.grossPay.toLocaleString("en-IN")}`,
+    `Bonus: +₹${r.bonus.toLocaleString("en-IN")} | Advance: -₹${r.advance.toLocaleString("en-IN")} | Deduct: -₹${r.deduction.toLocaleString("en-IN")}`,
+    `*Net Payable: ₹${r.netPay.toLocaleString("en-IN")}*`
+  ].join("\n");
+
   const box = document.getElementById("payslipContent");
   box.innerHTML = `
     <div style="text-align:center; border-bottom:2px solid #1e3a8a; padding-bottom:10px; margin-bottom:10px;">
@@ -2688,6 +3257,84 @@ function openPayslipModal(staffId, month) {
     <div class="payslip-row total"><span>NET PAYABLE</span><span>₹${r.netPay.toLocaleString("en-IN")}</span></div>
   `;
   document.getElementById("payslipModal").classList.remove("hidden");
+}
+
+/* ---------- MONTHLY ANALYTICS & LABOUR COST ---------- */
+function renderAnalyticsPanel() {
+  const monthEl = document.getElementById("analyticsMonth");
+  const month = (monthEl && monthEl.value) || currentMonthStr();
+  const rows = computePayrollRows(month);
+  const tbody = document.getElementById("analyticsTableBody");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+
+  let totalPresentEq = 0, totalTrackedDays = 0, totalC9Cost = 0, totalNvCost = 0, totalLate = 0, totalOt = 0;
+
+  rows.forEach(r => {
+    const worked = r.c9Days + r.nvDays;
+    totalPresentEq += r.pOrL + r.hd * 0.5;
+    totalTrackedDays += r.pOrL + r.hd + r.abs;
+    totalLate += r.lCount;
+    totalOt += r.ot;
+    if (worked > 0 && r.netPay > 0) {
+      totalC9Cost += Math.round(r.netPay * (r.c9Days / worked));
+      totalNvCost += Math.round(r.netPay * (r.nvDays / worked));
+    } else if (r.netPay > 0) {
+      totalC9Cost += r.netPay;
+    }
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${escapeHtml(r.staff.name)}</strong></td>
+      <td>${escapeHtml(r.staff.shift || "General")}</td>
+      <td>${r.c9Days} / ${r.nvDays}</td>
+      <td>${r.pCount}</td>
+      <td><span class="${r.lCount >= 3 ? "match-low" : ""}">${r.lCount}</span></td>
+      <td>${r.hd}</td>
+      <td>${r.leaveUsed} / ${r.leaveAllowance}</td>
+      <td>${r.ot}</td>
+      <td><strong>${r.netPay > 0 ? "₹" + r.netPay.toLocaleString("en-IN") : "-"}</strong></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const attRate = totalTrackedDays > 0 ? Math.round((totalPresentEq / totalTrackedDays) * 100) : 0;
+  document.getElementById("kpiAnaAttRate").textContent = `${attRate}%`;
+  document.getElementById("kpiAnaC9Cost").textContent = `₹${totalC9Cost.toLocaleString("en-IN")}`;
+  document.getElementById("kpiAnaNvCost").textContent = `₹${totalNvCost.toLocaleString("en-IN")}`;
+  document.getElementById("kpiAnaLateOt").textContent = `${totalLate} / ${Number(totalOt.toFixed(1))}h`;
+}
+
+function exportAnalyticsCSV() {
+  const monthEl = document.getElementById("analyticsMonth");
+  const month = (monthEl && monthEl.value) || currentMonthStr();
+  const rows = computePayrollRows(month);
+  const lines = [
+    "StaffID,Name,Shift,Cloud 9 Days,Navras Days,Present,Late,Half-Day,Leave Used,Leave Allowance,OT Hours,Est. Net Cost (INR)"
+  ];
+  rows.forEach(r => {
+    lines.push([
+      csvCell(r.staff.id),
+      csvCell(r.staff.name),
+      csvCell(r.staff.shift || "General"),
+      r.c9Days,
+      r.nvDays,
+      r.pCount,
+      r.lCount,
+      r.hd,
+      r.leaveUsed,
+      r.leaveAllowance,
+      r.ot,
+      r.netPay
+    ].join(","));
+  });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `GN_Hospitality_Analytics_${month}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function closePayslipModal() {
@@ -2985,6 +3632,8 @@ function mergeSheetData(data) {
         role: row.Role !== undefined ? row.Role : (row.role !== undefined ? row.role : (existing.role || "")),
         salary: row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || "")),
         pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
+        shift: existing.shift || "General",
+        leaveAllowance: existing.leaveAllowance !== undefined ? existing.leaveAllowance : 4,
         active: row.Active !== false && row.active !== false,
         hasRefPhoto: Boolean(existing.hasRefPhoto || photoCache.has("ref_" + id) || (existing.id && photoCache.has("ref_" + existing.id)))
       };
@@ -3048,6 +3697,8 @@ function mergeSheetData(data) {
         if (localRec.SelfieKey) winner.SelfieKey = localRec.SelfieKey;
         if (localRec.CheckInSelfieKey) winner.CheckInSelfieKey = localRec.CheckInSelfieKey;
         if (localRec.CheckOutSelfieKey) winner.CheckOutSelfieKey = localRec.CheckOutSelfieKey;
+        if (localRec.FaceMatchIn !== undefined) winner.FaceMatchIn = localRec.FaceMatchIn;
+        if (localRec.FaceMatchOut !== undefined) winner.FaceMatchOut = localRec.FaceMatchOut;
         if (localRec.Selfie && !winner.Selfie) winner.Selfie = localRec.Selfie;
         mergedMap.set(recId, winner);
       }
@@ -3106,6 +3757,9 @@ async function exportFullBackup() {
   a.download = `GN_Hospitality_Backup_${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
+  state.lastBackupAt = new Date().toISOString();
+  saveState();
+  updateBackupReminderUI();
   showMsg("backupMsg", "ok", `Exported full backup (${state.attendance.length} logs, ${state.staff.length} staff).`);
 }
 
