@@ -1,0 +1,67 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Prepare Android SDK 34
+        shell: bash
+        run: |
+          SDKMANAGER=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build release APK
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Package APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk GN-Attendance.apk
+          ls -lh GN-Attendance.apk
+
+      - name: Upload workflow APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GN-Attendance-APK
+          path: GN-Attendance.apk
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes || true
+          git push origin :refs/tags/apk-latest || true
+          gh release create apk-latest GN-Attendance.apk \
+            --target "${{ github.sha }}" \
+            --title "GN Attendance Android APK (Latest)" \
+            --notes "Direct Android APK installer for GN Hospitality (Cloud 9 & Navras). Includes offline cache, print/PDF support, and CSV/JSON/ID card Downloads saving." \
+            --latest

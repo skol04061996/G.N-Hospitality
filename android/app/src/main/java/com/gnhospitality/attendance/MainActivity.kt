@@ -1,0 +1,368 @@
+package com.gnhospitality.attendance
+
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.provider.MediaStore
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import java.io.File
+import java.io.FileOutputStream
+
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        private const val APP_URL = "https://skol04061996.github.io/G.N-Hospitality/"
+        private const val ALLOWED_HOST = "skol04061996.github.io"
+    }
+
+    private lateinit var webView: WebView
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = filePathCallback ?: return@registerForActivityResult
+        filePathCallback = null
+        val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+        callback.onReceiveValue(uris)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.parseColor("#1E3A8A")
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+
+        webView = WebView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#F4F6F9"))
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        setContentView(webView)
+
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            builtInZoomControls = false
+            displayZoomControls = false
+            setSupportZoom(false)
+            textZoom = 100
+            allowFileAccess = false
+            allowContentAccess = true
+            mediaPlaybackRequiresUserGesture = true
+            cacheMode = if (isNetworkAvailable()) {
+                WebSettings.LOAD_DEFAULT
+            } else {
+                WebSettings.LOAD_CACHE_ELSE_NETWORK
+            }
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                callback: ValueCallback<Array<Uri>>?,
+                params: FileChooserParams?
+            ): Boolean {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+                return try {
+                    val intent = params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (_: Exception) {
+                    filePathCallback = null
+                    false
+                }
+            }
+        }
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val url = request?.url ?: return false
+                val host = url.host.orEmpty()
+                val path = url.path.orEmpty()
+                if (url.scheme == "https" && host == ALLOWED_HOST && path.startsWith("/G.N-Hospitality")) {
+                    return false
+                }
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, url))
+                    true
+                } catch (_: ActivityNotFoundException) {
+                    true
+                }
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                injectAndroidHooks(view)
+                CookieManager.getInstance().flush()
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    val html = """
+                        <!DOCTYPE html>
+                        <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+                        <style>
+                          body{font-family:sans-serif;background:#f4f6f9;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box}
+                          .card{background:#fff;border-radius:14px;padding:24px;max-width:380px;text-align:center;box-shadow:0 6px 20px rgba(15,23,42,.08)}
+                          h2{margin:0 0 8px;color:#1e3a8a}
+                          p{font-size:14px;color:#475569;line-height:1.5;margin:0 0 18px}
+                          button{background:#1e3a8a;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer}
+                        </style></head>
+                        <body><div class="card">
+                          <h2>No Internet Yet</h2>
+                          <p>Connect to internet once so GN Attendance caches Cloud 9 &amp; Navras for offline use.</p>
+                          <button onclick="location.replace('$APP_URL')">Retry Now</button>
+                        </div></body></html>
+                    """.trimIndent()
+                    view?.loadDataWithBaseURL(APP_URL, html, "text/html", "UTF-8", null)
+                }
+            }
+        }
+
+        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            if (url.startsWith("data:")) {
+                val guessedName = guessFilename(contentDisposition, mimeType)
+                saveDataUrlToDownloads(url, guessedName, mimeType)
+            } else {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_: ActivityNotFoundException) {}
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState)
+        } else {
+            webView.loadUrl(APP_URL)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
+    }
+
+    private fun isNetworkAvailable(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun injectAndroidHooks(view: WebView?) {
+        val js = """
+            (function(){
+              if (window.__gnAndroidHooked || !window.AndroidBridge) return;
+              window.__gnAndroidHooked = true;
+              const blobMap = new Map();
+              const origCreate = URL.createObjectURL.bind(URL);
+              const origRevoke = URL.revokeObjectURL.bind(URL);
+              URL.createObjectURL = function(obj){
+                const u = origCreate(obj);
+                try { if (obj instanceof Blob) blobMap.set(u, obj); } catch(_){}
+                return u;
+              };
+              URL.revokeObjectURL = function(u){
+                setTimeout(function(){ blobMap.delete(u); origRevoke(u); }, 10000);
+              };
+              function saveBlobOrUrl(href, name){
+                const cleanName = name || 'gn-attendance-export';
+                if (blobMap.has(href)) {
+                  const blob = blobMap.get(href);
+                  const reader = new FileReader();
+                  reader.onloadend = function(){
+                    window.AndroidBridge.saveFile(String(reader.result || ''), cleanName, blob.type || 'application/octet-stream');
+                  };
+                  reader.readAsDataURL(blob);
+                  return true;
+                }
+                if (href.startsWith('data:')) {
+                  window.AndroidBridge.saveFile(href, cleanName, 'application/octet-stream');
+                  return true;
+                }
+                if (href.startsWith('blob:')) {
+                  fetch(href).then(function(r){ return r.blob(); }).then(function(blob){
+                    const reader = new FileReader();
+                    reader.onloadend = function(){
+                      window.AndroidBridge.saveFile(String(reader.result || ''), cleanName, blob.type || 'application/octet-stream');
+                    };
+                    reader.readAsDataURL(blob);
+                  }).catch(function(){});
+                  return true;
+                }
+                return false;
+              }
+              window.print = function(){
+                window.AndroidBridge.printPage();
+              };
+              document.addEventListener('click', function(e){
+                const a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+                if (!a) return;
+                const href = a.getAttribute('href') || a.href || '';
+                const name = a.getAttribute('download') || 'gn-attendance-export';
+                if (saveBlobOrUrl(href, name)) e.preventDefault();
+              }, true);
+              const origClick = HTMLAnchorElement.prototype.click;
+              HTMLAnchorElement.prototype.click = function(){
+                const href = this.getAttribute('href') || this.href || '';
+                const name = this.getAttribute('download') || '';
+                if (name && saveBlobOrUrl(href, name)) return;
+                return origClick.apply(this, arguments);
+              };
+              if (typeof updateInstallButtonUI === 'function') updateInstallButtonUI();
+            })();
+        """.trimIndent()
+        view?.evaluateJavascript(js, null)
+    }
+
+    private fun guessFilename(disposition: String?, mimeType: String?): String {
+        if (!disposition.isNullOrBlank()) {
+            val match = Regex("filename\\*?=(?:UTF-8'')?\"?([^\";]+)\"?").find(disposition)
+            if (match != null) return match.groupValues[1]
+        }
+        val ext = when {
+            mimeType?.contains("csv") == true -> "csv"
+            mimeType?.contains("json") == true -> "json"
+            mimeType?.contains("png") == true -> "png"
+            else -> "bin"
+        }
+        return "GN_Attendance_${System.currentTimeMillis()}.$ext"
+    }
+
+    private fun saveDataUrlToDownloads(dataUrl: String, filename: String, fallbackMime: String?) {
+        try {
+            val commaIdx = dataUrl.indexOf(',')
+            if (commaIdx <= 0) return
+            val meta = dataUrl.substring(0, commaIdx)
+            val payload = dataUrl.substring(commaIdx + 1)
+            val mime = Regex("^data:([^;,]+)").find(meta)?.groupValues?.get(1)
+                ?: fallbackMime
+                ?: "application/octet-stream"
+            val bytes = Base64.decode(payload, Base64.DEFAULT)
+            val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                    put(MediaStore.Downloads.MIME_TYPE, mime)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("MediaStore insert failed")
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                dir.mkdirs()
+                FileOutputStream(File(dir, safeName)).use { it.write(bytes) }
+            }
+            runOnUiThread {
+                Toast.makeText(this, "Saved to Downloads: $safeName", Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            runOnUiThread {
+                Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun isAndroidApp(): Boolean = true
+
+        @JavascriptInterface
+        fun printPage() {
+            runOnUiThread {
+                val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
+                val adapter = webView.createPrintDocumentAdapter("GN Attendance")
+                printManager.print("GN Attendance", adapter, PrintAttributes.Builder().build())
+            }
+        }
+
+        @JavascriptInterface
+        fun saveFile(dataUrl: String, filename: String, mimeType: String) {
+            saveDataUrlToDownloads(dataUrl, filename, mimeType)
+        }
+    }
+}

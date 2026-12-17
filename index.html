@@ -935,17 +935,23 @@
 
 <!-- INSTALL APP GUIDE MODAL -->
 <div id="installHelpModal" class="modal-backdrop hidden" onclick="closeInstallHelpModal()">
-  <div class="modal-card" style="max-width:420px;" onclick="event.stopPropagation()">
-    <h3 style="margin:0 0 10px;">Install GN Attendance on Android / Phone</h3>
-    <p style="font-size:13px; color:var(--muted); margin-top:0;">Use this as a full-screen offline mobile app:</p>
-    <ol style="font-size:13px; line-height:1.55; padding-left:18px; margin:0 0 14px;">
-      <li>Open <strong>https://skol04061996.github.io/G.N-Hospitality/</strong> in <strong>Google Chrome</strong> (not inside WhatsApp browser).</li>
-      <li>Tap the <strong>⋮ (3 dots)</strong> menu at the top-right of Chrome.</li>
+  <div class="modal-card" style="max-width:440px;" onclick="event.stopPropagation()">
+    <h3 style="margin:0 0 8px;">Install GN Attendance on Android / Phone</h3>
+    <p id="installHelpNote" style="font-size:13px; color:var(--muted); margin-top:0;">Use this as a full-screen offline mobile app:</p>
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:14px;">
+      <div style="font-size:13px; font-weight:700; color:#1e3a8a; margin-bottom:4px;">Option 1: Direct Android APK (Easiest)</div>
+      <div style="font-size:12px; color:#334155; margin-bottom:10px;">Works on every Android phone without needing Chrome's Web App prompt.</div>
+      <a href="https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk" target="_blank" rel="noopener" class="btn btn-primary" style="display:inline-block; text-decoration:none;">Download Android APK</a>
+    </div>
+    <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Option 2: Install via Google Chrome (PWA)</div>
+    <ol style="font-size:13px; line-height:1.55; padding-left:18px; margin:0 0 12px;">
+      <li>Open <strong>https://skol04061996.github.io/G.N-Hospitality/</strong> in <strong>Google Chrome</strong> (tap ⋮ → <em>Open in Chrome</em> if inside another app).</li>
+      <li>Tap Chrome's <strong>⋮ (3 dots)</strong> menu at the top-right.</li>
       <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) → <strong>Install</strong>.</li>
     </ol>
     <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">On iPhone/iPad (Safari): tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</p>
     <div style="text-align:right;">
-      <button type="button" class="btn btn-primary" onclick="closeInstallHelpModal()">Got It</button>
+      <button type="button" class="btn btn-ghost" onclick="closeInstallHelpModal()">Close</button>
     </div>
   </div>
 </div>
@@ -3536,6 +3542,7 @@ syncNow();
 
 function isStandaloneApp() {
   try {
+    if (typeof window !== "undefined" && window.AndroidBridge) return true;
     if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
       return true;
     }
@@ -3562,6 +3569,14 @@ async function promptInstallApp() {
         return;
       }
     } catch (_) {}
+  }
+  const noteEl = document.getElementById("installHelpNote");
+  if (noteEl && typeof navigator !== "undefined") {
+    const ua = navigator.userAgent || "";
+    const inWebView = /\bwv\b|WhatsApp|FBAN|FBAV|Instagram|Telegram/i.test(ua);
+    noteEl.textContent = inWebView
+      ? "You are inside an in-app browser, where direct Web App install is blocked. Download the Android APK below or open this link in Chrome:"
+      : "Your browser did not trigger an instant install popup. Download the Android APK directly below or install from Chrome's ⋮ menu:";
   }
   const modal = document.getElementById("installHelpModal");
   if (modal) modal.classList.remove("hidden");
