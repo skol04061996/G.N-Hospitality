@@ -16,6 +16,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.Base64
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -26,6 +27,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,9 +64,15 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
         window.statusBarColor = Color.parseColor("#1E3A8A")
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.parseColor("#F4F6F9")
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = true
+        }
 
-        webView = WebView(this).apply {
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -72,15 +80,49 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#F4F6F9"))
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
-            val bars = windowInsets.getInsets(
+        val statusSpacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
+            setBackgroundColor(Color.parseColor("#1E3A8A"))
+        }
+
+        webView = WebView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            setBackgroundColor(Color.parseColor("#F4F6F9"))
+        }
+
+        val bottomSpacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
+            setBackgroundColor(Color.parseColor("#F4F6F9"))
+        }
+
+        rootLayout.addView(statusSpacer)
+        rootLayout.addView(webView)
+        rootLayout.addView(bottomSpacer)
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { view, windowInsets ->
+            val sysBars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val bottomAll = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             )
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            statusSpacer.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                sysBars.top
+            )
+            bottomSpacer.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                bottomAll.bottom
+            )
+            view.setPadding(sysBars.left, 0, sysBars.right, 0)
             WindowInsetsCompat.CONSUMED
         }
 
-        setContentView(webView)
+        setContentView(rootLayout)
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
