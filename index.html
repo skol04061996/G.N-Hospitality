@@ -774,6 +774,7 @@
                 <th>PIN</th>
                 <th>Shift</th>
                 <th>Leave/Mo</th>
+                <th>Bank</th>
                 <th>Active</th>
                 <th>Save</th>
               </tr>
@@ -1051,6 +1052,56 @@
       <button type="button" class="btn btn-in" onclick="sharePayslipWhatsApp()">Copy / WhatsApp Slip</button>
       <button type="button" class="btn btn-secondary" onclick="closePayslipModal()">Close</button>
       <button type="button" class="btn btn-primary" onclick="printCurrentPayslip()">Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMPLOYEE BANK DETAILS MODAL -->
+<div id="bankDetailsModal" class="modal-backdrop hidden" onclick="closeBankDetailsModal()">
+  <div class="modal-card" style="max-width:460px;" onclick="event.stopPropagation()">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+      <h3 id="bankModalTitle" style="margin:0;">Bank Details</h3>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="copyBankDetailsModal()">Copy</button>
+    </div>
+    <p id="bankModalSub" style="font-size:12px; color:var(--muted); margin:0 0 12px;">Stored safely with staff profile, JSON backups, and Google Sheet sync.</p>
+    <div class="field">
+      <label for="bankHolderInput">Account Holder Name</label>
+      <input id="bankHolderInput" type="text" placeholder="As per bank passbook" />
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+      <div class="field">
+        <label for="bankNameInput">Bank Name</label>
+        <input id="bankNameInput" type="text" placeholder="e.g. SBI, HDFC" />
+      </div>
+      <div class="field">
+        <label for="bankIfscInput">IFSC Code</label>
+        <input id="bankIfscInput" type="text" maxlength="11" placeholder="e.g. SBIN0001234" style="text-transform:uppercase;" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="bankAccountInput">Account Number</label>
+      <div style="display:flex; gap:6px;">
+        <input id="bankAccountInput" type="password" inputmode="numeric" placeholder="Enter account number" autocomplete="off" />
+        <button id="bankAccToggleBtn" type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('bankAccountInput', this)">Show</button>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+      <div class="field">
+        <label for="bankBranchInput">Branch (Optional)</label>
+        <input id="bankBranchInput" type="text" placeholder="Branch name" />
+      </div>
+      <div class="field">
+        <label for="bankUpiInput">UPI ID (Optional)</label>
+        <input id="bankUpiInput" type="text" placeholder="name@upi" />
+      </div>
+    </div>
+    <div id="bankModalMsg" class="status-msg"></div>
+    <div style="display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-top:12px;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="clearBankDetailsModal()">Clear</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeBankDetailsModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveBankDetailsModal()">Save Bank Details</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2846,6 +2897,132 @@ function saveEditedLog() {
 }
 
 /* ---------- STAFF DIRECTORY ---------- */
+let editingBankStaffIndex = -1;
+
+function normalizeBankDetails(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  return {
+    holderName: String(src.holderName || src.bankHolder || src.BankHolder || "").trim(),
+    bankName: String(src.bankName || src.BankName || "").trim(),
+    accountNo: String(src.accountNo || src.AccountNo || "").trim(),
+    ifsc: String(src.ifsc || src.IFSC || "").trim().toUpperCase(),
+    branch: String(src.branch || src.Branch || "").trim(),
+    upiId: String(src.upiId || src.upi || src.UPI || "").trim()
+  };
+}
+
+function hasBankDetails(st) {
+  const b = normalizeBankDetails(st && st.bank);
+  return Boolean(b.holderName || b.bankName || b.accountNo || b.ifsc || b.branch || b.upiId);
+}
+
+function getBankButtonLabel(st) {
+  const b = normalizeBankDetails(st && st.bank);
+  if (b.accountNo) {
+    const tail = b.accountNo.slice(-4);
+    return `••${tail}`;
+  }
+  if (b.upiId) return "UPI";
+  if (hasBankDetails(st)) return "Saved";
+  return "+ Bank";
+}
+
+function openBankDetailsModal(i) {
+  const st = state.staff[i];
+  if (!st) return;
+  editingBankStaffIndex = i;
+  const b = normalizeBankDetails(st.bank);
+  document.getElementById("bankModalTitle").textContent = `Bank Details — ${st.name}`;
+  document.getElementById("bankModalSub").textContent = `${st.id}${st.role ? " · " + st.role : ""} · Kept clean outside the main table.`;
+  document.getElementById("bankHolderInput").value = b.holderName || st.name || "";
+  document.getElementById("bankNameInput").value = b.bankName;
+  document.getElementById("bankIfscInput").value = b.ifsc;
+  const accEl = document.getElementById("bankAccountInput");
+  accEl.type = "password";
+  accEl.value = b.accountNo;
+  const togBtn = document.getElementById("bankAccToggleBtn");
+  if (togBtn) togBtn.textContent = "Show";
+  document.getElementById("bankBranchInput").value = b.branch;
+  document.getElementById("bankUpiInput").value = b.upiId;
+  showMsg("bankModalMsg", "", "");
+  document.getElementById("bankDetailsModal").classList.remove("hidden");
+}
+
+function closeBankDetailsModal() {
+  editingBankStaffIndex = -1;
+  const modal = document.getElementById("bankDetailsModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function saveBankDetailsModal() {
+  const st = state.staff[editingBankStaffIndex];
+  if (!st) return;
+  const holderName = document.getElementById("bankHolderInput").value.trim();
+  const bankName = document.getElementById("bankNameInput").value.trim();
+  const ifsc = document.getElementById("bankIfscInput").value.trim().toUpperCase();
+  const accountNo = document.getElementById("bankAccountInput").value.replace(/\s+/g, "").trim();
+  const branch = document.getElementById("bankBranchInput").value.trim();
+  const upiId = document.getElementById("bankUpiInput").value.trim();
+
+  if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+    showMsg("bankModalMsg", "err", "IFSC code must be 11 characters (e.g. SBIN0001234).");
+    return;
+  }
+  if (accountNo && !/^\d{6,20}$/.test(accountNo)) {
+    showMsg("bankModalMsg", "err", "Account number should contain 6 to 20 digits.");
+    return;
+  }
+
+  st.bank = { holderName, bankName, accountNo, ifsc, branch, upiId };
+  saveState();
+  renderStaffTable();
+  closeBankDetailsModal();
+  showMsg("staffMsg", "ok", `Saved bank details for ${st.name}.`);
+  enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
+}
+
+function clearBankDetailsModal() {
+  document.getElementById("bankHolderInput").value = "";
+  document.getElementById("bankNameInput").value = "";
+  document.getElementById("bankIfscInput").value = "";
+  document.getElementById("bankAccountInput").value = "";
+  document.getElementById("bankBranchInput").value = "";
+  document.getElementById("bankUpiInput").value = "";
+  showMsg("bankModalMsg", "warn", "Cleared fields. Tap Save Bank Details to apply.");
+}
+
+async function copyBankDetailsModal() {
+  const st = state.staff[editingBankStaffIndex];
+  const holder = document.getElementById("bankHolderInput").value.trim();
+  const bank = document.getElementById("bankNameInput").value.trim();
+  const acc = document.getElementById("bankAccountInput").value.trim();
+  const ifsc = document.getElementById("bankIfscInput").value.trim().toUpperCase();
+  const branch = document.getElementById("bankBranchInput").value.trim();
+  const upi = document.getElementById("bankUpiInput").value.trim();
+  const lines = [
+    st ? `Staff: ${st.name} (${st.id})` : "",
+    holder ? `A/C Holder: ${holder}` : "",
+    bank ? `Bank: ${bank}` : "",
+    acc ? `A/C No: ${acc}` : "",
+    ifsc ? `IFSC: ${ifsc}` : "",
+    branch ? `Branch: ${branch}` : "",
+    upi ? `UPI: ${upi}` : ""
+  ].filter(Boolean);
+  if (!lines.length) {
+    showMsg("bankModalMsg", "warn", "No bank details to copy yet.");
+    return;
+  }
+  const text = lines.join("\n");
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+    showMsg("bankModalMsg", "ok", "Bank details copied!");
+  } catch (_) {
+    showMsg("bankModalMsg", "warn", "Copy blocked on this browser.");
+  }
+}
+
 function renderStaffTable() {
   updateHeaderAndCounts();
   const tbody = document.getElementById("staffTableBody");
@@ -2853,6 +3030,11 @@ function renderStaffTable() {
   state.staff.forEach((st, i) => {
     const curShift = st.shift || "General";
     const curLeave = st.leaveAllowance !== undefined ? st.leaveAllowance : 4;
+    const bankSaved = hasBankDetails(st);
+    const bankLabel = getBankButtonLabel(st);
+    const bankBtnStyle = bankSaved
+      ? "background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; white-space:nowrap;"
+      : "white-space:nowrap;";
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
@@ -2869,6 +3051,7 @@ function renderStaffTable() {
         </select>
       </td>
       <td><input id="sleave_${i}" type="number" min="0" max="31" value="${escapeHtml(curLeave)}" style="width:54px; padding:5px 6px; font-size:12px;" /></td>
+      <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td><button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button></td>
     `;
@@ -3404,14 +3587,23 @@ function sanitizeAttendanceForSheet(r) {
 
 function buildStaffSyncPayload() {
   return {
-    staff: state.staff.map(s => ({
-      id: s.id,
-      name: s.name,
-      role: s.role || "",
-      salary: s.salary || "",
-      pin: String(s.pin),
-      active: s.active !== false
-    }))
+    staff: state.staff.map(s => {
+      const b = normalizeBankDetails(s.bank);
+      return {
+        id: s.id,
+        name: s.name,
+        role: s.role || "",
+        salary: s.salary || "",
+        pin: String(s.pin),
+        active: s.active !== false,
+        bankHolder: b.holderName,
+        bankName: b.bankName,
+        accountNo: b.accountNo,
+        ifsc: b.ifsc,
+        branch: b.branch,
+        upiId: b.upiId
+      };
+    })
   };
 }
 
@@ -3586,6 +3778,18 @@ function mergeSheetData(data) {
         pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
         shift: existing.shift || "General",
         leaveAllowance: existing.leaveAllowance !== undefined ? existing.leaveAllowance : 4,
+        bank: (() => {
+          const exB = normalizeBankDetails(existing.bank);
+          const inB = normalizeBankDetails(row);
+          return {
+            holderName: inB.holderName || exB.holderName,
+            bankName: inB.bankName || exB.bankName,
+            accountNo: inB.accountNo || exB.accountNo,
+            ifsc: inB.ifsc || exB.ifsc,
+            branch: inB.branch || exB.branch,
+            upiId: inB.upiId || exB.upiId
+          };
+        })(),
         active: row.Active !== false && row.active !== false,
         hasRefPhoto: Boolean(existing.hasRefPhoto || photoCache.has("ref_" + id) || (existing.id && photoCache.has("ref_" + existing.id)))
       };

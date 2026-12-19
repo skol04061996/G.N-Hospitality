@@ -3,7 +3,10 @@
  * Deploy as Web App: Execute as "Me", Who has access "Anyone".
  */
 
-const STAFF_HEADERS = ["StaffID", "Name", "Role", "Salary", "PIN", "Active"];
+const STAFF_HEADERS = [
+  "StaffID", "Name", "Role", "Salary", "PIN", "Active",
+  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI"
+];
 const ATT_HEADERS = [
   "RecordID", "Date", "StaffID", "StaffName", "Role",
   "Outlet", "Status", "CheckIn", "CheckOut", "WorkMinutes",
@@ -194,6 +197,7 @@ function deleteAttendanceRow_(sh, recordId) {
 }
 
 function replaceStaffRows_(sh, staff) {
+  sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
   if (sh.getLastRow() > 1) {
     sh.getRange(2, 1, sh.getLastRow() - 1, STAFF_HEADERS.length).clearContent();
   }
@@ -204,7 +208,14 @@ function replaceStaffRows_(sh, staff) {
     String(s.role || ""),
     s.salary !== undefined && s.salary !== null ? String(s.salary) : "",
     String(s.pin || ""),
-    s.active !== false
+    s.active !== false,
+    String(s.bankHolder || (s.bank && s.bank.holderName) || ""),
+    String(s.bankName || (s.bank && s.bank.bankName) || ""),
+    String(s.accountNo || (s.bank && s.bank.accountNo) || ""),
+    String(s.ifsc || (s.bank && s.bank.ifsc) || ""),
+    String(s.branch || (s.bank && s.bank.branch) || ""),
+    String(s.upiId || (s.bank && s.bank.upiId) || "")
   ]);
+  sh.getRange(2, 9, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 1, rows.length, STAFF_HEADERS.length).setValues(rows);
 }
