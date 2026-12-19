@@ -1436,11 +1436,10 @@
                 </label>
               </div>
               <div style="font-size:12px; line-height:1.7; margin-bottom:8px;">
-                Cloud 9 today: <code id="dailyCodeCloud9" style="font-size:14px; font-weight:800; color:var(--primary);">----</code><br />
-                Navras today: <code id="dailyCodeNavras" style="font-size:14px; font-weight:800; color:var(--primary);">----</code>
+                Today's Code (Cloud 9 &amp; Navras): <code id="dailyCodeShared" style="font-size:16px; font-weight:800; color:var(--primary); letter-spacing:2px;">----</code>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="copyDailyCodes()">Copy Codes</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copyDailyCodes()">Copy Code</button>
                 <button type="button" class="btn btn-warn btn-sm" onclick="rotateDailyCodeSecret()">Rotate Code</button>
               </div>
             </div>
@@ -1748,7 +1747,7 @@ function normalizeSecurityConfig(raw) {
 
 function getTodayOutletCode(outlet, dateStr) {
   const cfg = normalizeSecurityConfig(state && state.securityConfig);
-  const seed = `${dateStr || todayStr()}|${cfg.dailyCodeSecret}|${outlet || "Cloud 9"}`;
+  const seed = `${dateStr || todayStr()}|${cfg.dailyCodeSecret}|SHARED`;
   let hash = 2166136261;
   for (let i = 0; i < seed.length; i++) {
     hash ^= seed.charCodeAt(i);
@@ -1922,16 +1921,21 @@ let deferredInstallPrompt = null;
 const undoStack = [];
 const photoCache = new Map();
 
+function getStaffShiftValue(st) {
+  if (isExcludedFromRoster(st)) return "";
+  return st && st.shift ? normalizeShiftName(st.shift) : "";
+}
+
 function getLateCutoff(staffObj) {
-  const shiftKey = normalizeShiftName(staffObj && staffObj.shift);
-  if (SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].cutoff) {
+  const shiftKey = getStaffShiftValue(staffObj);
+  if (shiftKey && SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].cutoff) {
     return SHIFT_PRESETS[shiftKey].cutoff;
   }
   return normalizeTimeStr(state.shiftConfig && state.shiftConfig.lateCutoff) || LATE_CUTOFF;
 }
 function getStandardShiftHours(staffObj) {
-  const shiftKey = normalizeShiftName(staffObj && staffObj.shift);
-  if (SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].hours > 0) {
+  const shiftKey = getStaffShiftValue(staffObj);
+  if (shiftKey && SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].hours > 0) {
     const configured = Number(state.shiftConfig && state.shiftConfig.standardShiftHours);
     return configured > 0 ? configured : SHIFT_PRESETS[shiftKey].hours;
   }
@@ -2197,7 +2201,7 @@ function compactStateForLocalStorage(srcState) {
       role: s.role || "",
       salary: s.salary || "",
       pin: String(s.pin),
-      shift: normalizeShiftName(s.shift),
+      shift: isExcludedFromRoster(s) ? "" : normalizeShiftName(s.shift),
       weekOff: s.weekOff || "",
       leaveAllowance: s.leaveAllowance !== undefined ? Number(s.leaveAllowance) : 4,
       bank: normalizeBankDetails(s.bank),
@@ -2252,7 +2256,7 @@ function loadState() {
         role: String(s.role || ""),
         salary: s.salary !== undefined && s.salary !== null ? String(s.salary) : "",
         pin: String(s.pin || String(1001 + idx)),
-        shift: normalizeShiftName(s.shift),
+        shift: isExcludedFromRoster(s) ? "" : normalizeShiftName(s.shift),
         leaveAllowance: s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 4,
         active: s.active !== false,
         hasRefPhoto: Boolean(s.hasRefPhoto || s.refFace),
@@ -2840,10 +2844,8 @@ function updateSecurityUI() {
   const nvLng = document.getElementById("geoNvLng");
   if (nvLng) nvLng.value = cfg.outlets["Navras"].lng;
 
-  const codeC9 = document.getElementById("dailyCodeCloud9");
-  if (codeC9) codeC9.textContent = getTodayOutletCode("Cloud 9");
-  const codeNv = document.getElementById("dailyCodeNavras");
-  if (codeNv) codeNv.textContent = getTodayOutletCode("Navras");
+  const codeShared = document.getElementById("dailyCodeShared");
+  if (codeShared) codeShared.textContent = getTodayOutletCode();
 
   const lockBanner = document.getElementById("kioskDeviceLockBanner");
   if (lockBanner) lockBanner.classList.toggle("hidden", isAuth);
@@ -2923,13 +2925,13 @@ function rotateDailyCodeSecret() {
   cfg.dailyCodeSecret = generateDailySecret();
   state.securityConfig = cfg;
   pushSecurityConfigToSheet();
-  showMsg("securityConfigMsg", "ok", `Generated new daily codes (Cloud 9: ${getTodayOutletCode("Cloud 9")}, Navras: ${getTodayOutletCode("Navras")}).`);
+  showMsg("securityConfigMsg", "ok", `Generated new daily code for Cloud 9 & Navras: ${getTodayOutletCode()}.`);
 }
 
 function copyDailyCodes() {
-  const text = `GN Hospitality Counter Codes (${todayStr()})\nCloud 9: ${getTodayOutletCode("Cloud 9")}\nNavras: ${getTodayOutletCode("Navras")}`;
+  const text = `GN Hospitality Daily Outlet Code (${todayStr()})\nCloud 9 & Navras: ${getTodayOutletCode()}`;
   copyTextSafe(text);
-  showMsg("securityConfigMsg", "ok", "Daily outlet codes copied!");
+  showMsg("securityConfigMsg", "ok", "Daily outlet code copied!");
 }
 
 function captureOutletGps(outlet) {
@@ -3954,7 +3956,8 @@ function renderStaffTable() {
   const tbody = document.getElementById("staffTableBody");
   tbody.innerHTML = "";
   state.staff.forEach((st, i) => {
-    const curShift = normalizeShiftName(st.shift);
+    const noShift = isExcludedFromRoster(st);
+    const curShift = noShift ? "" : normalizeShiftName(st.shift);
     const curWeekOff = st.weekOff || "";
     const curLeave = st.leaveAllowance !== undefined ? st.leaveAllowance : 4;
     const bankSaved = hasBankDetails(st);
@@ -3965,6 +3968,12 @@ function renderStaffTable() {
     const weekOffOpts = `<option value="">None</option>` + WEEK_DAYS.map(d =>
       `<option value="${d}" ${curWeekOff === d ? "selected" : ""}>${d}</option>`
     ).join("");
+    const shiftCellHtml = noShift
+      ? `<span style="color:var(--muted); font-size:12px;">—</span>`
+      : `<select id="sshift_${i}" style="padding:5px 6px; font-size:12px; width:105px;">
+          <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
+          <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
+        </select>`;
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
@@ -3972,12 +3981,7 @@ function renderStaffTable() {
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
-      <td>
-        <select id="sshift_${i}" style="padding:5px 6px; font-size:12px; width:105px;">
-          <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
-          <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
-        </select>
-      </td>
+      <td style="text-align:center;">${shiftCellHtml}</td>
       <td>
         <select id="swoff_${i}" style="padding:5px 6px; font-size:12px; width:74px;">${weekOffOpts}</select>
       </td>
@@ -4011,7 +4015,9 @@ function saveStaffRow(i) {
   const shiftEl = document.getElementById("sshift_" + i);
   const woffEl = document.getElementById("swoff_" + i);
   const leaveEl = document.getElementById("sleave_" + i);
-  const newShift = shiftEl ? normalizeShiftName(shiftEl.value) : normalizeShiftName(st.shift);
+  const newShift = isExcludedFromRoster({ name: newName })
+    ? ""
+    : (shiftEl ? normalizeShiftName(shiftEl.value) : normalizeShiftName(st.shift));
   const newWeekOff = woffEl ? woffEl.value : (st.weekOff || "");
   const newLeave = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : (st.leaveAllowance ?? 4);
   const newActive = document.getElementById("sact_" + i).checked;
@@ -4330,7 +4336,7 @@ function renderAnalyticsPanel() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><strong>${escapeHtml(r.staff.name)}</strong></td>
-      <td>${escapeHtml(normalizeShiftName(r.staff.shift))}</td>
+      <td>${escapeHtml(getStaffShiftValue(r.staff) || "—")}</td>
       <td>${r.c9Days} / ${r.nvDays}</td>
       <td>${r.pCount}</td>
       <td><span class="${r.lCount >= 3 ? "match-low" : ""}">${r.lCount}</span></td>
@@ -4360,7 +4366,7 @@ function exportAnalyticsCSV() {
     lines.push([
       csvCell(r.staff.id),
       csvCell(r.staff.name),
-      csvCell(normalizeShiftName(r.staff.shift)),
+      csvCell(getStaffShiftValue(r.staff)),
       r.c9Days,
       r.nvDays,
       r.pCount,
@@ -4732,7 +4738,7 @@ function mergeSheetData(data) {
         role: row.Role !== undefined ? row.Role : (row.role !== undefined ? row.role : (existing.role || "")),
         salary: row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || "")),
         pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
-        shift: normalizeShiftName(existing.shift),
+        shift: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" }) ? "" : normalizeShiftName(existing.shift),
         weekOff: row.WeekOff !== undefined && String(row.WeekOff).trim() !== ""
           ? String(row.WeekOff).trim()
           : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || "")),
