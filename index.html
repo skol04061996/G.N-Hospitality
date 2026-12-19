@@ -1815,6 +1815,19 @@ function normalizeShiftName(raw) {
   return "Break";
 }
 
+const ROSTER_EXCLUDED_NAMES = new Set([
+  "sandip mukherjee",
+  "ashim sarkar",
+  "sukhendu naskar"
+]);
+
+function isExcludedFromRoster(st) {
+  if (!st) return false;
+  if (st.hideFromRoster === true) return true;
+  if (st.hideFromRoster === false) return false;
+  return ROSTER_EXCLUDED_NAMES.has(String(st.name || "").trim().toLowerCase());
+}
+
 function isOffStatus(status) {
   return status === "OFF" || status === "WO";
 }
@@ -3557,12 +3570,13 @@ function renderRosterTable() {
   ];
 
   const visibleStaff = state.staff.filter(st =>
-    st.active !== false || state.attendance.some(r => r.Date === date && r.StaffID === st.id)
+    !isExcludedFromRoster(st) &&
+    (st.active !== false || state.attendance.some(r => r.Date === date && r.StaffID === st.id))
   );
 
   visibleStaff.forEach((st, idx) => {
     const rec = state.attendance.find(r => r.Date === date && r.StaffID === st.id) || {};
-    const curShift = normalizeShiftName(rec.Shift || st.shift);
+    const curShift = rec.Shift ? normalizeShiftName(rec.Shift) : "";
     const curStatus = isOffStatus(rec.Status) ? "OFF" : (rec.Status || "");
     const curOT = rec.OvertimeHours || 0;
 
@@ -3576,7 +3590,8 @@ function renderRosterTable() {
       <td><strong>${escapeHtml(st.name)}</strong>${st.active === false ? ' <span class="badge b-A">Inactive</span>' : ''}</td>
       <td>${escapeHtml(st.role || "-")}</td>
       <td>
-        <select onchange="setRosterShift('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px; width:112px;">
+        <select onchange="setRosterShift('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px; width:104px;">
+          <option value="" ${curShift === "" ? "selected" : ""}>—</option>
           <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
           <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
         </select>
@@ -3597,7 +3612,6 @@ function setRosterStatus(date, staffId, status) {
   rec.Status = normStatus;
   rec.Role = st.role || rec.Role;
   rec.StaffName = st.name;
-  if (!rec.Shift) rec.Shift = normalizeShiftName(st.shift);
   rec.UpdatedAt = new Date().toISOString();
   saveState();
   renderRosterTable();
@@ -3612,8 +3626,7 @@ function setRosterStatus(date, staffId, status) {
 function setRosterShift(date, staffId, shiftVal) {
   const st = state.staff.find(s => s.id === staffId);
   if (!st) return;
-  const normShift = normalizeShiftName(shiftVal);
-  st.shift = normShift;
+  const normShift = shiftVal ? normalizeShiftName(shiftVal) : "";
   pushUndoSnapshot(`${date}_${st.id}`, `Shift ${st.name}`);
   const rec = getOrCreateRosterRec(date, st, "Cloud 9");
   rec.Shift = normShift;
@@ -3621,8 +3634,8 @@ function setRosterShift(date, staffId, shiftVal) {
   saveState();
   renderRosterTable();
   renderPayrollTable();
-  showMsg("rosterMsg", "ok", `${st.name} shift set to ${normShift}.`);
-  enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
+  showMsg("rosterMsg", "ok", normShift ? `${st.name} shift set to ${normShift} on ${date}.` : `${st.name} shift cleared on ${date}.`);
+  enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
 }
 
 function setRosterOT(date, staffId, otVal) {
@@ -3642,12 +3655,11 @@ function setRosterOT(date, staffId, otVal) {
 function markAllPresent() {
   const date = document.getElementById("rosterDate").value || todayStr();
   const updated = [];
-  state.staff.filter(st => st.active !== false).forEach(st => {
+  state.staff.filter(st => st.active !== false && !isExcludedFromRoster(st)).forEach(st => {
     const rec = getOrCreateRosterRec(date, st, "Cloud 9");
     if (!rec.Status) {
       rec.Status = "Present";
       if (!rec.Outlet) rec.Outlet = "Cloud 9";
-      rec.Shift = normalizeShiftName(rec.Shift || st.shift);
       rec.StaffName = st.name;
       rec.Role = st.role || "";
       rec.UpdatedAt = new Date().toISOString();
