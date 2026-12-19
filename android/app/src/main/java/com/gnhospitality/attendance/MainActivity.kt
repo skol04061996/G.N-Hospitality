@@ -79,9 +79,9 @@ class MainActivity : AppCompatActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
-        window.statusBarColor = Color.parseColor("#1E3A8A")
+        window.statusBarColor = Color.parseColor("#0B1220")
         @Suppress("DEPRECATION")
-        window.navigationBarColor = Color.parseColor("#F4F6F9")
+        window.navigationBarColor = Color.parseColor("#F1F5F9")
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = true
@@ -93,12 +93,12 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.parseColor("#F4F6F9"))
+            setBackgroundColor(Color.parseColor("#F1F5F9"))
         }
 
         val statusSpacer = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
-            setBackgroundColor(Color.parseColor("#1E3A8A"))
+            setBackgroundColor(Color.parseColor("#0B1220"))
         }
 
         webView = WebView(this).apply {
@@ -107,12 +107,12 @@ class MainActivity : AppCompatActivity() {
                 0,
                 1f
             )
-            setBackgroundColor(Color.parseColor("#F4F6F9"))
+            setBackgroundColor(Color.parseColor("#F1F5F9"))
         }
 
         val bottomSpacer = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
-            setBackgroundColor(Color.parseColor("#F4F6F9"))
+            setBackgroundColor(Color.parseColor("#F1F5F9"))
         }
 
         rootLayout.addView(statusSpacer)
