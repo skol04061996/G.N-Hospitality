@@ -5,12 +5,13 @@
 
 const STAFF_HEADERS = [
   "StaffID", "Name", "Role", "Salary", "PIN", "Active",
-  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI"
+  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff"
 ];
 const ATT_HEADERS = [
   "RecordID", "Date", "StaffID", "StaffName", "Role",
   "Outlet", "Status", "CheckIn", "CheckOut", "WorkMinutes",
-  "OvertimeHours", "UpdatedAt"
+  "OvertimeHours", "UpdatedAt", "DeviceID", "ServerTimestamp",
+  "ClockSkewMins", "AuditFlag", "GeoNote"
 ];
 const CONFIG_HEADERS = ["Key", "Value", "UpdatedAt"];
 
@@ -136,6 +137,7 @@ function saveConfigValue_(sh, key, value, updatedAt) {
 
 function upsertAttendanceRows_(sh, records) {
   if (!records.length) return;
+  sh.getRange(1, 1, 1, ATT_HEADERS.length).setValues([ATT_HEADERS]);
   const lastRow = sh.getLastRow();
   const existingMap = {};
   if (lastRow > 1) {
@@ -151,9 +153,19 @@ function upsertAttendanceRows_(sh, records) {
     }
   }
 
+  const serverIso = new Date().toISOString();
+  const serverMs = Date.parse(serverIso) || 0;
   const toAppend = [];
   records.forEach(r => {
     if (!r || !r.RecordID) return;
+    const clientIso = String(r.ClientTimeISO || r.UpdatedAt || serverIso);
+    const clientMs = Date.parse(clientIso) || serverMs;
+    const skewMins = Math.round((serverMs - clientMs) / 60000);
+    const autoFlag = Math.abs(skewMins) > 5 ? "CLOCK_MISMATCH" : "";
+    const existingFlag = String(r.AuditFlag || "");
+    const auditFlag = autoFlag
+      ? (existingFlag && existingFlag.indexOf(autoFlag) === -1 ? existingFlag + "," + autoFlag : autoFlag)
+      : existingFlag;
     const rowValues = [
       String(r.RecordID),
       String(r.Date || ""),
@@ -166,7 +178,12 @@ function upsertAttendanceRows_(sh, records) {
       String(r.CheckOut || ""),
       Number(r.WorkMinutes) || 0,
       Number(r.OvertimeHours) || 0,
-      String(r.UpdatedAt || new Date().toISOString())
+      String(r.UpdatedAt || serverIso),
+      String(r.DeviceID || ""),
+      serverIso,
+      skewMins,
+      auditFlag,
+      String(r.GeoNote || "")
     ];
     const incomingMs = Date.parse(rowValues[11]) || 0;
     const match = existingMap[String(r.RecordID)];
@@ -214,7 +231,8 @@ function replaceStaffRows_(sh, staff) {
     String(s.accountNo || (s.bank && s.bank.accountNo) || ""),
     String(s.ifsc || (s.bank && s.bank.ifsc) || ""),
     String(s.branch || (s.bank && s.bank.branch) || ""),
-    String(s.upiId || (s.bank && s.bank.upiId) || "")
+    String(s.upiId || (s.bank && s.bank.upiId) || ""),
+    String(s.weekOff || "")
   ]);
   sh.getRange(2, 9, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 1, rows.length, STAFF_HEADERS.length).setValues(rows);

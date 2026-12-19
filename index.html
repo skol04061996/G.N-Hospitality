@@ -508,6 +508,15 @@
           <select id="kioskStaffSelect" onchange="onKioskStaffSelectChange()"></select>
         </div>
 
+        <div id="kioskDeviceLockBanner" class="storage-banner hidden" style="border-radius:8px; margin-bottom:12px;">
+          This device is not authorized for Staff Kiosk check-in. Ask Admin to authorize this device in Settings.
+        </div>
+
+        <div id="kioskOutletCodeField" class="field hidden">
+          <label for="kioskOutletCode">Daily Outlet Code (from Counter)</label>
+          <input id="kioskOutletCode" type="text" inputmode="numeric" maxlength="4" placeholder="4-digit outlet code" autocomplete="off" style="text-align:center; letter-spacing:6px; font-weight:700;" />
+        </div>
+
         <div class="field">
           <label for="kioskPin" id="kioskPinLbl">4-Digit Staff PIN</label>
           <input id="kioskPin" type="password" class="pin-display" maxlength="4" placeholder="••••" readonly />
@@ -773,6 +782,7 @@
                 <th>Salary (₹)</th>
                 <th>PIN</th>
                 <th>Shift</th>
+                <th>Week Off</th>
                 <th>Leave/Mo</th>
                 <th>Bank</th>
                 <th>Active</th>
@@ -994,6 +1004,80 @@
             <div id="pinChangeMsg" class="status-msg"></div>
           </div>
         </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3>Attendance Security &amp; Anti-Spoof</h3>
+          <p style="font-size:12px; color:var(--muted); margin-top:0;">Prevent punching on off days, from home, or from unauthorized phones. Scheduled Weekly-Off &amp; `WO`/`Absent` punch blocking is always active.</p>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+            <div class="sub-card" style="margin:0;">
+              <strong style="font-size:13px;">1. Authorized Kiosk Device Lock</strong>
+              <div class="field" style="margin-top:8px;">
+                <label class="inline-check">
+                  <input id="secRequireDevice" type="checkbox" />
+                  Restrict Kiosk punch to authorized devices only
+                </label>
+              </div>
+              <div style="font-size:12px; margin-bottom:8px;">
+                This Device ID: <code id="thisDeviceIdDisplay" style="font-weight:800; color:var(--primary);">DEV-0000</code>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                <button type="button" class="btn btn-in btn-sm" onclick="authorizeCurrentDevice()">Authorize This Device</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="revokeCurrentDevice()">Revoke This Device</button>
+              </div>
+              <div id="authorizedDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Authorized: None yet</div>
+            </div>
+
+            <div class="sub-card" style="margin:0;">
+              <strong style="font-size:13px;">2. Daily Outlet Code (Counter PIN)</strong>
+              <div class="field" style="margin-top:8px;">
+                <label class="inline-check">
+                  <input id="secRequireDailyCode" type="checkbox" />
+                  Require daily 4-digit outlet code to punch
+                </label>
+              </div>
+              <div style="font-size:12px; line-height:1.7; margin-bottom:8px;">
+                Cloud 9 today: <code id="dailyCodeCloud9" style="font-size:14px; font-weight:800; color:var(--primary);">----</code><br />
+                Navras today: <code id="dailyCodeNavras" style="font-size:14px; font-weight:800; color:var(--primary);">----</code>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copyDailyCodes()">Copy Codes</button>
+                <button type="button" class="btn btn-warn btn-sm" onclick="rotateDailyCodeSecret()">Rotate Code</button>
+              </div>
+            </div>
+
+            <div class="sub-card" style="margin:0;">
+              <strong style="font-size:13px;">3. GPS Geofencing (Outlet Radius)</strong>
+              <div class="field" style="margin-top:8px;">
+                <label class="inline-check">
+                  <input id="secRequireGeofence" type="checkbox" />
+                  Require GPS within outlet radius to punch
+                </label>
+              </div>
+              <div class="field">
+                <label for="secGeoRadius">Allowed Radius (meters)</label>
+                <input id="secGeoRadius" type="number" min="20" max="2000" value="100" />
+              </div>
+              <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Cloud 9 GPS</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-bottom:8px;">
+                <input id="geoC9Lat" type="text" placeholder="Lat" style="font-size:12px; padding:6px;" />
+                <input id="geoC9Lng" type="text" placeholder="Lng" style="font-size:12px; padding:6px;" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="captureOutletGps('Cloud 9')">Use GPS</button>
+              </div>
+              <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Navras GPS</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px;">
+                <input id="geoNvLat" type="text" placeholder="Lat" style="font-size:12px; padding:6px;" />
+                <input id="geoNvLng" type="text" placeholder="Lng" style="font-size:12px; padding:6px;" />
+                <button type="button" class="btn btn-secondary btn-sm" onclick="captureOutletGps('Navras')">Use GPS</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="saveSecurityConfig()">Save Security Settings</button>
+          </div>
+          <div id="securityConfigMsg" class="status-msg"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -1137,6 +1221,8 @@ const LEGACY_SHEET_URLS = new Set([
 const STORAGE_KEY = "gn_hosp_attendance_v8";
 const BACKUP_STORAGE_KEY = "gn_hosp_attendance_v8_backup";
 const ADMIN_PIN_KEY = "gn_hosp_admin_pin_v1";
+const DEVICE_ID_KEY = "gn_hosp_device_id_v1";
+const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ADMIN_IDLE_MS = 5 * 60 * 1000;
 const IDB_NAME = "gn_hosp_db_v1";
 const IDB_VERSION = 1;
@@ -1178,6 +1264,102 @@ function generateRecoveryCode() {
   return `GNH-${part()}-${part()}`;
 }
 
+function generateDailySecret() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+}
+
+let cachedDeviceId = "";
+function getDeviceId() {
+  if (cachedDeviceId) return cachedDeviceId;
+  try {
+    const saved = localStorage.getItem(DEVICE_ID_KEY);
+    if (saved && /^DEV-[A-Z0-9]{4,}$/.test(saved)) {
+      cachedDeviceId = saved;
+      return cachedDeviceId;
+    }
+  } catch (_) {}
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  cachedDeviceId = "DEV-" + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  try {
+    localStorage.setItem(DEVICE_ID_KEY, cachedDeviceId);
+  } catch (_) {}
+  return cachedDeviceId;
+}
+
+function createDefaultSecurityConfig() {
+  return {
+    requireAuthorizedDevice: false,
+    authorizedDevices: [],
+    requireDailyCode: false,
+    dailyCodeSecret: generateDailySecret(),
+    requireGeofence: false,
+    geofenceRadiusM: 100,
+    outlets: {
+      "Cloud 9": { lat: "", lng: "" },
+      "Navras": { lat: "", lng: "" }
+    },
+    updatedAt: ""
+  };
+}
+
+function normalizeSecurityConfig(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const def = createDefaultSecurityConfig();
+  const outletsSrc = src.outlets && typeof src.outlets === "object" ? src.outlets : {};
+  const c9 = outletsSrc["Cloud 9"] || {};
+  const nv = outletsSrc["Navras"] || {};
+  return {
+    requireAuthorizedDevice: src.requireAuthorizedDevice === true,
+    authorizedDevices: Array.isArray(src.authorizedDevices)
+      ? [...new Set(src.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean))]
+      : [],
+    requireDailyCode: src.requireDailyCode === true,
+    dailyCodeSecret: String(src.dailyCodeSecret || def.dailyCodeSecret).trim(),
+    requireGeofence: src.requireGeofence === true,
+    geofenceRadiusM: Math.max(20, Math.min(2000, Number(src.geofenceRadiusM) || 100)),
+    outlets: {
+      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim() },
+      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim() }
+    },
+    updatedAt: String(src.updatedAt || "")
+  };
+}
+
+function getTodayOutletCode(outlet, dateStr) {
+  const cfg = normalizeSecurityConfig(state && state.securityConfig);
+  const seed = `${dateStr || todayStr()}|${cfg.dailyCodeSecret}|${outlet || "Cloud 9"}`;
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return String(hash % 10000).padStart(4, "0");
+}
+
+function isCurrentDeviceAuthorized() {
+  const cfg = normalizeSecurityConfig(state && state.securityConfig);
+  if (!cfg.requireAuthorizedDevice) return true;
+  return cfg.authorizedDevices.includes(getDeviceId());
+}
+
+function getWeekdayName(dateStr) {
+  const d = dateStr ? new Date(dateStr + "T12:00:00") : new Date();
+  return WEEK_DAYS[d.getDay()] || "";
+}
+
+function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = x => (x * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
 function createDefaultState() {
   return {
     adminPin: "1234",
@@ -1196,6 +1378,7 @@ function createDefaultState() {
       standardShiftHours: 9,
       autoLockQrOutlet: true
     },
+    securityConfig: createDefaultSecurityConfig(),
     lang: "en",
     lastBackupAt: ""
   };
@@ -1573,7 +1756,9 @@ function compactStateForLocalStorage(srcState) {
       salary: s.salary || "",
       pin: String(s.pin),
       shift: s.shift || "General",
+      weekOff: s.weekOff || "",
       leaveAllowance: s.leaveAllowance !== undefined ? Number(s.leaveAllowance) : 4,
+      bank: normalizeBankDetails(s.bank),
       active: s.active !== false,
       hasRefPhoto: Boolean(s.hasRefPhoto || photoCache.has("ref_" + s.id))
     })),
@@ -1592,6 +1777,7 @@ function compactStateForLocalStorage(srcState) {
     shiftConfig: srcState.shiftConfig && typeof srcState.shiftConfig === "object"
       ? srcState.shiftConfig
       : { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true },
+    securityConfig: normalizeSecurityConfig(srcState.securityConfig),
     lang: srcState.lang || "en",
     lastBackupAt: srcState.lastBackupAt || ""
   };
@@ -1649,6 +1835,7 @@ function loadState() {
     if (!state.shiftConfig || typeof state.shiftConfig !== "object") {
       state.shiftConfig = { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true };
     }
+    state.securityConfig = normalizeSecurityConfig(state.securityConfig);
     if (!state.adminPin) state.adminPin = "1234";
     if (!state.adminPinUpdatedAt) state.adminPinUpdatedAt = "";
     if (!state.recoveryCode) state.recoveryCode = generateRecoveryCode();
@@ -1842,6 +2029,7 @@ function initUI() {
   updateBackupReminderUI();
   updateUndoButtonsUI();
   updateRecoveryCodeDisplay();
+  updateSecurityUI();
   updateSyncBadge(navigator.onLine ? "Sync: Ready" : "Sync: Offline", navigator.onLine ? "" : "warn");
 }
 
@@ -2120,8 +2308,167 @@ function findOpenYesterdayShift(staffId) {
   return null;
 }
 
-function handlePunch(type, forceConfirm) {
+function updateSecurityUI() {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  state.securityConfig = cfg;
+  const devId = getDeviceId();
+  const isAuth = isCurrentDeviceAuthorized();
+
+  const devEl = document.getElementById("thisDeviceIdDisplay");
+  if (devEl) devEl.textContent = devId;
+
+  const listEl = document.getElementById("authorizedDevicesList");
+  if (listEl) {
+    listEl.textContent = cfg.authorizedDevices.length
+      ? `Authorized (${cfg.authorizedDevices.length}): ${cfg.authorizedDevices.join(", ")}`
+      : "Authorized: None yet (authorize this device before enabling lock!)";
+  }
+
+  const reqDev = document.getElementById("secRequireDevice");
+  if (reqDev) reqDev.checked = cfg.requireAuthorizedDevice;
+  const reqCode = document.getElementById("secRequireDailyCode");
+  if (reqCode) reqCode.checked = cfg.requireDailyCode;
+  const reqGeo = document.getElementById("secRequireGeofence");
+  if (reqGeo) reqGeo.checked = cfg.requireGeofence;
+  const radEl = document.getElementById("secGeoRadius");
+  if (radEl) radEl.value = String(cfg.geofenceRadiusM);
+  const c9Lat = document.getElementById("geoC9Lat");
+  if (c9Lat) c9Lat.value = cfg.outlets["Cloud 9"].lat;
+  const c9Lng = document.getElementById("geoC9Lng");
+  if (c9Lng) c9Lng.value = cfg.outlets["Cloud 9"].lng;
+  const nvLat = document.getElementById("geoNvLat");
+  if (nvLat) nvLat.value = cfg.outlets["Navras"].lat;
+  const nvLng = document.getElementById("geoNvLng");
+  if (nvLng) nvLng.value = cfg.outlets["Navras"].lng;
+
+  const codeC9 = document.getElementById("dailyCodeCloud9");
+  if (codeC9) codeC9.textContent = getTodayOutletCode("Cloud 9");
+  const codeNv = document.getElementById("dailyCodeNavras");
+  if (codeNv) codeNv.textContent = getTodayOutletCode("Navras");
+
+  const lockBanner = document.getElementById("kioskDeviceLockBanner");
+  if (lockBanner) lockBanner.classList.toggle("hidden", isAuth);
+  const btnIn = document.getElementById("btnCheckIn");
+  const btnOut = document.getElementById("btnCheckOut");
+  if (btnIn) btnIn.disabled = !isAuth;
+  if (btnOut) btnOut.disabled = !isAuth;
+
+  const codeField = document.getElementById("kioskOutletCodeField");
+  if (codeField) codeField.classList.toggle("hidden", !cfg.requireDailyCode);
+}
+
+function pushSecurityConfigToSheet() {
+  state.securityConfig.updatedAt = new Date().toISOString();
+  saveState();
+  updateSecurityUI();
+  enqueueSyncOperation("saveConfig", "securityConfig", {
+    key: "securityConfig",
+    value: JSON.stringify(state.securityConfig),
+    updatedAt: state.securityConfig.updatedAt
+  });
+}
+
+function saveSecurityConfig() {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  const wantDeviceLock = Boolean(document.getElementById("secRequireDevice").checked);
+  if (wantDeviceLock && cfg.authorizedDevices.length === 0) {
+    showMsg("securityConfigMsg", "err", "Click 'Authorize This Device' first before turning on Device Lock, so you don't lock yourself out.");
+    return;
+  }
+  cfg.requireAuthorizedDevice = wantDeviceLock;
+  cfg.requireDailyCode = Boolean(document.getElementById("secRequireDailyCode").checked);
+  cfg.requireGeofence = Boolean(document.getElementById("secRequireGeofence").checked);
+  cfg.geofenceRadiusM = Math.max(20, Math.min(2000, Number(document.getElementById("secGeoRadius").value) || 100));
+  cfg.outlets["Cloud 9"] = {
+    lat: document.getElementById("geoC9Lat").value.trim(),
+    lng: document.getElementById("geoC9Lng").value.trim()
+  };
+  cfg.outlets["Navras"] = {
+    lat: document.getElementById("geoNvLat").value.trim(),
+    lng: document.getElementById("geoNvLng").value.trim()
+  };
+  if (cfg.requireGeofence) {
+    const c9Ok = cfg.outlets["Cloud 9"].lat !== "" && cfg.outlets["Cloud 9"].lng !== "";
+    const nvOk = cfg.outlets["Navras"].lat !== "" && cfg.outlets["Navras"].lng !== "";
+    if (!c9Ok && !nvOk) {
+      showMsg("securityConfigMsg", "err", "Save GPS coordinates for Cloud 9 or Navras before enabling Geofencing.");
+      return;
+    }
+  }
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", "Security settings saved and queued for sync.");
+}
+
+function authorizeCurrentDevice() {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  const id = getDeviceId();
+  if (!cfg.authorizedDevices.includes(id)) cfg.authorizedDevices.push(id);
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", `Device ${id} authorized for Kiosk punches.`);
+}
+
+function revokeCurrentDevice() {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  const id = getDeviceId();
+  cfg.authorizedDevices = cfg.authorizedDevices.filter(x => x !== id);
+  if (cfg.authorizedDevices.length === 0) cfg.requireAuthorizedDevice = false;
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "warn", `Device ${id} removed from authorized list.`);
+}
+
+function rotateDailyCodeSecret() {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  cfg.dailyCodeSecret = generateDailySecret();
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", `Generated new daily codes (Cloud 9: ${getTodayOutletCode("Cloud 9")}, Navras: ${getTodayOutletCode("Navras")}).`);
+}
+
+function copyDailyCodes() {
+  const text = `GN Hospitality Counter Codes (${todayStr()})\nCloud 9: ${getTodayOutletCode("Cloud 9")}\nNavras: ${getTodayOutletCode("Navras")}`;
+  copyTextSafe(text);
+  showMsg("securityConfigMsg", "ok", "Daily outlet codes copied!");
+}
+
+function captureOutletGps(outlet) {
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    showMsg("securityConfigMsg", "err", "GPS is not available on this device/browser.");
+    return;
+  }
+  showMsg("securityConfigMsg", "warn", `Getting current GPS location for ${outlet}...`);
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      if (outlet === "Cloud 9") {
+        document.getElementById("geoC9Lat").value = lat;
+        document.getElementById("geoC9Lng").value = lng;
+      } else {
+        document.getElementById("geoNvLat").value = lat;
+        document.getElementById("geoNvLng").value = lng;
+      }
+      showMsg("securityConfigMsg", "ok", `${outlet} GPS captured (${lat}, ${lng}). Tap Save Security Settings.`);
+    },
+    err => {
+      showMsg("securityConfigMsg", "err", `Could not get GPS (${err.message || "permission denied"}). Allow Location permission and retry.`);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+function handlePunch(type, forceConfirm, geoInfo) {
   clearKioskConfirm();
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+
+  // Guard 0: Authorized Kiosk Device Lock
+  if (!isCurrentDeviceAuthorized()) {
+    showMsg("kioskMsg", "err", `This device (${getDeviceId()}) is not authorized for Staff Kiosk check-in. Ask Admin to authorize it.`);
+    return;
+  }
+
   const staffId = document.getElementById("kioskStaffSelect").value;
   const pin = document.getElementById("kioskPin").value.trim();
   const st = state.staff.find(s => s.id === staffId && s.active !== false);
@@ -2136,10 +2483,69 @@ function handlePunch(type, forceConfirm) {
   }
 
   const date = todayStr();
-  const time = nowTimeStr();
   const outlet = state.kioskOutlet;
+
+  // Guard 0b: Daily Outlet Code (Counter PIN)
+  if (cfg.requireDailyCode) {
+    const codeEl = document.getElementById("kioskOutletCode");
+    const enteredCode = codeEl ? codeEl.value.trim() : "";
+    const expectedCode = getTodayOutletCode(outlet, date);
+    if (enteredCode !== expectedCode) {
+      showMsg("kioskMsg", "err", `Invalid Daily Outlet Code for ${outlet}. Check today's counter code.`);
+      return;
+    }
+  }
+
   const todayRecId = `${date}_${st.id}`;
   let targetRec = state.attendance.find(r => r.RecordID === todayRecId);
+
+  // Guard 0c: Block self CHECK IN on WO / Absent or scheduled Weekly Off day
+  if (type === "IN") {
+    if (targetRec && (targetRec.Status === "WO" || targetRec.Status === "Absent")) {
+      showMsg("kioskMsg", "err", `${st.name} is marked ${targetRec.Status} today. Contact Admin to override.`);
+      clearPin();
+      return;
+    }
+    const todayDay = getWeekdayName(date);
+    if (st.weekOff && st.weekOff === todayDay && (!targetRec || !targetRec.Status || targetRec.Status === "WO" || targetRec.Status === "Absent")) {
+      showMsg("kioskMsg", "err", `Today (${todayDay}) is ${st.name}'s scheduled Weekly Off. Contact Admin to override.`);
+      clearPin();
+      return;
+    }
+  }
+
+  // Guard 0d: GPS Geofencing check (async when enabled and outlet GPS configured)
+  const outletGeo = cfg.outlets && cfg.outlets[outlet];
+  const hasOutletGeo = cfg.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "";
+  if (hasOutletGeo && !geoInfo) {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      showMsg("kioskMsg", "err", "GPS location is required to punch, but this device does not support location.");
+      return;
+    }
+    showMsg("kioskMsg", "warn", `Checking your GPS distance from ${outlet}...`);
+    const targetLat = Number(outletGeo.lat);
+    const targetLng = Number(outletGeo.lng);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const distM = calcDistanceMeters(pos.coords.latitude, pos.coords.longitude, targetLat, targetLng);
+        if (distM > cfg.geofenceRadiusM) {
+          showMsg("kioskMsg", "err", `Too far from ${outlet}: ${distM}m away (allowed: ${cfg.geofenceRadiusM}m). Move closer to punch.`);
+          return;
+        }
+        handlePunch(type, forceConfirm, { distM });
+      },
+      err => {
+        showMsg("kioskMsg", "err", `Location required for punch (${err.message || "permission denied"}). Enable GPS and try again.`);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+    );
+    return;
+  }
+
+  const time = nowTimeStr();
+  const geoNote = geoInfo && typeof geoInfo.distM === "number" ? `${geoInfo.distM}m` : "";
+  const nowIso = new Date().toISOString();
+  const deviceId = getDeviceId();
 
   // Guard 1: Check-In when already checked in today
   if (type === "IN" && targetRec && targetRec.CheckIn) {
@@ -2214,14 +2620,21 @@ function handlePunch(type, forceConfirm) {
       CheckOut: type === "OUT" ? time : "",
       WorkMinutes: 0,
       OvertimeHours: 0,
-      UpdatedAt: new Date().toISOString()
+      DeviceID: deviceId,
+      ClientTimeISO: nowIso,
+      GeoNote: geoNote,
+      AuditFlag: "",
+      UpdatedAt: nowIso
     };
     state.attendance.unshift(targetRec);
   } else {
     if (!isOvernight) targetRec.Outlet = outlet;
     targetRec.StaffName = st.name;
     targetRec.Role = st.role || targetRec.Role;
-    targetRec.UpdatedAt = new Date().toISOString();
+    targetRec.DeviceID = deviceId;
+    targetRec.ClientTimeISO = nowIso;
+    if (geoNote) targetRec.GeoNote = geoNote;
+    targetRec.UpdatedAt = nowIso;
 
     if (type === "IN") {
       targetRec.CheckIn = time;
@@ -2247,6 +2660,8 @@ function handlePunch(type, forceConfirm) {
   }
 
   clearPin();
+  const codeClearEl = document.getElementById("kioskOutletCode");
+  if (codeClearEl) codeClearEl.value = "";
   saveState();
   renderTodaySummary();
   renderRosterTable();
@@ -2799,10 +3214,21 @@ function renderLogsTable() {
       : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditLogModal('${escapeHtml(r.RecordID)}')">Edit</button>
          <button type="button" class="btn btn-danger btn-sm" onclick="requestDeleteLog('${escapeHtml(r.RecordID)}')">Delete</button>`;
 
+    const flags = [];
+    if (r.AuditFlag && String(r.AuditFlag).includes("CLOCK_MISMATCH")) {
+      flags.push(`<span class="badge b-A" title="Phone clock differed from server time">Clock!</span>`);
+    }
+    if (r.GeoNote) {
+      flags.push(`<span style="font-size:10px; color:var(--muted);">${escapeHtml(r.GeoNote)}</span>`);
+    }
+    if (r.DeviceID) {
+      flags.push(`<span style="font-size:10px; color:var(--muted);">${escapeHtml(r.DeviceID)}</span>`);
+    }
+    const auditHtml = flags.length ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:2px;">${flags.join("")}</div>` : "";
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(r.Date)}</td>
-      <td><strong>${escapeHtml(r.StaffName)}</strong></td>
+      <td><strong>${escapeHtml(r.StaffName)}</strong>${auditHtml}</td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
       <td>${escapeHtml(r.CheckIn || "-")}</td>
@@ -3029,12 +3455,16 @@ function renderStaffTable() {
   tbody.innerHTML = "";
   state.staff.forEach((st, i) => {
     const curShift = st.shift || "General";
+    const curWeekOff = st.weekOff || "";
     const curLeave = st.leaveAllowance !== undefined ? st.leaveAllowance : 4;
     const bankSaved = hasBankDetails(st);
     const bankLabel = getBankButtonLabel(st);
     const bankBtnStyle = bankSaved
       ? "background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; white-space:nowrap;"
       : "white-space:nowrap;";
+    const weekOffOpts = `<option value="">None</option>` + WEEK_DAYS.map(d =>
+      `<option value="${d}" ${curWeekOff === d ? "selected" : ""}>${d}</option>`
+    ).join("");
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
@@ -3049,6 +3479,9 @@ function renderStaffTable() {
           <option value="Evening" ${curShift === "Evening" ? "selected" : ""}>Evening</option>
           <option value="Split" ${curShift === "Split" ? "selected" : ""}>Split</option>
         </select>
+      </td>
+      <td>
+        <select id="swoff_${i}" style="padding:5px 6px; font-size:12px; width:74px;">${weekOffOpts}</select>
       </td>
       <td><input id="sleave_${i}" type="number" min="0" max="31" value="${escapeHtml(curLeave)}" style="width:54px; padding:5px 6px; font-size:12px;" /></td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
@@ -3078,8 +3511,10 @@ function saveStaffRow(i) {
   const newSal = document.getElementById("ssal_" + i).value.trim();
   const newPin = document.getElementById("spin_" + i).value.trim();
   const shiftEl = document.getElementById("sshift_" + i);
+  const woffEl = document.getElementById("swoff_" + i);
   const leaveEl = document.getElementById("sleave_" + i);
   const newShift = shiftEl ? shiftEl.value : (st.shift || "General");
+  const newWeekOff = woffEl ? woffEl.value : (st.weekOff || "");
   const newLeave = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : (st.leaveAllowance ?? 4);
   const newActive = document.getElementById("sact_" + i).checked;
 
@@ -3098,6 +3533,7 @@ function saveStaffRow(i) {
   st.salary = newSal;
   st.pin = newPin;
   st.shift = newShift;
+  st.weekOff = newWeekOff;
   st.leaveAllowance = newLeave;
   st.active = newActive;
 
@@ -3581,7 +4017,11 @@ function sanitizeAttendanceForSheet(r) {
     CheckOut: normalizeTimeStr(r.CheckOut),
     WorkMinutes: r.WorkMinutes || 0,
     OvertimeHours: r.OvertimeHours || 0,
-    UpdatedAt: r.UpdatedAt || new Date().toISOString()
+    UpdatedAt: r.UpdatedAt || new Date().toISOString(),
+    DeviceID: r.DeviceID || "",
+    ClientTimeISO: r.ClientTimeISO || r.UpdatedAt || new Date().toISOString(),
+    AuditFlag: r.AuditFlag || "",
+    GeoNote: r.GeoNote || ""
   };
 }
 
@@ -3601,7 +4041,8 @@ function buildStaffSyncPayload() {
         accountNo: b.accountNo,
         ifsc: b.ifsc,
         branch: b.branch,
-        upiId: b.upiId
+        upiId: b.upiId,
+        weekOff: s.weekOff || ""
       };
     })
   };
@@ -3763,6 +4204,18 @@ function mergeSheetData(data) {
     }
   }
 
+  const pendingSecSync = state.pendingQueue.some(q => q.action === "saveConfig" && q.key === "securityConfig");
+  if (!pendingSecSync && data && data.config && data.config.securityConfig && data.config.securityConfig.value) {
+    try {
+      const sheetSec = normalizeSecurityConfig(JSON.parse(data.config.securityConfig.value));
+      const sheetSecMs = parseTimestampMs(data.config.securityConfig.updatedAt || sheetSec.updatedAt);
+      const localSecMs = parseTimestampMs(state.securityConfig && state.securityConfig.updatedAt);
+      if (sheetSecMs > localSecMs) {
+        state.securityConfig = sheetSec;
+      }
+    } catch (_) {}
+  }
+
   if (data && Array.isArray(data.staff) && data.staff.length > 0 && !pendingStaffSync) {
     const incomingStaff = data.staff.map((row, idx) => {
       const id = row.StaffID || row.id || `GNH-${String(idx + 1).padStart(2, "0")}`;
@@ -3777,6 +4230,9 @@ function mergeSheetData(data) {
         salary: row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || "")),
         pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
         shift: existing.shift || "General",
+        weekOff: row.WeekOff !== undefined && String(row.WeekOff).trim() !== ""
+          ? String(row.WeekOff).trim()
+          : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || "")),
         leaveAllowance: existing.leaveAllowance !== undefined ? existing.leaveAllowance : 4,
         bank: (() => {
           const exB = normalizeBankDetails(existing.bank);
@@ -3835,6 +4291,11 @@ function mergeSheetData(data) {
         CheckOut: normalizeTimeStr(rawRow.CheckOut),
         WorkMinutes: Number(rawRow.WorkMinutes) || 0,
         OvertimeHours: Number(rawRow.OvertimeHours) || 0,
+        DeviceID: String(rawRow.DeviceID || ""),
+        ServerTimestamp: String(rawRow.ServerTimestamp || ""),
+        ClockSkewMins: rawRow.ClockSkewMins !== undefined ? Number(rawRow.ClockSkewMins) : 0,
+        AuditFlag: String(rawRow.AuditFlag || ""),
+        GeoNote: String(rawRow.GeoNote || ""),
         UpdatedAt: rawRow.UpdatedAt || ""
       };
 
