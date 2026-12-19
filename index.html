@@ -526,7 +526,7 @@
   .b-L { background: #fffbeb; color: #b45309; }
   .b-HD { background: #eff6ff; color: #1d4ed8; }
   .b-A { background: #fef2f2; color: #b91c1c; }
-  .b-WO { background: #f3f4f6; color: #4b5563; }
+  .b-WO, .b-OFF { background: #f3f4f6; color: #4b5563; }
 
   /* Roster mini pills */
   .roster-group { display: inline-flex; gap: 3px; flex-wrap: nowrap; }
@@ -1052,13 +1052,6 @@
             <label for="rosterDate">Roster Date</label>
             <input id="rosterDate" type="date" onchange="renderRosterTable()" />
           </div>
-          <div>
-            <label for="rosterDefaultOutlet">Default Outlet for Bulk Mark</label>
-            <select id="rosterDefaultOutlet">
-              <option value="Cloud 9">Cloud 9</option>
-              <option value="Navras">Navras</option>
-            </select>
-          </div>
           <div style="display:flex; gap:8px; align-items:flex-end;">
             <button type="button" class="btn btn-in" style="flex:1;" onclick="markAllPresent()">Mark Unmarked Present</button>
             <button id="btnUndoRoster" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
@@ -1071,7 +1064,7 @@
                 <th>#</th>
                 <th>Staff Name</th>
                 <th>Designation</th>
-                <th>Outlet</th>
+                <th>Shift</th>
                 <th>Status</th>
                 <th>OT Hrs</th>
               </tr>
@@ -1159,10 +1152,8 @@
             <div>
               <label for="newStaffShift">Shift</label>
               <select id="newStaffShift">
-                <option value="General">General</option>
-                <option value="Morning">Morning (09:15)</option>
-                <option value="Evening">Evening (14:15)</option>
-                <option value="Split">Split (11:00)</option>
+                <option value="Break">Break</option>
+                <option value="Afternoon">Afternoon</option>
               </select>
             </div>
             <div>
@@ -1185,7 +1176,7 @@
                 <th>Salary (₹)</th>
                 <th>PIN</th>
                 <th>Shift</th>
-                <th>Week Off</th>
+                <th>Off</th>
                 <th>Leave/Mo</th>
                 <th>Bank</th>
                 <th>Active</th>
@@ -1215,7 +1206,7 @@
           <div style="padding-bottom:6px;">
             <label class="inline-check">
               <input id="payrollWoPaid" type="checkbox" onchange="updatePayrollConfig()" />
-              Count Weekly Off (WO) as Paid
+              Count Off (OFF) as Paid
             </label>
           </div>
           <div style="margin-left:auto;">
@@ -1249,7 +1240,7 @@
                 <th>NV</th>
                 <th>P/L</th>
                 <th>HD</th>
-                <th>WO</th>
+                <th>OFF</th>
                 <th>Abs</th>
                 <th>Leave Bal</th>
                 <th>Paid Days</th>
@@ -1410,7 +1401,7 @@
 
         <div class="card" style="margin-top:14px;">
           <h3>Attendance Security &amp; Anti-Spoof</h3>
-          <p style="font-size:12px; color:var(--muted); margin-top:0;">Prevent punching on off days, from home, or from unauthorized phones. Scheduled Weekly-Off &amp; `WO`/`Absent` punch blocking is always active.</p>
+          <p style="font-size:12px; color:var(--muted); margin-top:0;">Prevent punching on off days, from home, or from unauthorized phones. Scheduled Off &amp; `OFF`/`Absent` punch blocking is always active.</p>
 
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
             <div class="sub-card" style="margin:0;">
@@ -1528,7 +1519,7 @@
           <option value="Late">Late</option>
           <option value="Half-Day">Half-Day</option>
           <option value="Absent">Absent</option>
-          <option value="WO">WO</option>
+          <option value="OFF">OFF</option>
         </select>
       </div>
       <div class="field">
@@ -1809,11 +1800,19 @@ function createDefaultState() {
 }
 
 const SHIFT_PRESETS = {
-  General: { label: "General", cutoff: "", hours: 0 },
-  Morning: { label: "Morning", cutoff: "09:15", hours: 9 },
-  Evening: { label: "Evening", cutoff: "14:15", hours: 9 },
-  Split: { label: "Split", cutoff: "11:00", hours: 9 }
+  Break: { label: "Break", cutoff: "", hours: 9 },
+  Afternoon: { label: "Afternoon", cutoff: "", hours: 9 }
 };
+
+function normalizeShiftName(raw) {
+  const v = String(raw || "").trim().toLowerCase();
+  if (v === "afternoon" || v === "evening") return "Afternoon";
+  return "Break";
+}
+
+function isOffStatus(status) {
+  return status === "OFF" || status === "WO";
+}
 
 const I18N = {
   en: {
@@ -1906,16 +1905,17 @@ const undoStack = [];
 const photoCache = new Map();
 
 function getLateCutoff(staffObj) {
-  const shiftKey = staffObj && staffObj.shift;
-  if (shiftKey && SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].cutoff) {
+  const shiftKey = normalizeShiftName(staffObj && staffObj.shift);
+  if (SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].cutoff) {
     return SHIFT_PRESETS[shiftKey].cutoff;
   }
   return normalizeTimeStr(state.shiftConfig && state.shiftConfig.lateCutoff) || LATE_CUTOFF;
 }
 function getStandardShiftHours(staffObj) {
-  const shiftKey = staffObj && staffObj.shift;
-  if (shiftKey && SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].hours > 0) {
-    return SHIFT_PRESETS[shiftKey].hours;
+  const shiftKey = normalizeShiftName(staffObj && staffObj.shift);
+  if (SHIFT_PRESETS[shiftKey] && SHIFT_PRESETS[shiftKey].hours > 0) {
+    const configured = Number(state.shiftConfig && state.shiftConfig.standardShiftHours);
+    return configured > 0 ? configured : SHIFT_PRESETS[shiftKey].hours;
   }
   const h = Number(state.shiftConfig && state.shiftConfig.standardShiftHours);
   return h > 0 ? h : 9;
@@ -2179,7 +2179,7 @@ function compactStateForLocalStorage(srcState) {
       role: s.role || "",
       salary: s.salary || "",
       pin: String(s.pin),
-      shift: s.shift || "General",
+      shift: normalizeShiftName(s.shift),
       weekOff: s.weekOff || "",
       leaveAllowance: s.leaveAllowance !== undefined ? Number(s.leaveAllowance) : 4,
       bank: normalizeBankDetails(s.bank),
@@ -2234,7 +2234,7 @@ function loadState() {
         role: String(s.role || ""),
         salary: s.salary !== undefined && s.salary !== null ? String(s.salary) : "",
         pin: String(s.pin || String(1001 + idx)),
-        shift: s.shift && SHIFT_PRESETS[s.shift] ? s.shift : "General",
+        shift: normalizeShiftName(s.shift),
         leaveAllowance: s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 4,
         active: s.active !== false,
         hasRefPhoto: Boolean(s.hasRefPhoto || s.refFace),
@@ -2980,16 +2980,17 @@ function handlePunch(type, forceConfirm, geoInfo) {
   const todayRecId = `${date}_${st.id}`;
   let targetRec = state.attendance.find(r => r.RecordID === todayRecId);
 
-  // Guard 0c: Block self CHECK IN on WO / Absent or scheduled Weekly Off day
+  // Guard 0c: Block self CHECK IN on OFF / Absent or scheduled Off day
   if (type === "IN") {
-    if (targetRec && (targetRec.Status === "WO" || targetRec.Status === "Absent")) {
-      showMsg("kioskMsg", "err", `${st.name} is marked ${targetRec.Status} today. Contact Admin to override.`);
+    if (targetRec && (isOffStatus(targetRec.Status) || targetRec.Status === "Absent")) {
+      const lbl = isOffStatus(targetRec.Status) ? "OFF" : targetRec.Status;
+      showMsg("kioskMsg", "err", `${st.name} is marked ${lbl} today. Contact Admin to override.`);
       clearPin();
       return;
     }
     const todayDay = getWeekdayName(date);
-    if (st.weekOff && st.weekOff === todayDay && (!targetRec || !targetRec.Status || targetRec.Status === "WO" || targetRec.Status === "Absent")) {
-      showMsg("kioskMsg", "err", `Today (${todayDay}) is ${st.name}'s scheduled Weekly Off. Contact Admin to override.`);
+    if (st.weekOff && st.weekOff === todayDay && (!targetRec || !targetRec.Status || isOffStatus(targetRec.Status) || targetRec.Status === "Absent")) {
+      showMsg("kioskMsg", "err", `Today (${todayDay}) is ${st.name}'s scheduled OFF day. Contact Admin to override.`);
       clearPin();
       return;
     }
@@ -3119,12 +3120,12 @@ function handlePunch(type, forceConfirm, geoInfo) {
 
     if (type === "IN") {
       targetRec.CheckIn = time;
-      if (!targetRec.Status || targetRec.Status === "Absent" || targetRec.Status === "WO") {
+      if (!targetRec.Status || targetRec.Status === "Absent" || isOffStatus(targetRec.Status)) {
         targetRec.Status = time > lateCutoff ? "Late" : "Present";
       }
     } else {
       targetRec.CheckOut = time;
-      if (!targetRec.Status || targetRec.Status === "Absent" || targetRec.Status === "WO") {
+      if (!targetRec.Status || targetRec.Status === "Absent" || isOffStatus(targetRec.Status)) {
         targetRec.Status = "Present";
       }
       if (targetRec.CheckIn) {
@@ -3193,9 +3194,9 @@ function renderShareBar(barId, text, label) {
 function buildDailyWhatsAppText(date) {
   const t = date || todayStr();
   const rows = state.attendance.filter(r => r.Date === t);
-  const c9 = rows.filter(r => r.Outlet === "Cloud 9" && r.Status !== "Absent" && r.Status !== "WO");
-  const nv = rows.filter(r => r.Outlet === "Navras" && r.Status !== "Absent" && r.Status !== "WO");
-  const off = rows.filter(r => r.Status === "Absent" || r.Status === "WO");
+  const c9 = rows.filter(r => r.Outlet === "Cloud 9" && r.Status !== "Absent" && !isOffStatus(r.Status));
+  const nv = rows.filter(r => r.Outlet === "Navras" && r.Status !== "Absent" && !isOffStatus(r.Status));
+  const off = rows.filter(r => r.Status === "Absent" || isOffStatus(r.Status));
 
   const fmtList = list => list.length
     ? list.map(r => `- ${r.StaffName} (${r.CheckIn || "--"}${r.CheckOut ? " - " + r.CheckOut : ""}, ${r.Status})`).join("\n")
@@ -3211,7 +3212,7 @@ function buildDailyWhatsAppText(date) {
     `*Navras (${nv.length}):*`,
     fmtList(nv),
     ``,
-    `*Absent / WO (${off.length}):*`,
+    `*Absent / OFF (${off.length}):*`,
     off.length ? off.map(r => `- ${r.StaffName} (${r.Status})`).join("\n") : "- None"
   ].join("\n");
 }
@@ -3231,8 +3232,8 @@ function renderTodaySummary() {
   const t = todayStr();
   document.getElementById("todayLabel").textContent = t;
   const rows = state.attendance.filter(r => r.Date === t);
-  const c9 = rows.filter(r => r.Outlet === "Cloud 9" && r.Status !== "Absent" && r.Status !== "WO").length;
-  const nv = rows.filter(r => r.Outlet === "Navras" && r.Status !== "Absent" && r.Status !== "WO").length;
+  const c9 = rows.filter(r => r.Outlet === "Cloud 9" && r.Status !== "Absent" && !isOffStatus(r.Status)).length;
+  const nv = rows.filter(r => r.Outlet === "Navras" && r.Status !== "Absent" && !isOffStatus(r.Status)).length;
   const activeCount = state.staff.filter(s => s.active !== false).length;
 
   document.getElementById("kpiTotalStaff").textContent = String(activeCount);
@@ -3246,14 +3247,15 @@ function renderTodaySummary() {
     return;
   }
   rows.forEach(r => {
-    const stCode = r.Status === "Half-Day" ? "HD" : (r.Status === "WO" ? "WO" : (r.Status || "P").charAt(0).toUpperCase());
+    const stCode = r.Status === "Half-Day" ? "HD" : (isOffStatus(r.Status) ? "OFF" : (r.Status || "P").charAt(0).toUpperCase());
+    const stLabel = isOffStatus(r.Status) ? "OFF" : (r.Status || "Present");
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><strong>${escapeHtml(r.StaffName)}</strong></td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
       <td>${escapeHtml(r.CheckIn || "-")} / ${escapeHtml(r.CheckOut || "-")}</td>
-      <td><span class="badge b-${escapeHtml(stCode)}">${escapeHtml(r.Status || "Present")}</span></td>
+      <td><span class="badge b-${escapeHtml(stCode)}">${escapeHtml(stLabel)}</span></td>
     `;
     tbody.appendChild(tr);
   });
@@ -3538,7 +3540,6 @@ function getOrCreateRosterRec(date, st, defaultOutlet) {
 
 function renderRosterTable() {
   const date = document.getElementById("rosterDate").value || todayStr();
-  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
   const tbody = document.getElementById("rosterTableBody");
   tbody.innerHTML = "";
 
@@ -3547,7 +3548,7 @@ function renderRosterTable() {
     { code: "Late", label: "L" },
     { code: "Half-Day", label: "HD" },
     { code: "Absent", label: "A" },
-    { code: "WO", label: "WO" }
+    { code: "OFF", label: "OFF" }
   ];
 
   const visibleStaff = state.staff.filter(st =>
@@ -3556,8 +3557,8 @@ function renderRosterTable() {
 
   visibleStaff.forEach((st, idx) => {
     const rec = state.attendance.find(r => r.Date === date && r.StaffID === st.id) || {};
-    const curOutlet = rec.Outlet || defOutlet;
-    const curStatus = rec.Status || "";
+    const curShift = normalizeShiftName(rec.Shift || st.shift);
+    const curStatus = isOffStatus(rec.Status) ? "OFF" : (rec.Status || "");
     const curOT = rec.OvertimeHours || 0;
 
     const tr = document.createElement("tr");
@@ -3570,9 +3571,9 @@ function renderRosterTable() {
       <td><strong>${escapeHtml(st.name)}</strong>${st.active === false ? ' <span class="badge b-A">Inactive</span>' : ''}</td>
       <td>${escapeHtml(st.role || "-")}</td>
       <td>
-        <select onchange="setRosterOutlet('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px;">
-          <option value="Cloud 9" ${curOutlet === "Cloud 9" ? "selected" : ""}>Cloud 9</option>
-          <option value="Navras" ${curOutlet === "Navras" ? "selected" : ""}>Navras</option>
+        <select onchange="setRosterShift('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px; width:112px;">
+          <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
+          <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
         </select>
       </td>
       <td><div class="roster-group">${btnsHtml}</div></td>
@@ -3584,13 +3585,14 @@ function renderRosterTable() {
 
 function setRosterStatus(date, staffId, status) {
   const st = state.staff.find(s => s.id === staffId);
-  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
   if (!st) return;
+  const normStatus = isOffStatus(status) ? "OFF" : status;
   pushUndoSnapshot(`${date}_${st.id}`, `Roster ${st.name}`);
-  const rec = getOrCreateRosterRec(date, st, defOutlet);
-  rec.Status = status;
+  const rec = getOrCreateRosterRec(date, st, "Cloud 9");
+  rec.Status = normStatus;
   rec.Role = st.role || rec.Role;
   rec.StaffName = st.name;
+  if (!rec.Shift) rec.Shift = normalizeShiftName(st.shift);
   rec.UpdatedAt = new Date().toISOString();
   saveState();
   renderRosterTable();
@@ -3598,31 +3600,31 @@ function setRosterStatus(date, staffId, status) {
   renderLogsTable();
   renderPayrollTable();
   renderAnalyticsPanel();
-  showMsg("rosterMsg", "ok", `${st.name} marked as ${status} on ${date}.`);
+  showMsg("rosterMsg", "ok", `${st.name} marked as ${normStatus} on ${date}.`);
   enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
 }
 
-function setRosterOutlet(date, staffId, outlet) {
+function setRosterShift(date, staffId, shiftVal) {
   const st = state.staff.find(s => s.id === staffId);
   if (!st) return;
-  pushUndoSnapshot(`${date}_${st.id}`, `Outlet ${st.name}`);
-  const rec = getOrCreateRosterRec(date, st, outlet);
-  rec.Outlet = outlet;
+  const normShift = normalizeShiftName(shiftVal);
+  st.shift = normShift;
+  pushUndoSnapshot(`${date}_${st.id}`, `Shift ${st.name}`);
+  const rec = getOrCreateRosterRec(date, st, "Cloud 9");
+  rec.Shift = normShift;
   rec.UpdatedAt = new Date().toISOString();
   saveState();
-  renderTodaySummary();
-  renderLogsTable();
+  renderRosterTable();
   renderPayrollTable();
-  renderAnalyticsPanel();
-  enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
+  showMsg("rosterMsg", "ok", `${st.name} shift set to ${normShift}.`);
+  enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
 }
 
 function setRosterOT(date, staffId, otVal) {
   const st = state.staff.find(s => s.id === staffId);
-  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
   if (!st) return;
   pushUndoSnapshot(`${date}_${st.id}`, `OT ${st.name}`);
-  const rec = getOrCreateRosterRec(date, st, defOutlet);
+  const rec = getOrCreateRosterRec(date, st, "Cloud 9");
   rec.OvertimeHours = Math.max(0, Number(otVal) || 0);
   rec.UpdatedAt = new Date().toISOString();
   saveState();
@@ -3634,13 +3636,13 @@ function setRosterOT(date, staffId, otVal) {
 
 function markAllPresent() {
   const date = document.getElementById("rosterDate").value || todayStr();
-  const defOutlet = document.getElementById("rosterDefaultOutlet").value || "Cloud 9";
   const updated = [];
   state.staff.filter(st => st.active !== false).forEach(st => {
-    const rec = getOrCreateRosterRec(date, st, defOutlet);
+    const rec = getOrCreateRosterRec(date, st, "Cloud 9");
     if (!rec.Status) {
       rec.Status = "Present";
-      rec.Outlet = defOutlet;
+      if (!rec.Outlet) rec.Outlet = "Cloud 9";
+      rec.Shift = normalizeShiftName(rec.Shift || st.shift);
       rec.StaffName = st.name;
       rec.Role = st.role || "";
       rec.UpdatedAt = new Date().toISOString();
@@ -3652,7 +3654,7 @@ function markAllPresent() {
   renderTodaySummary();
   renderLogsTable();
   renderPayrollTable();
-  showMsg("rosterMsg", "ok", `Marked ${updated.length} unmarked active staff as Present for ${date} (${defOutlet}).`);
+  showMsg("rosterMsg", "ok", `Marked ${updated.length} unmarked active staff as Present for ${date}.`);
   updated.forEach(rec => enqueueSyncOperation("upsertAttendance", rec.RecordID, rec, true));
   if (updated.length > 0) flushSyncQueue();
 }
@@ -3714,7 +3716,7 @@ function renderLogsTable() {
       <td>${escapeHtml(r.Outlet || "-")}</td>
       <td>${escapeHtml(r.CheckIn || "-")}</td>
       <td>${escapeHtml(r.CheckOut || "-")}</td>
-      <td>${escapeHtml(r.Status || "-")}</td>
+      <td>${escapeHtml(isOffStatus(r.Status) ? "OFF" : (r.Status || "-"))}</td>
       <td>${escapeHtml(r.OvertimeHours || 0)}</td>
       <td style="white-space:nowrap;">${actionHtml}</td>
     `;
@@ -3755,7 +3757,7 @@ function openEditLogModal(recordId) {
   document.getElementById("editLogId").value = rec.RecordID;
   document.getElementById("editLogStaffLabel").textContent = `${rec.StaffName} (${rec.Date})`;
   document.getElementById("editLogOutlet").value = rec.Outlet || "Cloud 9";
-  document.getElementById("editLogStatus").value = rec.Status || "Present";
+  document.getElementById("editLogStatus").value = isOffStatus(rec.Status) ? "OFF" : (rec.Status || "Present");
   document.getElementById("editLogIn").value = normalizeTimeStr(rec.CheckIn);
   document.getElementById("editLogOut").value = normalizeTimeStr(rec.CheckOut);
   document.getElementById("editLogOt").value = rec.OvertimeHours || 0;
@@ -3935,7 +3937,7 @@ function renderStaffTable() {
   const tbody = document.getElementById("staffTableBody");
   tbody.innerHTML = "";
   state.staff.forEach((st, i) => {
-    const curShift = st.shift || "General";
+    const curShift = normalizeShiftName(st.shift);
     const curWeekOff = st.weekOff || "";
     const curLeave = st.leaveAllowance !== undefined ? st.leaveAllowance : 4;
     const bankSaved = hasBankDetails(st);
@@ -3955,10 +3957,8 @@ function renderStaffTable() {
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
       <td>
         <select id="sshift_${i}" style="padding:5px 6px; font-size:12px; width:105px;">
-          <option value="General" ${curShift === "General" ? "selected" : ""}>General</option>
-          <option value="Morning" ${curShift === "Morning" ? "selected" : ""}>Morning</option>
-          <option value="Evening" ${curShift === "Evening" ? "selected" : ""}>Evening</option>
-          <option value="Split" ${curShift === "Split" ? "selected" : ""}>Split</option>
+          <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
+          <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
         </select>
       </td>
       <td>
@@ -3994,7 +3994,7 @@ function saveStaffRow(i) {
   const shiftEl = document.getElementById("sshift_" + i);
   const woffEl = document.getElementById("swoff_" + i);
   const leaveEl = document.getElementById("sleave_" + i);
-  const newShift = shiftEl ? shiftEl.value : (st.shift || "General");
+  const newShift = shiftEl ? normalizeShiftName(shiftEl.value) : normalizeShiftName(st.shift);
   const newWeekOff = woffEl ? woffEl.value : (st.weekOff || "");
   const newLeave = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : (st.leaveAllowance ?? 4);
   const newActive = document.getElementById("sact_" + i).checked;
@@ -4056,7 +4056,7 @@ function addNewStaff() {
   const pin = document.getElementById("newStaffPin").value.trim();
   const shiftEl = document.getElementById("newStaffShift");
   const leaveEl = document.getElementById("newStaffLeave");
-  const shift = shiftEl ? shiftEl.value : "General";
+  const shift = shiftEl ? normalizeShiftName(shiftEl.value) : "Break";
   const leaveAllowance = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : 4;
 
   if (!name) {
@@ -4156,7 +4156,7 @@ function computePayrollRows(month) {
           hd += 1;
           if (r.Outlet === "Cloud 9") c9Days += 0.5;
           if (r.Outlet === "Navras") nvDays += 0.5;
-        } else if (r.Status === "WO") {
+        } else if (isOffStatus(r.Status)) {
           wo += 1;
         } else if (r.Status === "Absent") {
           abs += 1;
@@ -4275,7 +4275,7 @@ function openPayslipModal(staffId, month) {
     <div class="payslip-row"><span>Staff Name</span><strong>${escapeHtml(r.staff.name)} (${escapeHtml(r.staff.id)})</strong></div>
     <div class="payslip-row"><span>Designation</span><strong>${escapeHtml(r.staff.role || "-")}</strong></div>
     <div class="payslip-row"><span>Monthly Base Salary</span><span>₹${r.salNum.toLocaleString("en-IN")}</span></div>
-    <div class="payslip-row"><span>Attendance (Cloud 9: ${r.c9Days} | Navras: ${r.nvDays})</span><span>P/L: ${r.pOrL}, HD: ${r.hd}, WO: ${r.wo}, Abs: ${r.abs}</span></div>
+    <div class="payslip-row"><span>Attendance (Cloud 9: ${r.c9Days} | Navras: ${r.nvDays})</span><span>P/L: ${r.pOrL}, HD: ${r.hd}, OFF: ${r.wo}, Abs: ${r.abs}</span></div>
     <div class="payslip-row"><span>Paid Days &amp; OT</span><span>${r.paidDays} days | ${r.ot} OT hrs</span></div>
     <div class="payslip-row"><span>Base Earned + OT Pay</span><span>₹${r.baseEarned.toLocaleString("en-IN")} + ₹${r.otPay.toLocaleString("en-IN")} = ₹${r.grossPay.toLocaleString("en-IN")}</span></div>
     <div class="payslip-row"><span>Bonus (+)</span><span>₹${r.bonus.toLocaleString("en-IN")}</span></div>
@@ -4313,7 +4313,7 @@ function renderAnalyticsPanel() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><strong>${escapeHtml(r.staff.name)}</strong></td>
-      <td>${escapeHtml(r.staff.shift || "General")}</td>
+      <td>${escapeHtml(normalizeShiftName(r.staff.shift))}</td>
       <td>${r.c9Days} / ${r.nvDays}</td>
       <td>${r.pCount}</td>
       <td><span class="${r.lCount >= 3 ? "match-low" : ""}">${r.lCount}</span></td>
@@ -4343,7 +4343,7 @@ function exportAnalyticsCSV() {
     lines.push([
       csvCell(r.staff.id),
       csvCell(r.staff.name),
-      csvCell(r.staff.shift || "General"),
+      csvCell(normalizeShiftName(r.staff.shift)),
       r.c9Days,
       r.nvDays,
       r.pCount,
@@ -4379,7 +4379,7 @@ function exportPayrollCSV() {
   const month = document.getElementById("payrollMonth").value || currentMonthStr();
   const rows = computePayrollRows(month);
   const lines = [
-    "StaffID,Name,Designation,Monthly Salary (INR),Cloud 9 Days,Navras Days,Present/Late,Half-Day,WO,Absent,Paid Days,OT Hours,Gross Pay (INR),Bonus (INR),Advance (INR),Deduction (INR),Est. Pay (INR)"
+    "StaffID,Name,Designation,Monthly Salary (INR),Cloud 9 Days,Navras Days,Present/Late,Half-Day,OFF,Absent,Paid Days,OT Hours,Gross Pay (INR),Bonus (INR),Advance (INR),Deduction (INR),Est. Pay (INR)"
   ];
   let totalGross = 0, totalBonus = 0, totalAdv = 0, totalDed = 0, totalNet = 0;
   rows.forEach(r => {
@@ -4710,7 +4710,7 @@ function mergeSheetData(data) {
         role: row.Role !== undefined ? row.Role : (row.role !== undefined ? row.role : (existing.role || "")),
         salary: row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || "")),
         pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
-        shift: existing.shift || "General",
+        shift: normalizeShiftName(existing.shift),
         weekOff: row.WeekOff !== undefined && String(row.WeekOff).trim() !== ""
           ? String(row.WeekOff).trim()
           : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || "")),
