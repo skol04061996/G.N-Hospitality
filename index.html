@@ -1500,7 +1500,7 @@
 
 <footer class="app-footer">
   <span>GN Hospitality · Cloud 9 &amp; Navras</span>
-  <span>Beta v1.0.8 · Official Launch: January 2027</span>
+  <span>Beta v1.0.9 · Official Launch: January 2027</span>
 </footer>
 
 <!-- EDIT LOG MODAL -->
@@ -4650,8 +4650,13 @@ async function flushSyncQueue() {
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
         if (!res.verified) anyUnverified = true;
       } else if (item.action === "saveConfig" && /Unknown action/i.test(res.reason || "")) {
-        // Legacy Apps Script doesn't implement saveConfig yet — keep local PIN safe without blocking queue
+        // Legacy Apps Script doesn't implement saveConfig yet — keep local PIN safe and notify Admin
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
+        if (item.key === "adminPin") {
+          showMsg("pinChangeMsg", "warn", "PIN saved on this device only. Redeploy updated Code.gs in Google Apps Script so your PIN backs up to the Sheet and restores on reinstall.");
+        } else if (item.key === "securityConfig") {
+          showMsg("securityConfigMsg", "warn", "Saved locally only. Redeploy updated Code.gs in Google Apps Script to sync security rules across devices.");
+        }
       }
     }
 

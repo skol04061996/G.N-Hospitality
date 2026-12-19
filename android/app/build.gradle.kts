@@ -11,14 +11,39 @@ android {
         applicationId = "com.gnhospitality.attendance"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.0.8-beta"
+        versionCode = 10
+        versionName = "1.0.9-beta"
+    }
+
+    val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    val keystorePass = System.getenv("ANDROID_KEYSTORE_PASS")
+    val keyAliasName = System.getenv("ANDROID_KEY_ALIAS")
+    val keyPass = System.getenv("ANDROID_KEY_PASS")
+    val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
+        !keystorePass.isNullOrBlank() &&
+        !keyAliasName.isNullOrBlank() &&
+        !keyPass.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePass
+                keyAlias = keyAliasName
+                keyPassword = keyPass
+                storeType = "PKCS12"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
