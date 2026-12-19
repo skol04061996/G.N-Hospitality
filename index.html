@@ -2202,7 +2202,7 @@ function compactStateForLocalStorage(srcState) {
       salary: s.salary || "",
       pin: String(s.pin),
       shift: isExcludedFromRoster(s) ? "" : normalizeShiftName(s.shift),
-      weekOff: s.weekOff || "",
+      weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || ""),
       leaveAllowance: s.leaveAllowance !== undefined ? Number(s.leaveAllowance) : 4,
       bank: normalizeBankDetails(s.bank),
       active: s.active !== false,
@@ -2257,7 +2257,9 @@ function loadState() {
         salary: s.salary !== undefined && s.salary !== null ? String(s.salary) : "",
         pin: String(s.pin || String(1001 + idx)),
         shift: isExcludedFromRoster(s) ? "" : normalizeShiftName(s.shift),
+        weekOff: isExcludedFromRoster(s) ? "" : String(s.weekOff || ""),
         leaveAllowance: s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 4,
+        bank: normalizeBankDetails(s.bank),
         active: s.active !== false,
         hasRefPhoto: Boolean(s.hasRefPhoto || s.refFace),
         refFace: s.refFace || ""
@@ -2992,7 +2994,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
     const enteredCode = codeEl ? codeEl.value.trim() : "";
     const expectedCode = getTodayOutletCode(outlet, date);
     if (enteredCode !== expectedCode) {
-      showMsg("kioskMsg", "err", `Invalid Daily Outlet Code for ${outlet}. Check today's counter code.`);
+      showMsg("kioskMsg", "err", `Invalid Daily Outlet Code. Check today's counter code.`);
       return;
     }
   }
@@ -3009,7 +3011,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
       return;
     }
     const todayDay = getWeekdayName(date);
-    if (st.weekOff && st.weekOff === todayDay && (!targetRec || !targetRec.Status || isOffStatus(targetRec.Status) || targetRec.Status === "Absent")) {
+    if (!isExcludedFromRoster(st) && st.weekOff && st.weekOff === todayDay && (!targetRec || !targetRec.Status || isOffStatus(targetRec.Status) || targetRec.Status === "Absent")) {
       showMsg("kioskMsg", "err", `Today (${todayDay}) is ${st.name}'s scheduled OFF day. Contact Admin to override.`);
       clearPin();
       return;
@@ -3974,6 +3976,9 @@ function renderStaffTable() {
           <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
           <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
         </select>`;
+    const weekOffCellHtml = noShift
+      ? `<span style="color:var(--muted); font-size:12px;">—</span>`
+      : `<select id="swoff_${i}" style="padding:5px 6px; font-size:12px; width:74px;">${weekOffOpts}</select>`;
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
@@ -3982,9 +3987,7 @@ function renderStaffTable() {
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
       <td style="text-align:center;">${shiftCellHtml}</td>
-      <td>
-        <select id="swoff_${i}" style="padding:5px 6px; font-size:12px; width:74px;">${weekOffOpts}</select>
-      </td>
+      <td style="text-align:center;">${weekOffCellHtml}</td>
       <td><input id="sleave_${i}" type="number" min="0" max="31" value="${escapeHtml(curLeave)}" style="width:54px; padding:5px 6px; font-size:12px;" /></td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
@@ -4018,7 +4021,9 @@ function saveStaffRow(i) {
   const newShift = isExcludedFromRoster({ name: newName })
     ? ""
     : (shiftEl ? normalizeShiftName(shiftEl.value) : normalizeShiftName(st.shift));
-  const newWeekOff = woffEl ? woffEl.value : (st.weekOff || "");
+  const newWeekOff = isExcludedFromRoster({ name: newName })
+    ? ""
+    : (woffEl ? woffEl.value : (st.weekOff || ""));
   const newLeave = leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : (st.leaveAllowance ?? 4);
   const newActive = document.getElementById("sact_" + i).checked;
 
@@ -4546,7 +4551,7 @@ function buildStaffSyncPayload() {
         ifsc: b.ifsc,
         branch: b.branch,
         upiId: b.upiId,
-        weekOff: s.weekOff || ""
+        weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || "")
       };
     })
   };
@@ -4739,9 +4744,11 @@ function mergeSheetData(data) {
         salary: row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || "")),
         pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
         shift: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" }) ? "" : normalizeShiftName(existing.shift),
-        weekOff: row.WeekOff !== undefined && String(row.WeekOff).trim() !== ""
-          ? String(row.WeekOff).trim()
-          : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || "")),
+        weekOff: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" })
+          ? ""
+          : (row.WeekOff !== undefined && String(row.WeekOff).trim() !== ""
+            ? String(row.WeekOff).trim()
+            : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || ""))),
         leaveAllowance: existing.leaveAllowance !== undefined ? existing.leaveAllowance : 4,
         bank: (() => {
           const exB = normalizeBankDetails(existing.bank);
