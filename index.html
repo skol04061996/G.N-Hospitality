@@ -264,11 +264,11 @@
   /* Balanced 2-column grid */
   .grid-2 {
     display: grid;
-    grid-template-columns: 400px minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: 368px minmax(0, 1fr);
+    gap: 12px;
     align-items: start;
   }
-  .kiosk-card { position: sticky; top: 72px; }
+  .kiosk-card { position: sticky; top: 64px; }
   @media (max-width: 960px) {
     .grid-2 { grid-template-columns: 1fr; }
     .kiosk-card { position: static; }
@@ -278,20 +278,20 @@
   .card {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: 18px;
+    border-radius: 12px;
+    padding: 14px 16px;
     box-shadow: var(--shadow-card);
   }
   .card h2 {
-    margin: 0 0 12px;
-    font-size: 15.5px;
+    margin: 0 0 10px;
+    font-size: 14.5px;
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--ink);
   }
   .card h3 {
-    margin: 0 0 10px;
-    font-size: 14px;
+    margin: 0 0 8px;
+    font-size: 13.5px;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--ink);
@@ -301,23 +301,23 @@
   .outlet-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 3px;
-    padding: 3px;
+    gap: 2px;
+    padding: 2px;
     background: #f1f5f9;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    margin-bottom: 12px;
+    border-radius: 9px;
+    margin-bottom: 10px;
   }
   .outlet-pick {
     border: 1px solid transparent;
     background: transparent;
     color: var(--muted);
-    border-radius: 8px;
-    padding: 9px 10px;
+    border-radius: 7px;
+    padding: 7px 9px;
     text-align: center;
     cursor: pointer;
     font-weight: 600;
-    font-size: 13.5px;
+    font-size: 12.5px;
     transition: all 0.14s ease;
   }
   .outlet-pick:hover { color: var(--ink); }
@@ -340,10 +340,10 @@
   }
   select, input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="month"], input[type="time"] {
     width: 100%;
-    padding: 8px 10px;
+    padding: 6.5px 9px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
-    font-size: 13.5px;
+    font-size: 13px;
     background: #fff;
     color: var(--ink);
     transition: border-color 0.14s ease, box-shadow 0.14s ease;
@@ -359,33 +359,33 @@
     border-color: var(--primary-2);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
-  .field { margin-bottom: 10px; }
+  .field { margin-bottom: 8px; }
 
   /* PIN & Tactile minimal keypad */
   .pin-display {
-    letter-spacing: 12px;
-    font-size: 20px;
+    letter-spacing: 10px;
+    font-size: 18px;
     font-weight: 700;
     text-align: center;
     background: #f9fafb !important;
     border: 1px solid var(--line-strong) !important;
-    border-radius: var(--radius-md) !important;
-    padding: 9px 10px !important;
+    border-radius: 9px !important;
+    padding: 7px 9px !important;
     font-variant-numeric: tabular-nums;
   }
   .keypad {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
-    margin: 10px 0 12px;
+    gap: 5px;
+    margin: 8px 0 10px;
   }
   .key {
-    min-height: 46px;
-    padding: 10px;
-    font-size: 17px;
+    min-height: 41px;
+    padding: 8px;
+    font-size: 15.5px;
     font-weight: 600;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: 8px;
     background: #fff;
     color: var(--ink);
     cursor: pointer;
@@ -410,8 +410,8 @@
   }
 
   /* Buttons */
-  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .action-row .btn { min-height: 44px; font-size: 13px; letter-spacing: 0.02em; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .action-row .btn { min-height: 40px; font-size: 12.5px; letter-spacing: 0.02em; }
   .btn {
     border: none;
     border-radius: var(--radius-sm);
@@ -449,66 +449,68 @@
   .inline-confirm { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
   /* Subtle KPIs */
-  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-  .kpis-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kpis-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
   @media (max-width: 720px) { .kpis-4 { grid-template-columns: repeat(2, 1fr); } }
   .kpi {
     background: #f9fafb;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 11px 13px;
+    border-radius: 9px;
+    padding: 8px 11px;
   }
   .kpi .num {
-    font-size: 21px;
+    font-size: 19px;
     font-weight: 700;
     color: var(--ink);
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
   }
   .kpi .lbl {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 1px;
   }
 
   /* Clean tables with sticky header */
   .table-wrap {
     overflow-x: auto;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: 10px;
     background: #fff;
     -webkit-overflow-scrolling: touch;
   }
   .summary-scroll {
-    max-height: 460px;
+    max-height: 430px;
     overflow-y: auto;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12.5px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
   th, td {
-    padding: 9px 10px;
+    padding: 6px 8px;
     border-bottom: 1px solid #f1f5f9;
     text-align: left;
     vertical-align: middle;
   }
+  tbody tr:nth-child(even) { background: #fcfcfd; }
   tbody tr:last-child td { border-bottom: none; }
-  tbody tr:hover { background: #f9fafb; }
+  tbody tr:hover { background: #f3f6fb; }
   th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f9fafb;
-    font-size: 10.5px;
+    background: #f8fafc;
+    font-size: 10px;
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     white-space: nowrap;
+    padding: 7px 8px;
     border-bottom: 1px solid var(--line);
   }
 
@@ -531,14 +533,15 @@
   /* Roster mini pills */
   .roster-group { display: inline-flex; gap: 3px; flex-wrap: nowrap; }
   .r-btn {
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     background: #fff;
     color: var(--ink-2);
-    border-radius: 6px;
-    padding: 4px 7px;
-    font-size: 11px;
-    font-weight: 600;
+    border-radius: 5px;
+    padding: 3px 6.5px;
+    font-size: 10.5px;
+    font-weight: 700;
     cursor: pointer;
+    line-height: 1.3;
   }
   .r-btn:hover { background: #f3f4f6; }
   .r-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
@@ -549,15 +552,15 @@
     gap: 2px;
     flex-wrap: wrap;
     border-bottom: 1px solid var(--line);
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
   .tab-btn {
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
     color: var(--muted);
-    padding: 9px 13px;
-    font-size: 12.5px;
+    padding: 7px 11px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -776,24 +779,26 @@
   /* Compact mobile header & layout */
   @media (max-width: 720px) {
     .header-inner {
-      padding: 9px 12px;
+      padding: 7px 10px;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
     .brand { flex: 1 1 auto; }
-    .brand-mark { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; font-size: 11px; }
-    .brand h1 { font-size: 14px; }
-    .brand p { font-size: 10.5px; }
+    .brand-mark { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 7px; font-size: 10.5px; }
+    .brand h1 { font-size: 13.5px; }
+    .brand p { font-size: 10px; }
     .header-right { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
     .header-utils { gap: 4px; overflow-x: auto; scrollbar-width: none; }
     .header-utils::-webkit-scrollbar { display: none; }
-    .sync-pill { padding: 4px 8px; font-size: 10.5px; }
-    .nav-util-btn { padding: 4px 8px; font-size: 11px; }
-    .lang-select { padding: 4px 5px !important; font-size: 11px !important; min-width: 50px; }
-    .nav-btn { padding: 5px 10px; font-size: 11.5px; }
-    main { margin: 12px auto 0; padding: 0 10px 24px; }
-    .beta-banner { font-size: 11.5px; padding: 7px 10px; margin-bottom: 10px; }
-    .card { padding: 14px; border-radius: 12px; }
+    .sync-pill { padding: 3.5px 7px; font-size: 10px; }
+    .nav-util-btn { padding: 3.5px 7px; font-size: 10.5px; }
+    .lang-select { padding: 3.5px 4px !important; font-size: 10.5px !important; min-width: 48px; }
+    .nav-btn { padding: 4.5px 9px; font-size: 11px; }
+    main { margin: 9px auto 0; padding: 0 8px 20px; }
+    .beta-banner { font-size: 11px; padding: 6px 9px; margin-bottom: 8px; }
+    .card { padding: 11px 12px; border-radius: 11px; }
+    .key { min-height: 39px; font-size: 15px; }
+    .action-row .btn { min-height: 39px; }
     .tabs {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -801,13 +806,13 @@
       scrollbar-width: none;
     }
     .tabs::-webkit-scrollbar { display: none; }
-    .tab-btn { padding: 8px 10px; font-size: 12px; }
-    .kpis { gap: 7px; }
-    .kpi { padding: 9px 10px; }
-    .kpi .num { font-size: 18px; }
-    th, td { padding: 7px 7px; font-size: 12px; }
-    .summary-scroll { max-height: 380px; }
-    .app-footer { padding: 0 12px 24px; justify-content: center; text-align: center; }
+    .tab-btn { padding: 7px 9px; font-size: 11.5px; }
+    .kpis { gap: 6px; }
+    .kpi { padding: 7px 9px; }
+    .kpi .num { font-size: 17px; }
+    th, td { padding: 5.5px 6px; font-size: 11.5px; }
+    .summary-scroll { max-height: 360px; }
+    .app-footer { padding: 0 10px 20px; justify-content: center; text-align: center; }
   }
 
   @media print {
@@ -1495,7 +1500,7 @@
 
 <footer class="app-footer">
   <span>GN Hospitality · Cloud 9 &amp; Navras</span>
-  <span>Beta v1.0.6 · Official Launch: January 2027</span>
+  <span>Beta v1.0.7 · Official Launch: January 2027</span>
 </footer>
 
 <!-- EDIT LOG MODAL -->
