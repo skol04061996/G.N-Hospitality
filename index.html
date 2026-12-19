@@ -323,6 +323,104 @@
   @media (max-width: 720px) { .kpis-4 { grid-template-columns: repeat(2, 1fr); } }
   .match-good { color: var(--ok); font-weight: 700; }
   .match-low { color: var(--bad); font-weight: 700; }
+  .search-combo {
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-icon {
+    position: absolute;
+    left: 11px;
+    font-size: 15px;
+    line-height: 1;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+  .search-input {
+    width: 100%;
+    padding: 10px 36px 10px 36px !important;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .search-input:focus {
+    outline: none;
+    border-color: var(--primary-2);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  .search-clear-btn {
+    position: absolute;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-clear-btn:hover { background: #f1f5f9; color: var(--ink); }
+  .search-suggestions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 50;
+  }
+  .search-sug-item {
+    width: 100%;
+    border: none;
+    background: #fff;
+    text-align: left;
+    padding: 10px 12px;
+    min-height: 44px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .search-sug-item:last-child { border-bottom: none; }
+  .search-sug-item:hover,
+  .search-sug-item.active { background: #eff6ff; color: var(--primary); }
+  .search-sug-main { font-weight: 600; }
+  .search-sug-main mark {
+    background: #fef08a;
+    color: #0f172a;
+    padding: 0 2px;
+    border-radius: 3px;
+  }
+  .search-sug-meta {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .search-sug-empty {
+    padding: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+  }
   @media print {
     body.printing-payslip header,
     body.printing-payslip #storageAlertBanner,
@@ -382,8 +480,32 @@
         </div>
 
         <div class="field">
-          <label for="kioskStaffSelect" id="kioskStaffLabel">Select Staff Member</label>
-          <select id="kioskStaffSelect"></select>
+          <label for="kioskStaffSearch" id="kioskStaffLabel">Select Staff Member</label>
+          <div class="search-combo">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input
+                id="kioskStaffSearch"
+                type="text"
+                class="search-input"
+                autocomplete="off"
+                placeholder="Search staff name..."
+                aria-label="Search staff name"
+                oninput="onKioskStaffSearchInput()"
+                onfocus="onKioskStaffSearchFocus()"
+                onkeydown="onKioskStaffSearchKeydown(event)"
+              />
+              <button
+                id="kioskStaffSearchClear"
+                type="button"
+                class="search-clear-btn hidden"
+                aria-label="Clear search"
+                onclick="clearKioskStaffSearch()"
+              >&times;</button>
+            </div>
+            <div id="kioskStaffSuggestions" class="search-suggestions hidden" role="listbox"></div>
+          </div>
+          <select id="kioskStaffSelect" onchange="onKioskStaffSelectChange()"></select>
         </div>
 
         <div class="field">
@@ -1150,6 +1272,12 @@ function setLanguage(lang) {
   applyLanguage();
 }
 
+const I18N_PLACEHOLDERS = {
+  en: { kioskStaffSearch: "Search staff name..." },
+  bn: { kioskStaffSearch: "স্টাফের নাম খুঁজুন..." },
+  hi: { kioskStaffSearch: "स्टाफ का नाम खोजें..." }
+};
+
 function applyLanguage() {
   const dict = I18N[state.lang] || I18N.en;
   const sel = document.getElementById("langSelect");
@@ -1157,6 +1285,11 @@ function applyLanguage() {
   Object.entries(dict).forEach(([id, txt]) => {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
+  });
+  const ph = I18N_PLACEHOLDERS[state.lang] || I18N_PLACEHOLDERS.en;
+  Object.entries(ph).forEach(([id, txt]) => {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = txt;
   });
 }
 
@@ -1675,6 +1808,193 @@ function populateStaffSelect() {
   if (prevVal && activeStaff.some(s => s.id === prevVal)) {
     sel.value = prevVal;
   }
+  const searchEl = document.getElementById("kioskStaffSearch");
+  const sugEl = document.getElementById("kioskStaffSuggestions");
+  if (searchEl && sugEl && !sugEl.classList.contains("hidden")) {
+    renderKioskStaffSuggestions(true);
+  }
+}
+
+let kioskSugMatches = [];
+let kioskSugActiveIdx = -1;
+
+function escapeRegex(str) {
+  return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function getStaffSearchMatches(query, limit = 10) {
+  const activeStaff = state.staff.filter(s => s.active !== false);
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) {
+    return activeStaff.slice(0, Math.min(limit, 8));
+  }
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const scored = [];
+  activeStaff.forEach(s => {
+    const name = String(s.name || "");
+    const nameLower = name.toLowerCase();
+    const roleLower = String(s.role || "").toLowerCase();
+    const idLower = String(s.id || "").toLowerCase();
+    const haystack = `${nameLower} ${roleLower} ${idLower}`;
+    if (!tokens.every(t => haystack.includes(t))) return;
+
+    let score = 4;
+    if (nameLower.startsWith(q)) {
+      score = 0;
+    } else if (nameLower.split(/\s+/).some(w => w.startsWith(tokens[0]))) {
+      score = 1;
+    } else if (nameLower.includes(q)) {
+      score = 2;
+    } else if (tokens.every(t => nameLower.includes(t))) {
+      score = 3;
+    }
+    scored.push({ s, score, nameLower });
+  });
+  scored.sort((a, b) => a.score - b.score || a.nameLower.localeCompare(b.nameLower));
+  return scored.slice(0, limit).map(x => x.s);
+}
+
+function highlightSearchMatch(text, query) {
+  const raw = String(text || "");
+  const tokens = String(query || "").trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return escapeHtml(raw);
+  const unique = [...new Set(tokens)].sort((a, b) => b.length - a.length).map(escapeRegex);
+  const re = new RegExp(`(${unique.join("|")})`, "ig");
+  let out = "";
+  let lastIdx = 0;
+  let match;
+  while ((match = re.exec(raw)) !== null) {
+    out += escapeHtml(raw.slice(lastIdx, match.index));
+    out += `<mark>${escapeHtml(match[0])}</mark>`;
+    lastIdx = re.lastIndex;
+  }
+  out += escapeHtml(raw.slice(lastIdx));
+  return out;
+}
+
+function hideKioskStaffSuggestions() {
+  const sugEl = document.getElementById("kioskStaffSuggestions");
+  if (sugEl) sugEl.classList.add("hidden");
+  kioskSugActiveIdx = -1;
+}
+
+function updateKioskSearchClearBtn() {
+  const searchEl = document.getElementById("kioskStaffSearch");
+  const clearBtn = document.getElementById("kioskStaffSearchClear");
+  if (!searchEl || !clearBtn) return;
+  clearBtn.classList.toggle("hidden", !String(searchEl.value || "").length);
+}
+
+function renderKioskStaffSuggestions(open = true) {
+  const searchEl = document.getElementById("kioskStaffSearch");
+  const sugEl = document.getElementById("kioskStaffSuggestions");
+  if (!searchEl || !sugEl) return;
+  updateKioskSearchClearBtn();
+  if (!open) {
+    hideKioskStaffSuggestions();
+    return;
+  }
+  const q = String(searchEl.value || "");
+  kioskSugMatches = getStaffSearchMatches(q, 10);
+  if (kioskSugActiveIdx >= kioskSugMatches.length) kioskSugActiveIdx = -1;
+
+  if (!kioskSugMatches.length) {
+    sugEl.innerHTML = `<div class="search-sug-empty">No matching staff found</div>`;
+    sugEl.classList.remove("hidden");
+    return;
+  }
+
+  sugEl.innerHTML = kioskSugMatches.map((s, idx) => {
+    const activeCls = idx === kioskSugActiveIdx ? " active" : "";
+    const metaParts = [];
+    if (s.role) metaParts.push(s.role);
+    if (s.id) metaParts.push(s.id);
+    return `<button type="button" class="search-sug-item${activeCls}" role="option" onclick="selectKioskStaffSuggestion('${escapeHtml(s.id)}')">` +
+      `<span class="search-sug-main">${highlightSearchMatch(s.name, q)}</span>` +
+      `<span class="search-sug-meta">${highlightSearchMatch(metaParts.join(" · "), q)}</span>` +
+    `</button>`;
+  }).join("");
+  sugEl.classList.remove("hidden");
+}
+
+function onKioskStaffSearchInput() {
+  kioskSugActiveIdx = -1;
+  renderKioskStaffSuggestions(true);
+}
+
+function onKioskStaffSearchFocus() {
+  renderKioskStaffSuggestions(true);
+}
+
+function onKioskStaffSearchKeydown(event) {
+  const sugEl = document.getElementById("kioskStaffSuggestions");
+  const isOpen = sugEl && !sugEl.classList.contains("hidden");
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    if (!isOpen) {
+      renderKioskStaffSuggestions(true);
+      return;
+    }
+    if (kioskSugMatches.length) {
+      kioskSugActiveIdx = (kioskSugActiveIdx + 1) % kioskSugMatches.length;
+      renderKioskStaffSuggestions(true);
+    }
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    if (isOpen && kioskSugMatches.length) {
+      kioskSugActiveIdx = kioskSugActiveIdx <= 0 ? kioskSugMatches.length - 1 : kioskSugActiveIdx - 1;
+      renderKioskStaffSuggestions(true);
+    }
+  } else if (event.key === "Enter") {
+    if (isOpen && kioskSugMatches.length) {
+      event.preventDefault();
+      const pickIdx = kioskSugActiveIdx >= 0 ? kioskSugActiveIdx : 0;
+      selectKioskStaffSuggestion(kioskSugMatches[pickIdx].id);
+    }
+  } else if (event.key === "Escape") {
+    hideKioskStaffSuggestions();
+  }
+}
+
+function selectKioskStaffSuggestion(staffId) {
+  const st = state.staff.find(s => s.id === staffId && s.active !== false);
+  if (!st) return;
+  const sel = document.getElementById("kioskStaffSelect");
+  const searchEl = document.getElementById("kioskStaffSearch");
+  if (sel) sel.value = st.id;
+  if (searchEl) searchEl.value = st.name;
+  updateKioskSearchClearBtn();
+  hideKioskStaffSuggestions();
+  clearKioskConfirm();
+  showMsg("kioskMsg", "", "");
+}
+
+function clearKioskStaffSearch() {
+  const searchEl = document.getElementById("kioskStaffSearch");
+  if (searchEl) {
+    searchEl.value = "";
+    if (typeof searchEl.focus === "function") searchEl.focus();
+  }
+  kioskSugActiveIdx = -1;
+  renderKioskStaffSuggestions(true);
+}
+
+function onKioskStaffSelectChange() {
+  const sel = document.getElementById("kioskStaffSelect");
+  const searchEl = document.getElementById("kioskStaffSearch");
+  if (!sel || !searchEl) return;
+  const st = state.staff.find(s => s.id === sel.value && s.active !== false);
+  if (st) searchEl.value = st.name;
+  updateKioskSearchClearBtn();
+  hideKioskStaffSuggestions();
+}
+
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("click", e => {
+    const target = e && e.target;
+    if (target && typeof target.closest === "function" && target.closest(".search-combo")) return;
+    hideKioskStaffSuggestions();
+  });
 }
 
 function populateLogStaffFilter() {
