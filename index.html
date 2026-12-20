@@ -1444,6 +1444,10 @@
                 <button type="button" class="btn btn-in btn-sm" onclick="authorizeCurrentDevice()">Authorize This Device</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="revokeCurrentDevice()">Revoke This Device</button>
               </div>
+              <div style="display:flex; gap:6px; margin-bottom:8px;">
+                <input id="manualDeviceIdInput" type="text" placeholder="Add staff ID e.g. DEV-AB12CD" style="font-size:12px; padding:6px; text-transform:uppercase;" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="authorizeManualDevice()">Add</button>
+              </div>
               <div id="authorizedDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Authorized: None yet</div>
             </div>
 
@@ -1818,6 +1822,9 @@ function getTodayOutletCode(outlet, dateStr) {
 function isCurrentDeviceAuthorized() {
   const cfg = normalizeSecurityConfig(state && state.securityConfig);
   if (!cfg.requireAuthorizedDevice) return true;
+  // In server-secured employee mode, authorizedDevices is hidden from public doGet(),
+  // so let the server (kioskPunch) enforce the real allowlist instead of falsely blocking locally.
+  if (serverSecureMode && !adminUnlocked) return true;
   return cfg.authorizedDevices.includes(getDeviceId());
 }
 
@@ -3095,6 +3102,21 @@ function authorizeCurrentDevice() {
   showMsg("securityConfigMsg", "ok", `Device ${id} authorized for Kiosk punches.`);
 }
 
+function authorizeManualDevice() {
+  const input = document.getElementById("manualDeviceIdInput");
+  const raw = input ? input.value.trim().toUpperCase() : "";
+  if (!/^DEV-[A-Z0-9]{4,}$/.test(raw)) {
+    showMsg("securityConfigMsg", "err", "Enter a valid Device ID (format: DEV-XXXXXX).");
+    return;
+  }
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  if (!cfg.authorizedDevices.includes(raw)) cfg.authorizedDevices.push(raw);
+  state.securityConfig = cfg;
+  if (input) input.value = "";
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", `Added staff device ${raw}. It can now punch attendance.`);
+}
+
 function revokeCurrentDevice() {
   const cfg = normalizeSecurityConfig(state.securityConfig);
   const id = getDeviceId();
@@ -3288,7 +3310,15 @@ function handlePunch(type, forceConfirm, geoInfo) {
         clearPin();
         if (codeEl) codeEl.value = "";
         const refTag = data.refId ? ` (Ref: #${data.refId})` : "";
-        showMsg("kioskMsg", "err", (data.error || res.reason || "Punch rejected by server.") + refTag);
+        const errText = (data.error || res.reason || "Punch rejected by server.") + refTag;
+        showMsg("kioskMsg", "err", errText);
+        if (/not authorized/i.test(errText)) {
+          const lb = document.getElementById("kioskDeviceLockBanner");
+          if (lb) {
+            lb.textContent = `This device (${getDeviceId()}) is not authorized. Share this ID with Admin to allow punches.`;
+            lb.classList.remove("hidden");
+          }
+        }
         return;
       }
       const data = res.data || {};
