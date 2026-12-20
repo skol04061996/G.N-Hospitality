@@ -27,7 +27,7 @@ const ROSTER_EXCLUDED_NAMES = [
 
 const STAFF_HEADERS = [
   "StaffID", "Name", "Role", "Salary", "PIN", "Active",
-  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff"
+  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff", "DeviceID"
 ];
 const ATT_HEADERS = [
   "RecordID", "Date", "StaffID", "StaffName", "Role",
@@ -789,6 +789,25 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const staffName = String(staffRow.Name || "");
   const staffRole = String(staffRow.Role || "");
   const weekOff = isExcludedFromRoster_(staffName) ? "" : String(staffRow.WeekOff || "").trim();
+  const assignedDeviceId = String(staffRow.DeviceID || "").trim().toUpperCase();
+
+  // Guard 1b: Per-staff phone binding (prevents buddy-punching from a coworker's phone!)
+  if (sec.requireAuthorizedDevice && assignedDeviceId && deviceId.toUpperCase() !== assignedDeviceId) {
+    const refId = appendAudit_(ss, {
+      action: "PUNCH_" + type,
+      staffId,
+      staffName,
+      outlet,
+      result: "BLOCKED_WRONG_DEVICE",
+      details: "Device " + (deviceId || "unknown") + " does not match assigned device for " + staffName + ".",
+      deviceId
+    });
+    return jsonOut_({
+      ok: false,
+      refId,
+      error: "This device (" + (deviceId || "unknown") + ") is not the registered phone for " + staffName + "."
+    });
+  }
 
   // Guard 3: Per-staff PIN lockout & server-side PIN verification
   const failKey = "GN_SFAIL_" + staffId;
@@ -1219,7 +1238,8 @@ function randomizeStaffPins_(sh) {
       String(r.IFSC || ""),
       String(r.Branch || ""),
       String(r.UPI || ""),
-      isExcludedFromRoster_(r.Name) ? "" : String(r.WeekOff || "")
+      isExcludedFromRoster_(r.Name) ? "" : String(r.WeekOff || ""),
+      String(r.DeviceID || "").trim().toUpperCase()
     ];
   });
   sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
@@ -1248,7 +1268,8 @@ function replaceStaffRows_(sh, staff) {
     String(s.ifsc || (s.bank && s.bank.ifsc) || ""),
     String(s.branch || (s.bank && s.bank.branch) || ""),
     String(s.upiId || (s.bank && s.bank.upiId) || ""),
-    isExcludedFromRoster_(s.name) ? "" : String(s.weekOff || "")
+    isExcludedFromRoster_(s.name) ? "" : String(s.weekOff || ""),
+    String(s.deviceId || s.DeviceID || "").trim().toUpperCase()
   ]);
   sh.getRange(2, 5, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 9, rows.length, 1).setNumberFormat("@");

@@ -952,6 +952,10 @@
 
         <div id="kioskMsg" class="status-msg"></div>
         <div id="kioskConfirmRow" class="inline-confirm hidden"></div>
+        <div style="margin-top:10px; text-align:center; font-size:11px; color:var(--muted);">
+          Device Code: <code id="kioskDeviceIdText" style="font-weight:700; color:var(--text);">DEV-0000</code>
+          <button type="button" onclick="copyKioskDeviceId()" style="margin-left:6px; border:1px solid var(--border); background:#f8fafc; color:var(--primary); border-radius:4px; padding:1px 6px; font-size:10px; font-weight:700; cursor:pointer;">Copy</button>
+        </div>
       </div>
 
       <div class="card">
@@ -1193,6 +1197,7 @@
               <tr>
                 <th>ID</th>
                 <th>Name</th>
+                <th>Device Code</th>
                 <th>Designation</th>
                 <th>Salary (₹)</th>
                 <th>PIN</th>
@@ -2273,6 +2278,7 @@ function compactStateForLocalStorage(srcState) {
       weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || ""),
       leaveAllowance: isExcludedFromRoster(s) ? 0 : (s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 0),
       bank: hideSecrets ? normalizeBankDetails(null) : normalizeBankDetails(s.bank),
+      deviceId: hideSecrets ? "" : String(s.deviceId || "").trim().toUpperCase(),
       active: s.active !== false,
       hasRefPhoto: Boolean(s.hasRefPhoto || photoCache.has("ref_" + s.id))
     })),
@@ -2339,6 +2345,7 @@ function loadState() {
         weekOff: isExcludedFromRoster(s) ? "" : String(s.weekOff || ""),
         leaveAllowance: isExcludedFromRoster(s) ? 0 : (s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 0),
         bank: normalizeBankDetails(s.bank),
+        deviceId: String(s.deviceId || s.DeviceID || "").trim().toUpperCase(),
         active: s.active !== false,
         hasRefPhoto: Boolean(s.hasRefPhoto || s.refFace),
         refFace: s.refFace || ""
@@ -2948,6 +2955,8 @@ function updateSecurityUI() {
 
   const devEl = document.getElementById("thisDeviceIdDisplay");
   if (devEl) devEl.textContent = devId;
+  const kioskDevEl = document.getElementById("kioskDeviceIdText");
+  if (kioskDevEl) kioskDevEl.textContent = devId;
 
   const listEl = document.getElementById("authorizedDevicesList");
   if (listEl) {
@@ -3115,6 +3124,12 @@ function authorizeManualDevice() {
   if (input) input.value = "";
   pushSecurityConfigToSheet();
   showMsg("securityConfigMsg", "ok", `Added staff device ${raw}. It can now punch attendance.`);
+}
+
+function copyKioskDeviceId() {
+  const id = getDeviceId();
+  copyTextSafe(id);
+  showMsg("kioskMsg", "ok", `Copied Device Code: ${id}. Send this to Admin.`);
 }
 
 function revokeCurrentDevice() {
@@ -3673,7 +3688,7 @@ function showView(view) {
     if (serverSecureMode) {
       state.adminPin = "";
       state.recoveryCode = "";
-      state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); });
+      state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); s.deviceId = ""; });
       saveState();
     }
     stopAdminIdleTimer();
@@ -3791,7 +3806,7 @@ function lockAdmin(reasonMsg) {
   if (serverSecureMode) {
     state.adminPin = "";
     state.recoveryCode = "";
-    state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); });
+    state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); s.deviceId = ""; });
     saveState();
   }
   stopAdminIdleTimer();
@@ -4509,6 +4524,7 @@ function renderStaffTable() {
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
       <td><input id="sname_${i}" type="text" value="${escapeHtml(st.name)}" style="padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="sdev_${i}" type="text" value="${escapeHtml(st.deviceId || "")}" placeholder="DEV-XXXXXX" style="width:106px; padding:5px 6px; font-size:11px; font-family:monospace; text-transform:uppercase;" /></td>
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
@@ -4538,6 +4554,8 @@ function saveStaffRow(i) {
   const st = state.staff[i];
   if (!st) return;
   const newName = document.getElementById("sname_" + i).value.trim();
+  const devEl = document.getElementById("sdev_" + i);
+  const newDevId = devEl ? devEl.value.trim().toUpperCase() : String(st.deviceId || "").trim().toUpperCase();
   const newRole = document.getElementById("srole_" + i).value.trim();
   const newSal = document.getElementById("ssal_" + i).value.trim();
   const newPin = document.getElementById("spin_" + i).value.trim();
@@ -4559,13 +4577,19 @@ function saveStaffRow(i) {
     showMsg("staffMsg", "err", "Staff name cannot be empty.");
     return;
   }
+  if (newDevId && !/^DEV-[A-Z0-9]{4,}$/.test(newDevId)) {
+    showMsg("staffMsg", "err", "Device Code must look like DEV-XXXXXX (or leave blank).");
+    return;
+  }
   const pinErr = validateStaffPin(newPin, st.id);
   if (pinErr) {
     showMsg("staffMsg", "err", pinErr);
     return;
   }
 
+  const prevDevId = String(st.deviceId || "").trim().toUpperCase();
   st.name = newName;
+  st.deviceId = newDevId;
   st.role = newRole;
   st.salary = newSal;
   st.pin = newPin;
@@ -4573,6 +4597,25 @@ function saveStaffRow(i) {
   st.weekOff = newWeekOff;
   st.leaveAllowance = newLeave;
   st.active = newActive;
+
+  // Keep global authorizedDevices allowlist synced with per-staff Device Codes
+  let secChanged = false;
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  if (newDevId && !cfg.authorizedDevices.includes(newDevId)) {
+    cfg.authorizedDevices.push(newDevId);
+    secChanged = true;
+  }
+  if (prevDevId && prevDevId !== newDevId && prevDevId !== getDeviceId()) {
+    const stillUsed = state.staff.some(s => String(s.deviceId || "").trim().toUpperCase() === prevDevId);
+    if (!stillUsed && cfg.authorizedDevices.includes(prevDevId)) {
+      cfg.authorizedDevices = cfg.authorizedDevices.filter(x => x !== prevDevId);
+      secChanged = true;
+    }
+  }
+  if (secChanged) {
+    state.securityConfig = cfg;
+    pushSecurityConfigToSheet();
+  }
 
   // Keep today's records consistent with updated name/role
   const today = todayStr();
@@ -5099,7 +5142,8 @@ function buildStaffSyncPayload() {
         ifsc: b.ifsc,
         branch: b.branch,
         upiId: b.upiId,
-        weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || "")
+        weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || ""),
+        deviceId: String(s.deviceId || "").trim().toUpperCase()
       };
     })
   };
@@ -5350,6 +5394,7 @@ function mergeSheetData(data) {
           };
         })(),
         active: row.Active !== false && row.active !== false,
+        deviceId: serverSecureMode && !adminUnlocked ? "" : String(row.DeviceID || row.deviceId || existing.deviceId || "").trim().toUpperCase(),
         hasRefPhoto: Boolean(existing.hasRefPhoto || photoCache.has("ref_" + id) || (existing.id && photoCache.has("ref_" + existing.id)))
       };
     });
