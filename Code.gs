@@ -1,7 +1,29 @@
 /**
- * GN Hospitality — Google Apps Script Backend (Conflict-Safe & Concurrent-Safe)
+ * GN Hospitality — Hardened Google Apps Script Backend (Server-Enforced Security)
  * Deploy as Web App: Execute as "Me", Who has access "Anyone".
+ *
+ * Security guarantees:
+ * - Admin PIN, Recovery Code, and session token are stored ONLY as salted SHA-256
+ *   hashes in ScriptProperties (never returned by doGet() or stored in plain text).
+ * - Unauthenticated doGet() returns only public active staff (no PIN/Salary/Bank)
+ *   and recent (today + yesterday) attendance for live Kiosk display.
+ * - All Admin writes (adminGetState, upsertAttendance, deleteAttendance,
+ *   syncAllStaff, saveConfig, getAuditLog, resetTestAttendance, randomizeStaffPins)
+ *   require a valid server-issued adminToken.
+ * - Employee punches MUST go through action: "kioskPunch", which uses Google server
+ *   time (Asia/Kolkata), verifies Staff PIN (with 3-try/60s lockout), Device Lock,
+ *   Daily Outlet Code, GPS Geofence, and HARD-BLOCKS OFF/Absent & WeekOff punches.
+ * - Every punch, blocked attempt, and Admin action is appended to an immutable
+ *   AuditLog sheet with a unique #RefID.
  */
+
+const TZ = "Asia/Kolkata";
+const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ROSTER_EXCLUDED_NAMES = [
+  "sukhendu naskar",
+  "sandip mukherjee",
+  "ashim sarkar"
+];
 
 const STAFF_HEADERS = [
   "StaffID", "Name", "Role", "Salary", "PIN", "Active",
@@ -14,6 +36,25 @@ const ATT_HEADERS = [
   "ClockSkewMins", "AuditFlag", "GeoNote"
 ];
 const CONFIG_HEADERS = ["Key", "Value", "UpdatedAt"];
+const AUDIT_HEADERS = [
+  "RefID", "ServerTimestamp", "ServerDate", "ServerTime",
+  "Action", "StaffID", "StaffName", "Outlet",
+  "Result", "Details", "DeviceID", "GeoNote"
+];
+
+const PROP_SALT = "GN_ADMIN_SALT";
+const PROP_ADMIN_PIN_HASH = "GN_ADMIN_PIN_HASH";
+const PROP_RECOVERY_HASH = "GN_RECOVERY_HASH";
+const PROP_RECOVERY_PENDING = "GN_RECOVERY_PENDING";
+const PROP_TOKEN_HASH = "GN_ADMIN_TOKEN_HASH";
+const PROP_TOKEN_EXP = "GN_ADMIN_TOKEN_EXP";
+const PROP_ADMIN_FAILS = "GN_ADMIN_FAILS";
+const PROP_ADMIN_LOCK_UNTIL = "GN_ADMIN_LOCK_UNTIL";
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const ADMIN_MAX_FAILS = 5;
+const ADMIN_LOCK_MS = 5 * 60 * 1000; // 5 minutes
+const STAFF_MAX_FAILS = 3;
+const STAFF_LOCK_MS = 60 * 1000; // 60 seconds
 
 function getOrCreateSheet_(ss, name, headers) {
   let sh = ss.getSheetByName(name);
@@ -24,6 +65,139 @@ function getOrCreateSheet_(ss, name, headers) {
     sh.appendRow(headers);
   }
   return sh;
+}
+
+function serverClock_() {
+  const now = new Date();
+  const dateStr = Utilities.formatDate(now, TZ, "yyyy-MM-dd");
+  const timeStr = Utilities.formatDate(now, TZ, "HH:mm");
+  const dayNum = Number(Utilities.formatDate(now, TZ, "u")); // 1=Mon .. 7=Sun
+  const weekday = WEEK_DAYS[dayNum % 7];
+  const yDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yesterdayStr = Utilities.formatDate(yDate, TZ, "yyyy-MM-dd");
+  return {
+    now,
+    iso: now.toISOString(),
+    dateStr,
+    yesterdayStr,
+    timeStr,
+    weekday
+  };
+}
+
+function isExcludedFromRoster_(name) {
+  const norm = String(name || "").trim().toLowerCase();
+  return ROSTER_EXCLUDED_NAMES.indexOf(norm) !== -1;
+}
+
+function isOffStatus_(status) {
+  const s = String(status || "").trim().toUpperCase();
+  return s === "OFF" || s === "WO";
+}
+
+function normalizeDateCell_(val) {
+  if (!val) return "";
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, TZ, "yyyy-MM-dd");
+  }
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : s;
+}
+
+function normalizeTimeCell_(val) {
+  if (!val) return "";
+  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, TZ, "HH:mm");
+  }
+  const s = String(val).trim();
+  const m = s.match(/(\d{1,2}):(\d{2})/);
+  if (!m) return s;
+  return String(Number(m[1])).padStart(2, "0") + ":" + m[2];
+}
+
+function timeToMinutes_(hhmm) {
+  const m = String(hhmm || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function computeWorkMetrics_(checkIn, checkOut, standardHours) {
+  const inMin = timeToMinutes_(checkIn);
+  const outMin = timeToMinutes_(checkOut);
+  if (inMin === null || outMin === null) return { workMinutes: 0, overtimeHours: 0 };
+  let diff = outMin - inMin;
+  if (diff < 0) diff += 24 * 60; // overnight shift
+  const stdMins = (Number(standardHours) || 9) * 60;
+  const otHours = diff > stdMins ? Math.round(((diff - stdMins) / 60) * 100) / 100 : 0;
+  return { workMinutes: diff, overtimeHours: otHours };
+}
+
+function calcDistanceMeters_(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = x => (x * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function randomCode_(len) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return out;
+}
+
+function generateRecoveryCode_() {
+  return "GNH-" + randomCode_(4) + "-" + randomCode_(4);
+}
+
+function generateToken_() {
+  return Utilities.getUuid().replace(/-/g, "") + randomCode_(16);
+}
+
+function generateRefId_(prefix) {
+  return (prefix || "REF") + "-" + Utilities.formatDate(new Date(), TZ, "yyMMddHHmmss") + "-" + randomCode_(4);
+}
+
+function sha256Hex_(text) {
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(text || ""),
+    Utilities.Charset.UTF_8
+  );
+  return digest.map(b => ("0" + ((b + 256) % 256).toString(16)).slice(-2)).join("");
+}
+
+function safeEqual_(a, b) {
+  const sa = String(a || "");
+  const sb = String(b || "");
+  if (sa.length !== sb.length || sa.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function getSalt_() {
+  const props = PropertiesService.getScriptProperties();
+  let salt = props.getProperty(PROP_SALT);
+  if (!salt) {
+    salt = Utilities.getUuid() + randomCode_(12);
+    props.setProperty(PROP_SALT, salt);
+  }
+  return salt;
+}
+
+function hashSecret_(val) {
+  return sha256Hex_(getSalt_() + "::" + String(val || "").trim());
 }
 
 function sheetToObjects_(sh) {
@@ -62,16 +236,215 @@ function jsonOut_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function appendAudit_(ss, entry) {
+  try {
+    const sh = getOrCreateSheet_(ss, "AuditLog", AUDIT_HEADERS);
+    const clk = serverClock_();
+    const refId = entry.refId || generateRefId_("AUD");
+    sh.appendRow([
+      refId,
+      clk.iso,
+      clk.dateStr,
+      clk.timeStr,
+      String(entry.action || ""),
+      String(entry.staffId || ""),
+      String(entry.staffName || ""),
+      String(entry.outlet || ""),
+      String(entry.result || ""),
+      String(entry.details || "").slice(0, 300),
+      String(entry.deviceId || ""),
+      String(entry.geoNote || "")
+    ]);
+    return refId;
+  } catch (_) {
+    return "";
+  }
+}
+
+function getRecentAudit_(ss, limit) {
+  const sh = getOrCreateSheet_(ss, "AuditLog", AUDIT_HEADERS);
+  const rows = sheetToObjects_(sh);
+  const max = Math.min(Math.max(Number(limit) || 150, 1), 500);
+  return rows.slice(-max).reverse();
+}
+
+/**
+ * One-time safe migration: if an older Config sheet has a plain-text adminPin,
+ * hash it into ScriptProperties and immediately scrub it from the sheet.
+ */
+function ensureAdminMigrated_(ss) {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(PROP_ADMIN_PIN_HASH)) return false;
+
+  const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+  const lastRow = cfgSh.getLastRow();
+  if (lastRow > 1) {
+    const data = cfgSh.getRange(2, 1, lastRow - 1, CONFIG_HEADERS.length).getValues();
+    for (let i = 0; i < data.length; i++) {
+      if (String(data[i][0]) === "adminPin") {
+        const raw = String(data[i][1] || "").trim();
+        if (/^\d{4,}$/.test(raw)) {
+          props.setProperty(PROP_ADMIN_PIN_HASH, hashSecret_(raw));
+          props.setProperty(PROP_RECOVERY_PENDING, "true");
+          cfgSh.getRange(i + 2, 1, 1, CONFIG_HEADERS.length).setValues([
+            ["adminPin", "[SECURED_IN_SCRIPT_PROPS]", new Date().toISOString()]
+          ]);
+          appendAudit_(ss, {
+            action: "SECURITY_MIGRATION",
+            result: "OK",
+            details: "Migrated plain-text adminPin from Config sheet to hashed ScriptProperties."
+          });
+          return false;
+        }
+      }
+    }
+  }
+  return true; // adminSetupRequired
+}
+
+function isAdminSetupRequired_(ss) {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(PROP_ADMIN_PIN_HASH)) return false;
+  return ensureAdminMigrated_(ss);
+}
+
+function verifyAdminToken_(token) {
+  const t = String(token || "").trim();
+  if (!t) return false;
+  const props = PropertiesService.getScriptProperties();
+  const storedHash = props.getProperty(PROP_TOKEN_HASH);
+  const exp = Number(props.getProperty(PROP_TOKEN_EXP) || "0");
+  if (!storedHash || Date.now() > exp) return false;
+  return safeEqual_(hashSecret_(t), storedHash);
+}
+
+function issueAdminToken_() {
+  const props = PropertiesService.getScriptProperties();
+  const token = generateToken_();
+  props.setProperty(PROP_TOKEN_HASH, hashSecret_(token));
+  props.setProperty(PROP_TOKEN_EXP, String(Date.now() + TOKEN_TTL_MS));
+  return token;
+}
+
+function getSecurityConfig_(ss) {
+  const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+  const map = configSheetToMap_(cfgSh);
+  let raw = {};
+  if (map.securityConfig && map.securityConfig.value) {
+    try {
+      raw = JSON.parse(map.securityConfig.value) || {};
+    } catch (_) {
+      raw = {};
+    }
+  }
+  const outletsSrc = raw.outlets && typeof raw.outlets === "object" ? raw.outlets : {};
+  const c9 = outletsSrc["Cloud 9"] || {};
+  const nv = outletsSrc["Navras"] || {};
+  return {
+    requireAuthorizedDevice: raw.requireAuthorizedDevice === true,
+    authorizedDevices: Array.isArray(raw.authorizedDevices)
+      ? raw.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean)
+      : [],
+    requireDailyCode: raw.requireDailyCode === true,
+    dailyCodeSecret: String(raw.dailyCodeSecret || "GNDEFAULT").trim(),
+    requireGeofence: raw.requireGeofence === true,
+    geofenceRadiusM: Math.max(20, Math.min(2000, Number(raw.geofenceRadiusM) || 100)),
+    outlets: {
+      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim() },
+      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim() }
+    },
+    lateCutoff: String(raw.lateCutoff || "10:15").trim(),
+    standardShiftHours: Number(raw.standardShiftHours) || 9,
+    updatedAt: String(raw.updatedAt || (map.securityConfig && map.securityConfig.updatedAt) || "")
+  };
+}
+
+function getPublicSecurity_(sec) {
+  return {
+    requireAuthorizedDevice: sec.requireAuthorizedDevice === true,
+    requireDailyCode: sec.requireDailyCode === true,
+    requireGeofence: sec.requireGeofence === true,
+    geofenceRadiusM: sec.geofenceRadiusM
+  };
+}
+
+function computeDailyOutletCode_(secret, dateStr) {
+  const seed = String(dateStr || "") + "|" + String(secret || "") + "|SHARED";
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    // 32-bit FNV-1a multiply compatible with all JS engines
+    hash = (hash + (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24)) >>> 0;
+  }
+  return String(hash % 10000).padStart(4, "0");
+}
+
+function sanitizePublicStaff_(rows) {
+  return rows
+    .filter(r => r.Active !== false && String(r.Active).toLowerCase() !== "false")
+    .map((r, idx) => {
+      const name = String(r.Name || r.name || "");
+      return {
+        id: String(r.StaffID || r.id || ("GNH-" + String(idx + 1).padStart(2, "0"))),
+        name: name,
+        role: String(r.Role || r.role || ""),
+        active: true,
+        weekOff: isExcludedFromRoster_(name) ? "" : String(r.WeekOff || r.weekOff || "").trim()
+      };
+    });
+}
+
+function sanitizePublicAttendance_(rows, todayStr, yesterdayStr) {
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const d = normalizeDateCell_(r.Date);
+    if (d !== todayStr && d !== yesterdayStr) continue;
+    out.push({
+      RecordID: String(r.RecordID || ""),
+      Date: d,
+      StaffID: String(r.StaffID || ""),
+      StaffName: String(r.StaffName || ""),
+      Role: String(r.Role || ""),
+      Outlet: String(r.Outlet || ""),
+      Status: String(r.Status || ""),
+      CheckIn: normalizeTimeCell_(r.CheckIn),
+      CheckOut: normalizeTimeCell_(r.CheckOut),
+      WorkMinutes: Number(r.WorkMinutes) || 0,
+      OvertimeHours: Number(r.OvertimeHours) || 0,
+      UpdatedAt: String(r.UpdatedAt || "")
+    });
+  }
+  return out;
+}
+
+function sanitizeConfigForAdmin_(map) {
+  const out = {};
+  Object.keys(map).forEach(k => {
+    if (k === "adminPin" || k === "recoveryCode") return;
+    out[k] = map[k];
+  });
+  return out;
+}
+
 function doGet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const clk = serverClock_();
+  const setupRequired = isAdminSetupRequired_(ss);
   const staffSh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
   const attSh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
-  const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+  const sec = getSecurityConfig_(ss);
+
   return jsonOut_({
     ok: true,
-    staff: sheetToObjects_(staffSh),
-    attendance: sheetToObjects_(attSh),
-    config: configSheetToMap_(cfgSh)
+    secureBackend: true,
+    serverDate: clk.dateStr,
+    serverTime: clk.timeStr,
+    serverWeekday: clk.weekday,
+    adminSetupRequired: setupRequired,
+    publicSecurity: getPublicSecurity_(sec),
+    staff: sanitizePublicStaff_(sheetToObjects_(staffSh)),
+    attendance: sanitizePublicAttendance_(sheetToObjects_(attSh), clk.dateStr, clk.yesterdayStr)
   });
 }
 
@@ -80,32 +453,298 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const action = String(payload.action || "");
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const props = PropertiesService.getScriptProperties();
+    const clk = serverClock_();
+    const setupRequired = isAdminSetupRequired_(ss);
 
-    if (payload.action === "upsertAttendance") {
+    // 1. One-time initial Admin PIN setup (ONLY allowed if no PIN exists anywhere yet)
+    if (action === "adminSetup") {
+      if (!setupRequired) {
+        return jsonOut_({ ok: false, error: "Admin PIN is already configured. Please log in." });
+      }
+      const newPin = String(payload.pin || "").trim();
+      if (!/^\d{4,}$/.test(newPin)) {
+        return jsonOut_({ ok: false, error: "Admin PIN must be at least 4 numeric digits." });
+      }
+      const recCode = generateRecoveryCode_();
+      props.setProperty(PROP_ADMIN_PIN_HASH, hashSecret_(newPin));
+      props.setProperty(PROP_RECOVERY_HASH, hashSecret_(recCode));
+      props.deleteProperty(PROP_RECOVERY_PENDING);
+      props.deleteProperty(PROP_ADMIN_FAILS);
+      props.deleteProperty(PROP_ADMIN_LOCK_UNTIL);
+      const token = issueAdminToken_();
+      appendAudit_(ss, {
+        action: "ADMIN_SETUP",
+        result: "OK",
+        details: "Initial Admin PIN configured on server.",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({
+        ok: true,
+        adminToken: token,
+        recoveryCode: recCode,
+        serverDate: clk.dateStr,
+        serverTime: clk.timeStr,
+        serverWeekday: clk.weekday
+      });
+    }
+
+    // 2. Server-verified Admin login (with 5-try / 5-min server lockout)
+    if (action === "adminLogin") {
+      if (setupRequired) {
+        return jsonOut_({ ok: false, error: "Admin setup required.", adminSetupRequired: true });
+      }
+      const lockUntil = Number(props.getProperty(PROP_ADMIN_LOCK_UNTIL) || "0");
+      if (Date.now() < lockUntil) {
+        const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+        return jsonOut_({ ok: false, error: "Too many wrong attempts. Locked for " + secs + "s." });
+      }
+      const pin = String(payload.pin || "").trim();
+      const storedHash = props.getProperty(PROP_ADMIN_PIN_HASH) || "";
+      if (!pin || !safeEqual_(hashSecret_(pin), storedHash)) {
+        const fails = Number(props.getProperty(PROP_ADMIN_FAILS) || "0") + 1;
+        if (fails >= ADMIN_MAX_FAILS) {
+          props.setProperty(PROP_ADMIN_LOCK_UNTIL, String(Date.now() + ADMIN_LOCK_MS));
+          props.setProperty(PROP_ADMIN_FAILS, "0");
+          appendAudit_(ss, {
+            action: "ADMIN_LOGIN_LOCKED",
+            result: "BLOCKED",
+            details: "5 wrong Admin PIN attempts; locked for 5 minutes.",
+            deviceId: payload.deviceId || ""
+          });
+          return jsonOut_({ ok: false, error: "Too many wrong Admin PIN attempts. Locked for 5 minutes." });
+        }
+        props.setProperty(PROP_ADMIN_FAILS, String(fails));
+        appendAudit_(ss, {
+          action: "ADMIN_LOGIN_FAIL",
+          result: "BLOCKED",
+          details: "Wrong Admin PIN (" + (ADMIN_MAX_FAILS - fails) + " attempts left).",
+          deviceId: payload.deviceId || ""
+        });
+        return jsonOut_({ ok: false, error: "Incorrect Admin PIN (" + (ADMIN_MAX_FAILS - fails) + " attempts left)." });
+      }
+      props.deleteProperty(PROP_ADMIN_FAILS);
+      props.deleteProperty(PROP_ADMIN_LOCK_UNTIL);
+      const token = issueAdminToken_();
+      appendAudit_(ss, {
+        action: "ADMIN_LOGIN_OK",
+        result: "OK",
+        details: "Admin session started (12h).",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({
+        ok: true,
+        adminToken: token,
+        recoveryPending: props.getProperty(PROP_RECOVERY_PENDING) === "true",
+        serverDate: clk.dateStr,
+        serverTime: clk.timeStr,
+        serverWeekday: clk.weekday
+      });
+    }
+
+    // 3. Reset Admin PIN with server-verified Recovery Code
+    if (action === "adminResetPinWithRecovery") {
+      const recHash = props.getProperty(PROP_RECOVERY_HASH) || "";
+      if (!recHash) {
+        return jsonOut_({ ok: false, error: "No Recovery Code is set on server yet." });
+      }
+      const code = String(payload.recoveryCode || "").trim().toUpperCase();
+      const newPin = String(payload.newPin || "").trim();
+      if (!code || !safeEqual_(hashSecret_(code), recHash)) {
+        appendAudit_(ss, {
+          action: "ADMIN_RECOVERY_FAIL",
+          result: "BLOCKED",
+          details: "Invalid Recovery Code submitted.",
+          deviceId: payload.deviceId || ""
+        });
+        return jsonOut_({ ok: false, error: "Invalid Recovery Code." });
+      }
+      if (!/^\d{4,}$/.test(newPin)) {
+        return jsonOut_({ ok: false, error: "New Admin PIN must be at least 4 numeric digits." });
+      }
+      const nextRecCode = generateRecoveryCode_();
+      props.setProperty(PROP_ADMIN_PIN_HASH, hashSecret_(newPin));
+      props.setProperty(PROP_RECOVERY_HASH, hashSecret_(nextRecCode));
+      props.deleteProperty(PROP_RECOVERY_PENDING);
+      props.deleteProperty(PROP_ADMIN_FAILS);
+      props.deleteProperty(PROP_ADMIN_LOCK_UNTIL);
+      const token = issueAdminToken_();
+      appendAudit_(ss, {
+        action: "ADMIN_PIN_RESET_RECOVERY",
+        result: "OK",
+        details: "Admin PIN reset via Recovery Code; new Recovery Code issued.",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({ ok: true, adminToken: token, recoveryCode: nextRecCode });
+    }
+
+    // 4. Logout clears server session token
+    if (action === "adminLogout") {
+      if (verifyAdminToken_(payload.adminToken)) {
+        props.deleteProperty(PROP_TOKEN_HASH);
+        props.deleteProperty(PROP_TOKEN_EXP);
+      }
+      return jsonOut_({ ok: true });
+    }
+
+    // 5. SERVER-ENFORCED EMPLOYEE KIOSK PUNCH
+    if (action === "kioskPunch") {
+      return handleKioskPunch_(ss, props, payload, clk);
+    }
+
+    // ---- ALL ACTIONS BELOW REQUIRE A VALID ADMIN SESSION TOKEN ----
+    if (!verifyAdminToken_(payload.adminToken)) {
+      return jsonOut_({ ok: false, error: "Unauthorized: valid Admin login required." });
+    }
+
+    if (action === "adminGetState") {
+      const staffSh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
+      const attSh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
+      const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+      const sec = getSecurityConfig_(ss);
+      return jsonOut_({
+        ok: true,
+        secureBackend: true,
+        serverDate: clk.dateStr,
+        serverTime: clk.timeStr,
+        serverWeekday: clk.weekday,
+        recoveryPending: props.getProperty(PROP_RECOVERY_PENDING) === "true",
+        staff: sheetToObjects_(staffSh),
+        attendance: sheetToObjects_(attSh),
+        config: sanitizeConfigForAdmin_(configSheetToMap_(cfgSh)),
+        securityConfig: sec,
+        auditLog: getRecentAudit_(ss, 150)
+      });
+    }
+
+    if (action === "adminChangePin") {
+      const cur = String(payload.currentPin || "").trim();
+      const nw = String(payload.newPin || "").trim();
+      const storedHash = props.getProperty(PROP_ADMIN_PIN_HASH) || "";
+      if (!cur || !safeEqual_(hashSecret_(cur), storedHash)) {
+        appendAudit_(ss, {
+          action: "ADMIN_PIN_CHANGE_FAIL",
+          result: "BLOCKED",
+          details: "Wrong current Admin PIN.",
+          deviceId: payload.deviceId || ""
+        });
+        return jsonOut_({ ok: false, error: "Current Admin PIN is wrong." });
+      }
+      if (!/^\d{4,}$/.test(nw)) {
+        return jsonOut_({ ok: false, error: "New PIN must be at least 4 numeric digits." });
+      }
+      props.setProperty(PROP_ADMIN_PIN_HASH, hashSecret_(nw));
+      const newToken = issueAdminToken_();
+      appendAudit_(ss, {
+        action: "ADMIN_PIN_CHANGED",
+        result: "OK",
+        details: "Admin PIN updated and session rotated.",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({ ok: true, adminToken: newToken });
+    }
+
+    if (action === "adminRegenerateRecovery") {
+      const recCode = generateRecoveryCode_();
+      props.setProperty(PROP_RECOVERY_HASH, hashSecret_(recCode));
+      props.deleteProperty(PROP_RECOVERY_PENDING);
+      appendAudit_(ss, {
+        action: "ADMIN_RECOVERY_REGEN",
+        result: "OK",
+        details: "Generated new Admin Recovery Code.",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({ ok: true, recoveryCode: recCode });
+    }
+
+    if (action === "getAuditLog") {
+      return jsonOut_({ ok: true, auditLog: getRecentAudit_(ss, payload.limit || 150) });
+    }
+
+    if (action === "upsertAttendance") {
       const sh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
       const records = Array.isArray(payload.records) ? payload.records : [];
       upsertAttendanceRows_(sh, records);
+      appendAudit_(ss, {
+        action: "ADMIN_ATT_UPDATE",
+        result: "OK",
+        details: "Updated " + records.length + " record(s): " + records.slice(0, 5).map(r => (r.StaffName || r.StaffID) + "=" + (r.Status || "")).join(", "),
+        deviceId: payload.deviceId || ""
+      });
       return jsonOut_({ ok: true, count: records.length });
     }
 
-    if (payload.action === "deleteAttendance") {
+    if (action === "deleteAttendance") {
       const sh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
-      const deleted = deleteAttendanceRow_(sh, String(payload.recordId || ""));
+      const recId = String(payload.recordId || "");
+      const deleted = deleteAttendanceRow_(sh, recId);
+      if (deleted) {
+        appendAudit_(ss, {
+          action: "ADMIN_ATT_DELETE",
+          result: "OK",
+          details: "Deleted attendance record " + recId,
+          deviceId: payload.deviceId || ""
+        });
+      }
       return jsonOut_({ ok: true, deleted: deleted });
     }
 
-    if (payload.action === "syncAllStaff") {
+    if (action === "syncAllStaff") {
       const sh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
       const staff = Array.isArray(payload.staff) ? payload.staff : [];
       replaceStaffRows_(sh, staff);
+      appendAudit_(ss, {
+        action: "ADMIN_STAFF_SYNC",
+        result: "OK",
+        details: "Synced " + staff.length + " staff records.",
+        deviceId: payload.deviceId || ""
+      });
       return jsonOut_({ ok: true, count: staff.length });
     }
 
-    if (payload.action === "saveConfig") {
+    if (action === "randomizeStaffPins") {
+      const sh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
+      const updated = randomizeStaffPins_(sh);
+      appendAudit_(ss, {
+        action: "ADMIN_RANDOMIZE_PINS",
+        result: "OK",
+        details: "Assigned random unique 4-digit PINs to " + updated.length + " staff.",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({ ok: true, staff: updated });
+    }
+
+    if (action === "saveConfig") {
+      const key = String(payload.key || "");
+      if (key === "adminPin" || key === "recoveryCode") {
+        return jsonOut_({ ok: false, error: "Use adminChangePin for Admin PIN changes." });
+      }
       const sh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
-      saveConfigValue_(sh, String(payload.key || ""), String(payload.value || ""), String(payload.updatedAt || new Date().toISOString()));
+      saveConfigValue_(sh, key, String(payload.value || ""), String(payload.updatedAt || clk.iso));
+      appendAudit_(ss, {
+        action: "ADMIN_CONFIG_SAVE",
+        result: "OK",
+        details: "Updated config key: " + key,
+        deviceId: payload.deviceId || ""
+      });
       return jsonOut_({ ok: true });
+    }
+
+    if (action === "resetTestAttendance") {
+      const sh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
+      const count = sh.getLastRow() > 1 ? sh.getLastRow() - 1 : 0;
+      if (count > 0) {
+        sh.getRange(2, 1, count, ATT_HEADERS.length).clearContent();
+      }
+      appendAudit_(ss, {
+        action: "ADMIN_RESET_TEST_LOGS",
+        result: "OK",
+        details: "Cleared " + count + " test attendance log(s) for go-live.",
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({ ok: true, cleared: count });
     }
 
     return jsonOut_({ ok: false, error: "Unknown action" });
@@ -114,6 +753,344 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function handleKioskPunch_(ss, props, payload, clk) {
+  const staffId = String(payload.staffId || "").trim();
+  const pin = String(payload.pin || "").trim();
+  const type = String(payload.type || "").toUpperCase() === "OUT" ? "OUT" : "IN";
+  const outlet = String(payload.outlet || "").trim() === "Navras" ? "Navras" : "Cloud 9";
+  const deviceId = String(payload.deviceId || "").trim();
+  const enteredCode = String(payload.outletCode || "").trim();
+  const sec = getSecurityConfig_(ss);
+
+  // Guard 1: Authorized Kiosk Device Lock (server-enforced)
+  if (sec.requireAuthorizedDevice && sec.authorizedDevices.length > 0) {
+    if (!deviceId || sec.authorizedDevices.indexOf(deviceId) === -1) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        outlet,
+        result: "BLOCKED_DEVICE",
+        details: "Unauthorized device tried to punch.",
+        deviceId
+      });
+      return jsonOut_({ ok: false, refId, error: "This device (" + (deviceId || "unknown") + ") is not authorized for Kiosk punch." });
+    }
+  }
+
+  // Guard 2: Find active staff in Staff sheet
+  const staffSh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
+  const staffRows = sheetToObjects_(staffSh);
+  const staffRow = staffRows.find(r => String(r.StaffID || "").trim() === staffId && r.Active !== false && String(r.Active).toLowerCase() !== "false");
+  if (!staffRow) {
+    return jsonOut_({ ok: false, error: "Please select an active staff member." });
+  }
+  const staffName = String(staffRow.Name || "");
+  const staffRole = String(staffRow.Role || "");
+  const weekOff = isExcludedFromRoster_(staffName) ? "" : String(staffRow.WeekOff || "").trim();
+
+  // Guard 3: Per-staff PIN lockout & server-side PIN verification
+  const failKey = "GN_SFAIL_" + staffId;
+  const lockKey = "GN_SLOCK_" + staffId;
+  const lockUntil = Number(props.getProperty(lockKey) || "0");
+  if (Date.now() < lockUntil) {
+    const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+    return jsonOut_({ ok: false, error: "Too many wrong PIN attempts for " + staffName + ". Wait " + secs + "s." });
+  }
+  const expectedPin = String(staffRow.PIN || "").trim();
+  if (!pin || !expectedPin || !safeEqual_(pin, expectedPin)) {
+    const fails = Number(props.getProperty(failKey) || "0") + 1;
+    if (fails >= STAFF_MAX_FAILS) {
+      props.setProperty(lockKey, String(Date.now() + STAFF_LOCK_MS));
+      props.setProperty(failKey, "0");
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_PIN_LOCKED",
+        details: "3 wrong PIN attempts; locked 60s.",
+        deviceId
+      });
+      return jsonOut_({ ok: false, refId, error: "3 wrong PIN attempts for " + staffName + ". Locked for 60 seconds." });
+    }
+    props.setProperty(failKey, String(fails));
+    const refId = appendAudit_(ss, {
+      action: "PUNCH_" + type,
+      staffId,
+      staffName,
+      outlet,
+      result: "BLOCKED_BAD_PIN",
+      details: "Wrong PIN (" + (STAFF_MAX_FAILS - fails) + " left).",
+      deviceId
+    });
+    return jsonOut_({ ok: false, refId, error: "Invalid PIN for " + staffName + " (" + (STAFF_MAX_FAILS - fails) + " attempts left)." });
+  }
+  props.deleteProperty(failKey);
+  props.deleteProperty(lockKey);
+
+  // Guard 4: Daily Outlet Code (server-enforced)
+  if (sec.requireDailyCode) {
+    const expectedCode = computeDailyOutletCode_(sec.dailyCodeSecret, clk.dateStr);
+    if (!enteredCode || !safeEqual_(enteredCode, expectedCode)) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_DAILY_CODE",
+        details: "Wrong or missing Daily Outlet Code.",
+        deviceId
+      });
+      return jsonOut_({ ok: false, refId, error: "Invalid Daily Outlet Code. Check today's counter code." });
+    }
+  }
+
+  // Guard 5: GPS Geofence (server-enforced)
+  let geoNote = "";
+  const outletGeo = sec.outlets && sec.outlets[outlet];
+  if (sec.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "") {
+    const lat = Number(payload.lat);
+    const lng = Number(payload.lng);
+    if (!isFinite(lat) || !isFinite(lng) || payload.lat === null || payload.lat === undefined || payload.lat === "") {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_NO_GPS",
+        details: "GPS coordinates required but missing.",
+        deviceId
+      });
+      return jsonOut_({ ok: false, refId, error: "GPS location is required to punch at " + outlet + "." });
+    }
+    const distM = calcDistanceMeters_(lat, lng, Number(outletGeo.lat), Number(outletGeo.lng));
+    geoNote = distM + "m";
+    if (distM > sec.geofenceRadiusM) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_GEOFENCE",
+        details: "Too far from " + outlet + ": " + distM + "m (limit " + sec.geofenceRadiusM + "m).",
+        deviceId,
+        geoNote
+      });
+      return jsonOut_({ ok: false, refId, error: "Too far from " + outlet + ": " + distM + "m away (allowed: " + sec.geofenceRadiusM + "m)." });
+    }
+  }
+
+  // Guard 6: Read today & yesterday attendance records from the sheet
+  const attSh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
+  attSh.getRange(1, 1, 1, ATT_HEADERS.length).setValues([ATT_HEADERS]);
+  const lastRow = attSh.getLastRow();
+  const todayRecId = clk.dateStr + "_" + staffId;
+  const yesterdayRecId = clk.yesterdayStr + "_" + staffId;
+  let todayMatch = null;
+  let yesterdayMatch = null;
+
+  if (lastRow > 1) {
+    const data = attSh.getRange(2, 1, lastRow - 1, ATT_HEADERS.length).getValues();
+    for (let i = 0; i < data.length; i++) {
+      const id = String(data[i][0] || "");
+      if (id === todayRecId) todayMatch = { rowNum: i + 2, vals: data[i] };
+      if (id === yesterdayRecId) yesterdayMatch = { rowNum: i + 2, vals: data[i] };
+    }
+  }
+
+  const todayStatus = todayMatch ? String(todayMatch.vals[6] || "").trim() : "";
+  const todayCheckIn = todayMatch ? normalizeTimeCell_(todayMatch.vals[7]) : "";
+  const todayCheckOut = todayMatch ? normalizeTimeCell_(todayMatch.vals[8]) : "";
+  const isYesterdayOpen = Boolean(
+    yesterdayMatch &&
+    normalizeTimeCell_(yesterdayMatch.vals[7]) &&
+    !normalizeTimeCell_(yesterdayMatch.vals[8])
+  );
+
+  // HARD OFF-DAY / ABSENT BLOCK (server time IST — phone date changes do NOTHING)
+  if (type === "IN") {
+    if (isOffStatus_(todayStatus) || todayStatus === "Absent") {
+      const lbl = isOffStatus_(todayStatus) ? "OFF" : "Absent";
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_IN",
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_OFF_DAY",
+        details: "Blocked CHECK IN on marked " + lbl + " day (" + clk.dateStr + ").",
+        deviceId,
+        geoNote
+      });
+      return jsonOut_({ ok: false, refId, error: staffName + " is marked " + lbl + " today (" + clk.dateStr + "). Contact Admin to override." });
+    }
+    if (weekOff && weekOff === clk.weekday && (!todayStatus || isOffStatus_(todayStatus) || todayStatus === "Absent")) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_IN",
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_WEEK_OFF",
+        details: "Blocked CHECK IN on scheduled " + weekOff + " OFF day (" + clk.dateStr + ").",
+        deviceId,
+        geoNote
+      });
+      return jsonOut_({ ok: false, refId, error: "Today (" + clk.weekday + ", " + clk.dateStr + ") is " + staffName + "'s scheduled OFF day. Contact Admin to override." });
+    }
+    if (todayCheckIn) {
+      return jsonOut_({
+        ok: false,
+        error: staffName + " already checked IN today at " + todayCheckIn + " (" + String(todayMatch.vals[5] || outlet) + "). Tap CHECK OUT when leaving."
+      });
+    }
+  } else {
+    // CHECK OUT on marked OFF/WeekOff day is only allowed if closing yesterday's overnight shift
+    if (!todayCheckIn && !isYesterdayOpen) {
+      if (isOffStatus_(todayStatus) || todayStatus === "Absent") {
+        const lbl = isOffStatus_(todayStatus) ? "OFF" : "Absent";
+        const refId = appendAudit_(ss, {
+          action: "PUNCH_OUT",
+          staffId,
+          staffName,
+          outlet,
+          result: "BLOCKED_OFF_DAY",
+          details: "Blocked CHECK OUT on marked " + lbl + " day (" + clk.dateStr + ").",
+          deviceId,
+          geoNote
+        });
+        return jsonOut_({ ok: false, refId, error: staffName + " is marked " + lbl + " today (" + clk.dateStr + "). Contact Admin." });
+      }
+      if (weekOff && weekOff === clk.weekday && (!todayStatus || isOffStatus_(todayStatus) || todayStatus === "Absent")) {
+        const refId = appendAudit_(ss, {
+          action: "PUNCH_OUT",
+          staffId,
+          staffName,
+          outlet,
+          result: "BLOCKED_WEEK_OFF",
+          details: "Blocked CHECK OUT on scheduled " + weekOff + " OFF day (" + clk.dateStr + ").",
+          deviceId,
+          geoNote
+        });
+        return jsonOut_({ ok: false, refId, error: "Today (" + clk.weekday + ", " + clk.dateStr + ") is " + staffName + "'s scheduled OFF day. Contact Admin." });
+      }
+      if (!payload.forceConfirm) {
+        return jsonOut_({
+          ok: false,
+          needsConfirm: "NO_CHECK_IN",
+          error: "No Check-In found for " + staffName + " today. Tap CHECK IN first, or confirm Check-Out without Check-In."
+        });
+      }
+    }
+    const targetCheckOut = (!todayCheckIn && isYesterdayOpen) ? "" : todayCheckOut;
+    if (targetCheckOut && !payload.forceConfirm) {
+      return jsonOut_({
+        ok: false,
+        needsConfirm: "UPDATE_CHECK_OUT",
+        error: staffName + " already checked OUT at " + targetCheckOut + ". Update Check-Out to " + clk.timeStr + "?"
+      });
+    }
+  }
+
+  // Write the punch using SERVER IST DATE & TIME
+  const isOvernight = type === "OUT" && !todayCheckIn && isYesterdayOpen;
+  const targetMatch = isOvernight ? yesterdayMatch : todayMatch;
+  const targetRecId = isOvernight ? yesterdayRecId : todayRecId;
+  const targetDate = isOvernight ? clk.yesterdayStr : clk.dateStr;
+  const lateCutoff = sec.lateCutoff || "10:15";
+  const stdHours = sec.standardShiftHours || 9;
+
+  let outOutlet = isOvernight ? String(targetMatch.vals[5] || outlet) : outlet;
+  let outStatus = targetMatch ? String(targetMatch.vals[6] || "") : "";
+  let outCheckIn = targetMatch ? normalizeTimeCell_(targetMatch.vals[7]) : "";
+  let outCheckOut = targetMatch ? normalizeTimeCell_(targetMatch.vals[8]) : "";
+
+  if (type === "IN") {
+    outCheckIn = clk.timeStr;
+    if (!outStatus || outStatus === "Absent" || isOffStatus_(outStatus)) {
+      outStatus = clk.timeStr > lateCutoff ? "Late" : "Present";
+    }
+  } else {
+    outCheckOut = clk.timeStr;
+    if (!outStatus || outStatus === "Absent" || isOffStatus_(outStatus)) {
+      outStatus = "Present";
+    }
+  }
+
+  const metrics = (outCheckIn && outCheckOut)
+    ? computeWorkMetrics_(outCheckIn, outCheckOut, stdHours)
+    : { workMinutes: Number(targetMatch && targetMatch.vals[9]) || 0, overtimeHours: Number(targetMatch && targetMatch.vals[10]) || 0 };
+
+  const clientIso = String(payload.clientTimeISO || clk.iso);
+  const skewMins = Math.round((clk.now.getTime() - (Date.parse(clientIso) || clk.now.getTime())) / 60000);
+  const auditFlag = Math.abs(skewMins) > 5 ? "CLOCK_MISMATCH" : "";
+
+  const rowValues = [
+    targetRecId,
+    targetDate,
+    staffId,
+    staffName,
+    staffRole,
+    outOutlet,
+    outStatus,
+    outCheckIn,
+    outCheckOut,
+    metrics.workMinutes,
+    metrics.overtimeHours,
+    clk.iso,
+    deviceId,
+    clk.iso,
+    skewMins,
+    auditFlag,
+    geoNote || String((targetMatch && targetMatch.vals[16]) || "")
+  ];
+
+  if (targetMatch) {
+    attSh.getRange(targetMatch.rowNum, 1, 1, ATT_HEADERS.length).setValues([rowValues]);
+  } else {
+    attSh.appendRow(rowValues);
+  }
+
+  const refId = appendAudit_(ss, {
+    action: "PUNCH_" + type,
+    staffId,
+    staffName,
+    outlet: outOutlet,
+    result: "OK",
+    details: (type === "IN" ? "Checked IN " : "Checked OUT ") + clk.timeStr + (isOvernight ? " (closed " + targetDate + ")" : "") + (auditFlag ? " [" + auditFlag + "]" : ""),
+    deviceId,
+    geoNote
+  });
+
+  const record = {
+    RecordID: targetRecId,
+    Date: targetDate,
+    StaffID: staffId,
+    StaffName: staffName,
+    Role: staffRole,
+    Outlet: outOutlet,
+    Status: outStatus,
+    CheckIn: outCheckIn,
+    CheckOut: outCheckOut,
+    WorkMinutes: metrics.workMinutes,
+    OvertimeHours: metrics.overtimeHours,
+    UpdatedAt: clk.iso,
+    DeviceID: deviceId,
+    ServerTimestamp: clk.iso,
+    ClockSkewMins: skewMins,
+    AuditFlag: auditFlag,
+    GeoNote: rowValues[16]
+  };
+
+  return jsonOut_({
+    ok: true,
+    refId,
+    record,
+    isOvernight,
+    serverDate: clk.dateStr,
+    serverTime: clk.timeStr,
+    serverWeekday: clk.weekday
+  });
 }
 
 function saveConfigValue_(sh, key, value, updatedAt) {
@@ -213,6 +1190,45 @@ function deleteAttendanceRow_(sh, recordId) {
   return false;
 }
 
+function randomizeStaffPins_(sh) {
+  const rows = sheetToObjects_(sh);
+  if (!rows.length) return [];
+  const used = {};
+  const genUnique = () => {
+    for (let tries = 0; tries < 500; tries++) {
+      const p = String(1000 + Math.floor(Math.random() * 9000));
+      if (!used[p]) {
+        used[p] = true;
+        return p;
+      }
+    }
+    return String(1000 + Math.floor(Math.random() * 9000));
+  };
+  const outValues = rows.map(r => {
+    const newPin = genUnique();
+    return [
+      String(r.StaffID || ""),
+      String(r.Name || ""),
+      String(r.Role || ""),
+      r.Salary !== undefined && r.Salary !== null ? String(r.Salary) : "",
+      newPin,
+      r.Active !== false && String(r.Active).toLowerCase() !== "false",
+      String(r.BankHolder || ""),
+      String(r.BankName || ""),
+      String(r.AccountNo || ""),
+      String(r.IFSC || ""),
+      String(r.Branch || ""),
+      String(r.UPI || ""),
+      isExcludedFromRoster_(r.Name) ? "" : String(r.WeekOff || "")
+    ];
+  });
+  sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
+  sh.getRange(2, 5, outValues.length, 1).setNumberFormat("@");
+  sh.getRange(2, 9, outValues.length, 1).setNumberFormat("@");
+  sh.getRange(2, 1, outValues.length, STAFF_HEADERS.length).setValues(outValues);
+  return sheetToObjects_(sh);
+}
+
 function replaceStaffRows_(sh, staff) {
   sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
   if (sh.getLastRow() > 1) {
@@ -232,8 +1248,9 @@ function replaceStaffRows_(sh, staff) {
     String(s.ifsc || (s.bank && s.bank.ifsc) || ""),
     String(s.branch || (s.bank && s.bank.branch) || ""),
     String(s.upiId || (s.bank && s.bank.upiId) || ""),
-    String(s.weekOff || "")
+    isExcludedFromRoster_(s.name) ? "" : String(s.weekOff || "")
   ]);
+  sh.getRange(2, 5, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 9, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 1, rows.length, STAFF_HEADERS.length).setValues(rows);
 }

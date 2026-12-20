@@ -832,7 +832,7 @@
 <header>
   <div class="header-inner">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">GN</div>
+      <div class="brand-mark" aria-hidden="true" onclick="onBrandMarkTap()" style="cursor:pointer;">GN</div>
       <div class="brand-text">
         <div class="brand-title-row">
           <h1 id="brandTitle">GN Attendance</h1>
@@ -854,7 +854,7 @@
       </div>
       <div class="nav-switch" role="tablist" aria-label="Mode">
         <button id="navKiosk" class="nav-btn active" type="button" onclick="showView('kiosk')">Kiosk</button>
-        <button id="navAdmin" class="nav-btn ghost" type="button" onclick="showView('admin')">Admin</button>
+        <button id="navAdmin" class="nav-btn ghost hidden" type="button" onclick="showView('admin')">Admin</button>
       </div>
     </div>
   </div>
@@ -884,7 +884,7 @@
         </div>
         <div id="outletLockNotice" class="outlet-lock-note hidden">
           <span id="outletLockText">Outlet locked by QR code.</span>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="showView('admin')">Admin Unlock</button>
+          <button id="btnOutletAdminUnlock" type="button" class="btn btn-secondary btn-sm hidden" onclick="showView('admin')">Admin Unlock</button>
         </div>
 
         <div class="field">
@@ -996,18 +996,34 @@
   <!-- ADMIN LOGIN -->
   <section id="viewAdminLogin" class="hidden">
     <div class="card" style="max-width:420px; margin:30px auto;">
-      <h2>Admin Portal Login</h2>
-      <p style="font-size:13px; color:var(--muted);">Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll &amp; Backups.</p>
-      <div class="field">
-        <label for="adminLoginPin">Admin PIN</label>
-        <div style="display:flex; gap:6px;">
-          <input id="adminLoginPin" type="password" inputmode="numeric" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') loginAdmin()" />
-          <button type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('adminLoginPin', this)">Show</button>
+      <h2 id="adminLoginHeading">Admin Portal Login</h2>
+      <p id="adminLoginSub" style="font-size:13px; color:var(--muted);">Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll &amp; Backups.</p>
+      <div id="adminLoginFormWrap">
+        <div class="field">
+          <label for="adminLoginPin">Admin PIN</label>
+          <div style="display:flex; gap:6px;">
+            <input id="adminLoginPin" type="password" inputmode="numeric" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') loginAdmin()" />
+            <button type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('adminLoginPin', this)">Show</button>
+          </div>
+        </div>
+        <button id="btnAdminLoginSubmit" type="button" class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">Unlock Admin Portal</button>
+        <div style="margin-top:10px; display:flex; justify-content:space-between; gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="showView('kiosk')">Back to Kiosk</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminRecovery()">Forgot PIN?</button>
         </div>
       </div>
-      <button type="button" class="btn btn-primary" style="width:100%;" onclick="loginAdmin()">Unlock Admin Portal</button>
-      <div style="margin-top:10px; text-align:right;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminRecovery()">Forgot PIN?</button>
+      <div id="adminSetupBox" class="sub-card hidden" style="margin-top:10px;">
+        <div style="font-size:12px; font-weight:700; margin-bottom:8px;">First-Time Secure Setup: Create Admin PIN</div>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">No default PIN is active on the server. Choose a strong numeric PIN (4+ digits) to lock Admin Portal permanently.</p>
+        <div class="field">
+          <label for="setupAdminPin">New Admin PIN</label>
+          <input id="setupAdminPin" type="password" inputmode="numeric" placeholder="4+ digit PIN" />
+        </div>
+        <div class="field">
+          <label for="setupAdminPinConfirm">Confirm Admin PIN</label>
+          <input id="setupAdminPinConfirm" type="password" inputmode="numeric" placeholder="Confirm PIN" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="completeInitialAdminSetup()">Set Admin PIN &amp; Lock Server</button>
       </div>
       <div id="adminRecoveryBox" class="sub-card hidden" style="margin-top:10px;">
         <div style="font-size:12px; font-weight:700; margin-bottom:8px;">Reset Admin PIN via Recovery Code</div>
@@ -1395,9 +1411,13 @@
             <button type="button" class="btn btn-primary" onclick="changeAdminPin()">Update Admin PIN</button>
             <div class="sub-card" style="margin-top:12px; margin-bottom:0;">
               <div style="font-size:11px; font-weight:700; color:var(--muted);">PIN Recovery Code (keep this safe):</div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
-                <code id="recoveryCodeDisplay" style="font-size:13px; font-weight:800; color:var(--primary);">GNH-0000-0000</code>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="copyRecoveryCode()">Copy Code</button>
+              <div id="recoveryPendingBanner" class="hidden" style="font-size:11px; color:var(--warn); font-weight:600; margin-top:4px;">Your legacy PIN was migrated to secure server storage. Click Generate New to save a recovery code.</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px;">
+                <code id="recoveryCodeDisplay" style="font-size:13px; font-weight:800; color:var(--primary);">Not shown</code>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="copyRecoveryCode()">Copy</button>
+                  <button type="button" class="btn btn-warn btn-sm" onclick="regenerateRecoveryCode()">Generate New</button>
+                </div>
               </div>
             </div>
             <div id="pinChangeMsg" class="status-msg"></div>
@@ -1473,8 +1493,38 @@
 
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px;">
             <button type="button" class="btn btn-primary" onclick="saveSecurityConfig()">Save Security Settings</button>
+            <button type="button" class="btn btn-warn btn-sm" onclick="requestRandomizeStaffPins()">Randomize Sequential Staff PINs</button>
           </div>
+          <div id="randomizePinConfirmRow" class="inline-confirm hidden"></div>
           <div id="securityConfigMsg" class="status-msg"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div>
+              <h3 style="margin:0;">Immutable Server Audit Log</h3>
+              <p style="font-size:12px; color:var(--muted); margin:2px 0 0;">Every punch, blocked OFF-day attempt, wrong PIN, and Admin edit stamped with Google IST server time.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshAuditLog()">Refresh Log</button>
+          </div>
+          <div id="auditLogStatus" class="status-msg"></div>
+          <div class="table-wrap" style="max-height:300px; overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (IST)</th>
+                  <th>Action</th>
+                  <th>Staff / Outlet</th>
+                  <th>Result</th>
+                  <th>Details</th>
+                  <th>Ref</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogBody">
+                <tr><td colspan="6" style="text-align:center; color:var(--muted);">Unlock Admin with secure backend to view server audit log.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card" style="margin-top:14px; border-color:#fde68a; background:#fffdf5;">
@@ -1640,9 +1690,18 @@ const LEGACY_SHEET_URLS = new Set([
 const STORAGE_KEY = "gn_hosp_attendance_v8";
 const BACKUP_STORAGE_KEY = "gn_hosp_attendance_v8_backup";
 const ADMIN_PIN_KEY = "gn_hosp_admin_pin_v1";
+const SECURE_MODE_KEY = "gn_hosp_server_secured_v1";
 const DEVICE_ID_KEY = "gn_hosp_device_id_v1";
 const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ADMIN_IDLE_MS = 5 * 60 * 1000;
+let serverSecureMode = false;
+let serverSetupRequired = false;
+let adminSessionToken = "";
+let adminRecoveryPending = false;
+let isAdminEntryMode = false;
+let lastServerAuditLog = [];
+let brandTapCount = 0;
+let brandTapTimer = null;
 const IDB_NAME = "gn_hosp_db_v1";
 const IDB_VERSION = 1;
 const LATE_CUTOFF = "10:15";
@@ -2189,22 +2248,24 @@ function setStorageAlert(msg) {
 }
 
 function compactStateForLocalStorage(srcState) {
+  const hideSecrets = serverSecureMode && !adminUnlocked;
+  const secCfg = normalizeSecurityConfig(srcState.securityConfig);
   return {
-    adminPin: String(srcState.adminPin || "1234"),
-    adminPinUpdatedAt: srcState.adminPinUpdatedAt || "",
-    recoveryCode: srcState.recoveryCode || "",
+    adminPin: hideSecrets ? "" : String(srcState.adminPin || "1234"),
+    adminPinUpdatedAt: hideSecrets ? "" : (srcState.adminPinUpdatedAt || ""),
+    recoveryCode: hideSecrets ? "" : (srcState.recoveryCode || ""),
     sheetUrl: srcState.sheetUrl || DEFAULT_SHEET_URL,
     kioskOutlet: srcState.kioskOutlet || "Cloud 9",
     staff: (srcState.staff || []).map(s => ({
       id: s.id,
       name: s.name,
       role: s.role || "",
-      salary: s.salary || "",
-      pin: String(s.pin),
+      salary: hideSecrets ? "" : (s.salary || ""),
+      pin: hideSecrets ? "" : String(s.pin || ""),
       shift: isExcludedFromRoster(s) ? "" : normalizeShiftName(s.shift),
       weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || ""),
       leaveAllowance: isExcludedFromRoster(s) ? 0 : (s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 0),
-      bank: normalizeBankDetails(s.bank),
+      bank: hideSecrets ? normalizeBankDetails(null) : normalizeBankDetails(s.bank),
       active: s.active !== false,
       hasRefPhoto: Boolean(s.hasRefPhoto || photoCache.has("ref_" + s.id))
     })),
@@ -2223,7 +2284,18 @@ function compactStateForLocalStorage(srcState) {
     shiftConfig: srcState.shiftConfig && typeof srcState.shiftConfig === "object"
       ? srcState.shiftConfig
       : { lateCutoff: "10:15", standardShiftHours: 9, autoLockQrOutlet: true },
-    securityConfig: normalizeSecurityConfig(srcState.securityConfig),
+    securityConfig: hideSecrets
+      ? {
+          requireAuthorizedDevice: secCfg.requireAuthorizedDevice,
+          authorizedDevices: [],
+          requireDailyCode: secCfg.requireDailyCode,
+          dailyCodeSecret: "",
+          requireGeofence: secCfg.requireGeofence,
+          geofenceRadiusM: secCfg.geofenceRadiusM,
+          outlets: { "Cloud 9": { lat: "", lng: "" }, "Navras": { lat: "", lng: "" } },
+          updatedAt: secCfg.updatedAt
+        }
+      : secCfg,
     lang: srcState.lang || "en",
     lastBackupAt: srcState.lastBackupAt || ""
   };
@@ -2298,28 +2370,37 @@ function loadState() {
     state = defaults;
   }
 
-  // Restore Admin PIN from dedicated backup key if main storage lost it or has older PIN
+  // Restore Admin PIN mirror ONLY when running against legacy client-side mode
   try {
-    const rawPin = localStorage.getItem(ADMIN_PIN_KEY);
-    if (rawPin) {
-      const pinObj = JSON.parse(rawPin);
-      const savedPin = String(pinObj.adminPin || "");
-      const savedMs = parseTimestampMs(pinObj.updatedAt);
-      const curMs = parseTimestampMs(state.adminPinUpdatedAt);
-      if (/^\d{4,}$/.test(savedPin) && (savedMs > curMs || (state.adminPin === "1234" && savedPin !== "1234"))) {
-        state.adminPin = savedPin;
-        state.adminPinUpdatedAt = pinObj.updatedAt || state.adminPinUpdatedAt;
-      }
-      if (pinObj.recoveryCode && !state.recoveryCode) {
-        state.recoveryCode = pinObj.recoveryCode;
-      }
-    }
+    serverSecureMode = localStorage.getItem(SECURE_MODE_KEY) === "1";
   } catch (_) {}
+  if (!serverSecureMode) {
+    try {
+      const rawPin = localStorage.getItem(ADMIN_PIN_KEY);
+      if (rawPin) {
+        const pinObj = JSON.parse(rawPin);
+        const savedPin = String(pinObj.adminPin || "");
+        const savedMs = parseTimestampMs(pinObj.updatedAt);
+        const curMs = parseTimestampMs(state.adminPinUpdatedAt);
+        if (/^\d{4,}$/.test(savedPin) && (savedMs > curMs || (state.adminPin === "1234" && savedPin !== "1234"))) {
+          state.adminPin = savedPin;
+          state.adminPinUpdatedAt = pinObj.updatedAt || state.adminPinUpdatedAt;
+        }
+        if (pinObj.recoveryCode && !state.recoveryCode) {
+          state.recoveryCode = pinObj.recoveryCode;
+        }
+      }
+    } catch (_) {}
+  }
 
-  // Apply QR ?outlet= and optional ?lock=1 query parameters
+  // Apply QR ?outlet= / ?lock=1 and private ?admin=1 entry parameters
   outletLockedByQr = false;
+  isAdminEntryMode = false;
   try {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") === "1") {
+      isAdminEntryMode = true;
+    }
     const qOutlet = (params.get("outlet") || "").trim().toLowerCase();
     const qLock = params.get("lock");
     let matchedOutlet = "";
@@ -2335,6 +2416,10 @@ function loadState() {
 }
 
 function persistAdminPinMirror() {
+  if (serverSecureMode) {
+    try { localStorage.removeItem(ADMIN_PIN_KEY); } catch (_) {}
+    return;
+  }
   const payload = {
     adminPin: String(state.adminPin || "1234"),
     updatedAt: state.adminPinUpdatedAt || "",
@@ -2347,6 +2432,7 @@ function persistAdminPinMirror() {
 }
 
 async function hydrateAdminConfigFromIDB() {
+  if (serverSecureMode) return;
   const db = await openIDB();
   if (!db) return;
   try {
@@ -2490,6 +2576,26 @@ function cancelResetTestData() {
   }
 }
 
+function updateAdminVisibilityUI() {
+  const showAdminBtn = isAdminEntryMode || adminUnlocked;
+  const navAdmin = document.getElementById("navAdmin");
+  if (navAdmin) navAdmin.classList.toggle("hidden", !showAdminBtn);
+  const unlockBtn = document.getElementById("btnOutletAdminUnlock");
+  if (unlockBtn) unlockBtn.classList.toggle("hidden", !showAdminBtn);
+}
+
+function onBrandMarkTap() {
+  brandTapCount += 1;
+  if (brandTapTimer) clearTimeout(brandTapTimer);
+  brandTapTimer = setTimeout(() => { brandTapCount = 0; }, 1800);
+  if (brandTapCount >= 5) {
+    brandTapCount = 0;
+    isAdminEntryMode = true;
+    updateAdminVisibilityUI();
+    showView("admin");
+  }
+}
+
 function confirmResetTestData() {
   const clearedCount = state.attendance.length;
   state.attendance = [];
@@ -2504,7 +2610,19 @@ function confirmResetTestData() {
   renderAnalyticsPanel();
   updateHeaderAndCounts();
   updateSyncBadge(navigator.onLine ? "Ready" : "Offline", navigator.onLine ? "" : "warn");
-  showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local test log(s). Staff, bank details, rules & Admin PIN are preserved — ready for January 2027!`);
+  if (serverSecureMode && adminSessionToken) {
+    postPayloadToSheet({ action: "resetTestAttendance", adminToken: adminSessionToken, deviceId: getDeviceId() })
+      .then(res => {
+        if (res.ok) {
+          showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local and ${res.data && res.data.cleared !== undefined ? res.data.cleared : clearedCount} Sheet test log(s). Staff, bank details, rules & Admin PIN are preserved — ready for January 2027!`);
+          refreshAuditLog();
+        } else {
+          showMsg("betaResetMsg", "warn", `Cleared ${clearedCount} local test log(s), but server reset failed: ${res.reason || "error"}.`);
+        }
+      });
+  } else {
+    showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local test log(s). Staff, bank details, rules & Admin PIN are preserved — ready for January 2027!`);
+  }
 }
 
 function initUI() {
@@ -2521,6 +2639,7 @@ function initUI() {
   document.getElementById("autoLockQrCheck").checked = state.shiftConfig.autoLockQrOutlet !== false;
 
   applyLanguage();
+  updateAdminVisibilityUI();
   updateOutletUI();
   updateHeaderAndCounts();
   populateStaffSelect();
@@ -2535,6 +2654,7 @@ function initUI() {
   updateUndoButtonsUI();
   updateRecoveryCodeDisplay();
   updateSecurityUI();
+  renderAuditLogTable();
   updateSyncBadge(navigator.onLine ? "Sync: Ready" : "Sync: Offline", navigator.onLine ? "" : "warn");
 }
 
@@ -2860,13 +2980,76 @@ function updateSecurityUI() {
   if (codeField) codeField.classList.toggle("hidden", !cfg.requireDailyCode);
 }
 
+function requestRandomizeStaffPins() {
+  const row = document.getElementById("randomizePinConfirmRow");
+  if (!row) return;
+  row.innerHTML = "";
+  const msg = document.createElement("span");
+  msg.style.cssText = "font-size:12px; font-weight:600; color:var(--warn);";
+  msg.textContent = "Replace all staff PINs with random unique 4-digit PINs? Staff will need their new PINs to punch.";
+  const yesBtn = document.createElement("button");
+  yesBtn.type = "button";
+  yesBtn.className = "btn btn-warn btn-sm";
+  yesBtn.textContent = "Yes, Randomize All PINs";
+  yesBtn.onclick = confirmRandomizeStaffPins;
+  const noBtn = document.createElement("button");
+  noBtn.type = "button";
+  noBtn.className = "btn btn-secondary btn-sm";
+  noBtn.textContent = "Cancel";
+  noBtn.onclick = () => { row.innerHTML = ""; row.classList.add("hidden"); };
+  row.appendChild(msg);
+  row.appendChild(yesBtn);
+  row.appendChild(noBtn);
+  row.classList.remove("hidden");
+}
+
+async function confirmRandomizeStaffPins() {
+  const row = document.getElementById("randomizePinConfirmRow");
+  if (row) { row.innerHTML = ""; row.classList.add("hidden"); }
+  if (serverSecureMode) {
+    if (!adminSessionToken) {
+      showMsg("securityConfigMsg", "err", "Please unlock Admin Portal first.");
+      return;
+    }
+    const res = await postPayloadToSheet({ action: "randomizeStaffPins", adminToken: adminSessionToken, deviceId: getDeviceId() });
+    if (!res.ok) {
+      showMsg("securityConfigMsg", "err", res.reason || "Failed to randomize staff PINs.");
+      return;
+    }
+    if (res.data && Array.isArray(res.data.staff)) {
+      mergeSheetData({ staff: res.data.staff });
+    }
+    saveState();
+    renderStaffTable();
+    refreshAuditLog();
+    showMsg("securityConfigMsg", "ok", "All staff PINs randomized on server! Open Staff Directory to share each employee's new PIN privately.");
+    return;
+  }
+  const used = new Set();
+  const nextUniquePin = () => {
+    for (let i = 0; i < 500; i++) {
+      const p = String(1000 + Math.floor(Math.random() * 9000));
+      if (!used.has(p)) { used.add(p); return p; }
+    }
+    return String(1000 + Math.floor(Math.random() * 9000));
+  };
+  state.staff.forEach(s => { s.pin = nextUniquePin(); });
+  saveState();
+  renderStaffTable();
+  pushStaffToSheet();
+  showMsg("securityConfigMsg", "ok", "All staff PINs randomized! Check Staff Directory to share each employee's new PIN privately.");
+}
+
 function pushSecurityConfigToSheet() {
   state.securityConfig.updatedAt = new Date().toISOString();
   saveState();
   updateSecurityUI();
   enqueueSyncOperation("saveConfig", "securityConfig", {
     key: "securityConfig",
-    value: JSON.stringify(state.securityConfig),
+    value: JSON.stringify(Object.assign({}, state.securityConfig, {
+      lateCutoff: getLateCutoff(),
+      standardShiftHours: getStandardShiftHours()
+    })),
     updatedAt: state.securityConfig.updatedAt
   });
 }
@@ -2980,29 +3163,39 @@ function handlePunch(type, forceConfirm, geoInfo) {
     showMsg("kioskMsg", "err", "Please select an active staff member.");
     return;
   }
-  if (pin !== String(st.pin)) {
+  if (!/^\d{4,}$/.test(pin)) {
+    showMsg("kioskMsg", "err", "Please enter your 4-digit PIN.");
+    return;
+  }
+  if (!serverSecureMode && pin !== String(st.pin)) {
     showMsg("kioskMsg", "err", "Invalid PIN for " + st.name + ".");
     return;
   }
 
   const date = todayStr();
   const outlet = state.kioskOutlet;
+  const codeEl = document.getElementById("kioskOutletCode");
+  const enteredCode = codeEl ? codeEl.value.trim() : "";
 
-  // Guard 0b: Daily Outlet Code (Counter PIN)
+  // Guard 0b: Daily Outlet Code (Counter PIN — server verifies when secureBackend is active)
   if (cfg.requireDailyCode) {
-    const codeEl = document.getElementById("kioskOutletCode");
-    const enteredCode = codeEl ? codeEl.value.trim() : "";
-    const expectedCode = getTodayOutletCode(outlet, date);
-    if (enteredCode !== expectedCode) {
-      showMsg("kioskMsg", "err", `Invalid Daily Outlet Code. Check today's counter code.`);
+    if (!/^\d{4}$/.test(enteredCode)) {
+      showMsg("kioskMsg", "err", `Enter today's 4-digit Daily Outlet Code.`);
       return;
+    }
+    if (!serverSecureMode) {
+      const expectedCode = getTodayOutletCode(outlet, date);
+      if (enteredCode !== expectedCode) {
+        showMsg("kioskMsg", "err", `Invalid Daily Outlet Code. Check today's counter code.`);
+        return;
+      }
     }
   }
 
   const todayRecId = `${date}_${st.id}`;
   let targetRec = state.attendance.find(r => r.RecordID === todayRecId);
 
-  // Guard 0c: Block self CHECK IN on OFF / Absent or scheduled Off day
+  // Guard 0c: Block self CHECK IN on OFF / Absent or scheduled Off day (also strictly enforced on server)
   if (type === "IN") {
     if (targetRec && (isOffStatus(targetRec.Status) || targetRec.Status === "Absent")) {
       const lbl = isOffStatus(targetRec.Status) ? "OFF" : targetRec.Status;
@@ -3018,31 +3211,104 @@ function handlePunch(type, forceConfirm, geoInfo) {
     }
   }
 
-  // Guard 0d: GPS Geofencing check (async when enabled and outlet GPS configured)
+  // Guard 0d: GPS Geofencing check (async when enabled)
   const outletGeo = cfg.outlets && cfg.outlets[outlet];
-  const hasOutletGeo = cfg.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "";
+  const needServerGeo = serverSecureMode && cfg.requireGeofence;
+  const hasOutletGeo = needServerGeo || (cfg.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "");
   if (hasOutletGeo && !geoInfo) {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       showMsg("kioskMsg", "err", "GPS location is required to punch, but this device does not support location.");
       return;
     }
     showMsg("kioskMsg", "warn", `Checking your GPS distance from ${outlet}...`);
-    const targetLat = Number(outletGeo.lat);
-    const targetLng = Number(outletGeo.lng);
     navigator.geolocation.getCurrentPosition(
       pos => {
-        const distM = calcDistanceMeters(pos.coords.latitude, pos.coords.longitude, targetLat, targetLng);
-        if (distM > cfg.geofenceRadiusM) {
-          showMsg("kioskMsg", "err", `Too far from ${outlet}: ${distM}m away (allowed: ${cfg.geofenceRadiusM}m). Move closer to punch.`);
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        if (!serverSecureMode && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "") {
+          const distM = calcDistanceMeters(lat, lng, Number(outletGeo.lat), Number(outletGeo.lng));
+          if (distM > cfg.geofenceRadiusM) {
+            showMsg("kioskMsg", "err", `Too far from ${outlet}: ${distM}m away (allowed: ${cfg.geofenceRadiusM}m). Move closer to punch.`);
+            return;
+          }
+          handlePunch(type, forceConfirm, { distM, lat, lng });
           return;
         }
-        handlePunch(type, forceConfirm, { distM });
+        handlePunch(type, forceConfirm, { lat, lng });
       },
       err => {
         showMsg("kioskMsg", "err", `Location required for punch (${err.message || "permission denied"}). Enable GPS and try again.`);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
     );
+    return;
+  }
+
+  // SERVER-ENFORCED KIOSK PUNCH (uses Google IST server time, blocks OFF/WeekOff & bad PIN on server)
+  if (serverSecureMode) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      showMsg("kioskMsg", "err", "Internet connection is required to verify today's roster and punch attendance.");
+      return;
+    }
+    showMsg("kioskMsg", "warn", `Verifying ${st.name} on server...`);
+    postPayloadToSheet({
+      action: "kioskPunch",
+      staffId: st.id,
+      pin,
+      type,
+      outlet,
+      outletCode: enteredCode,
+      lat: geoInfo && geoInfo.lat !== undefined ? geoInfo.lat : null,
+      lng: geoInfo && geoInfo.lng !== undefined ? geoInfo.lng : null,
+      deviceId: getDeviceId(),
+      clientTimeISO: new Date().toISOString(),
+      forceConfirm: Boolean(forceConfirm)
+    }).then(res => {
+      if (!res.ok) {
+        const data = res.data || {};
+        if (data.needsConfirm === "NO_CHECK_IN" || data.needsConfirm === "UPDATE_CHECK_OUT") {
+          showMsg("kioskMsg", "warn", data.error || res.reason || "Confirm Check-Out?");
+          const row = document.getElementById("kioskConfirmRow");
+          row.innerHTML = "";
+          const btnYes = document.createElement("button");
+          btnYes.type = "button";
+          btnYes.className = data.needsConfirm === "NO_CHECK_IN" ? "btn btn-warn btn-sm" : "btn btn-out btn-sm";
+          btnYes.textContent = data.needsConfirm === "NO_CHECK_IN" ? "Confirm Check-Out Anyway" : "Confirm Update Check-Out";
+          btnYes.onclick = () => handlePunch("OUT", true, geoInfo);
+          const btnCancel = document.createElement("button");
+          btnCancel.type = "button";
+          btnCancel.className = "btn btn-secondary btn-sm";
+          btnCancel.textContent = "Cancel";
+          btnCancel.onclick = () => { clearKioskConfirm(); clearPin(); showMsg("kioskMsg", "", ""); };
+          row.appendChild(btnYes);
+          row.appendChild(btnCancel);
+          row.classList.remove("hidden");
+          return;
+        }
+        clearPin();
+        if (codeEl) codeEl.value = "";
+        const refTag = data.refId ? ` (Ref: #${data.refId})` : "";
+        showMsg("kioskMsg", "err", (data.error || res.reason || "Punch rejected by server.") + refTag);
+        return;
+      }
+      const data = res.data || {};
+      if (data.record) {
+        const idx = state.attendance.findIndex(r => r.RecordID === data.record.RecordID);
+        if (idx >= 0) state.attendance[idx] = data.record;
+        else state.attendance.unshift(data.record);
+        if (state.deletedIds[data.record.RecordID]) delete state.deletedIds[data.record.RecordID];
+      }
+      clearPin();
+      if (codeEl) codeEl.value = "";
+      saveState();
+      renderTodaySummary();
+      renderRosterTable();
+      renderLogsTable();
+      renderPayrollTable();
+      const shiftLabel = data.isOvernight && data.record ? ` (closed shift from ${data.record.Date})` : "";
+      const refTag = data.refId ? ` · Ref #${data.refId}` : "";
+      showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${data.serverTime || nowTimeStr()} (${(data.record && data.record.Outlet) || outlet})${shiftLabel}${refTag}`);
+    });
     return;
   }
 
@@ -3321,6 +3587,22 @@ function resetAdminIdleTimer() {
   }, ADMIN_IDLE_MS);
 }
 
+function updateAdminLoginModeUI() {
+  const setupBox = document.getElementById("adminSetupBox");
+  const formWrap = document.getElementById("adminLoginFormWrap");
+  const heading = document.getElementById("adminLoginHeading");
+  const sub = document.getElementById("adminLoginSub");
+  const needSetup = serverSecureMode && serverSetupRequired;
+  if (setupBox) setupBox.classList.toggle("hidden", !needSetup);
+  if (formWrap) formWrap.classList.toggle("hidden", needSetup);
+  if (heading) heading.textContent = needSetup ? "Admin Security Setup" : "Admin Portal Login";
+  if (sub) sub.textContent = needSetup
+    ? "First-time setup: create a server-verified Admin PIN before anyone can access Admin."
+    : "Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll & Backups.";
+  const pendingBanner = document.getElementById("recoveryPendingBanner");
+  if (pendingBanner) pendingBanner.classList.toggle("hidden", !(serverSecureMode && adminRecoveryPending));
+}
+
 function showView(view) {
   document.getElementById("viewKiosk").classList.toggle("hidden", view !== "kiosk");
   document.getElementById("navKiosk").classList.toggle("active", view === "kiosk");
@@ -3329,6 +3611,7 @@ function showView(view) {
   if (view === "admin") {
     document.getElementById("navAdmin").classList.add("active");
     document.getElementById("navAdmin").classList.remove("ghost");
+    updateAdminVisibilityUI();
     if (adminUnlocked) {
       document.getElementById("viewAdminLogin").classList.add("hidden");
       document.getElementById("viewAdmin").classList.remove("hidden");
@@ -3341,23 +3624,70 @@ function showView(view) {
       updateBackupReminderUI();
       updateUndoButtonsUI();
       updateRecoveryCodeDisplay();
+      renderAuditLogTable();
     } else {
+      updateAdminLoginModeUI();
       document.getElementById("viewAdminLogin").classList.remove("hidden");
       document.getElementById("viewAdmin").classList.add("hidden");
-      const inp = document.getElementById("adminLoginPin");
+      const inp = document.getElementById(serverSecureMode && serverSetupRequired ? "setupAdminPin" : "adminLoginPin");
       if (inp && inp.focus) inp.focus();
     }
   } else {
-    // Always lock Admin Portal when returning to Staff Kiosk so password is never skipped
+    // Always lock Admin Portal & purge sensitive data when returning to Staff Kiosk
+    if (adminUnlocked && serverSecureMode && adminSessionToken) {
+      postPayloadToSheet({ action: "adminLogout", adminToken: adminSessionToken, deviceId: getDeviceId() }).catch(() => {});
+    }
     adminUnlocked = false;
+    adminSessionToken = "";
+    lastServerAuditLog = [];
+    if (serverSecureMode) {
+      state.adminPin = "";
+      state.recoveryCode = "";
+      state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); });
+      saveState();
+    }
     stopAdminIdleTimer();
     clearAdminLoginForm();
     document.getElementById("viewAdminLogin").classList.add("hidden");
     document.getElementById("viewAdmin").classList.add("hidden");
     document.getElementById("navAdmin").classList.remove("active");
     document.getElementById("navAdmin").classList.add("ghost");
+    updateAdminVisibilityUI();
     renderTodaySummary();
   }
+}
+
+async function completeInitialAdminSetup() {
+  const nw = (document.getElementById("setupAdminPin").value || "").trim();
+  const cf = (document.getElementById("setupAdminPinConfirm").value || "").trim();
+  if (!/^\d{4,}$/.test(nw)) {
+    showMsg("adminLoginMsg", "err", "Admin PIN must be at least 4 numeric digits.");
+    return;
+  }
+  if (nw !== cf) {
+    showMsg("adminLoginMsg", "err", "PIN and Confirm PIN do not match.");
+    return;
+  }
+  showMsg("adminLoginMsg", "warn", "Saving secure Admin PIN on server...");
+  const res = await postPayloadToSheet({ action: "adminSetup", pin: nw, deviceId: getDeviceId() });
+  if (!res.ok) {
+    showMsg("adminLoginMsg", "err", res.reason || "Setup failed.");
+    return;
+  }
+  const data = res.data || {};
+  serverSetupRequired = false;
+  adminSessionToken = data.adminToken || "";
+  adminUnlocked = true;
+  adminRecoveryPending = false;
+  state.recoveryCode = data.recoveryCode || "";
+  document.getElementById("setupAdminPin").value = "";
+  document.getElementById("setupAdminPinConfirm").value = "";
+  showMsg("adminLoginMsg", "", "");
+  await pullAdminState();
+  showView("admin");
+  switchAdminTab("settings");
+  updateRecoveryCodeDisplay();
+  showMsg("pinChangeMsg", "ok", `Admin PIN locked on server! Save your one-time Recovery Code: ${state.recoveryCode}`);
 }
 
 function loginAdmin() {
@@ -3370,6 +3700,36 @@ function loginAdmin() {
   const pin = document.getElementById("adminLoginPin").value.trim();
   if (!pin) {
     showMsg("adminLoginMsg", "err", "Please enter Admin PIN.");
+    return;
+  }
+  if (serverSecureMode) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      showMsg("adminLoginMsg", "err", "Internet required to verify Admin PIN on the server.");
+      return;
+    }
+    showMsg("adminLoginMsg", "warn", "Verifying Admin PIN on server...");
+    postPayloadToSheet({ action: "adminLogin", pin, deviceId: getDeviceId() }).then(async res => {
+      if (!res.ok) {
+        if (res.data && res.data.adminSetupRequired) {
+          serverSetupRequired = true;
+          updateAdminLoginModeUI();
+        }
+        showMsg("adminLoginMsg", "err", (res.data && res.data.error) || res.reason || "Incorrect Admin PIN.");
+        return;
+      }
+      const data = res.data || {};
+      adminSessionToken = data.adminToken || "";
+      adminRecoveryPending = Boolean(data.recoveryPending);
+      adminUnlocked = true;
+      adminLoginFailCount = 0;
+      adminLockUntilMs = 0;
+      clearAdminLoginForm();
+      showMsg("adminLoginMsg", "", "");
+      await pullAdminState();
+      showView("admin");
+      updateAdminLoginModeUI();
+      flushSyncQueue();
+    });
     return;
   }
   if (pin === String(state.adminPin)) {
@@ -3392,7 +3752,18 @@ function loginAdmin() {
 }
 
 function lockAdmin(reasonMsg) {
+  if (adminUnlocked && serverSecureMode && adminSessionToken) {
+    postPayloadToSheet({ action: "adminLogout", adminToken: adminSessionToken, deviceId: getDeviceId() }).catch(() => {});
+  }
   adminUnlocked = false;
+  adminSessionToken = "";
+  lastServerAuditLog = [];
+  if (serverSecureMode) {
+    state.adminPin = "";
+    state.recoveryCode = "";
+    state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); });
+    saveState();
+  }
   stopAdminIdleTimer();
   clearAdminLoginForm();
   if (typeof reasonMsg === "string" && reasonMsg) {
@@ -3411,12 +3782,38 @@ function toggleAdminRecovery() {
 function recoverAdminPin() {
   const code = document.getElementById("recoveryCodeInput").value.trim().toUpperCase();
   const nw = document.getElementById("recoveryNewPin").value.trim();
-  if (!code || code !== String(state.recoveryCode || "").toUpperCase()) {
-    showMsg("adminLoginMsg", "err", "Invalid Recovery Code.");
-    return;
-  }
   if (!/^\d{4,}$/.test(nw)) {
     showMsg("adminLoginMsg", "err", "New PIN must be at least 4 numeric digits.");
+    return;
+  }
+  if (serverSecureMode) {
+    if (!code) {
+      showMsg("adminLoginMsg", "err", "Enter your Recovery Code.");
+      return;
+    }
+    showMsg("adminLoginMsg", "warn", "Verifying Recovery Code on server...");
+    postPayloadToSheet({ action: "adminResetPinWithRecovery", recoveryCode: code, newPin: nw, deviceId: getDeviceId() }).then(async res => {
+      if (!res.ok) {
+        showMsg("adminLoginMsg", "err", (res.data && res.data.error) || res.reason || "Invalid Recovery Code.");
+        return;
+      }
+      const data = res.data || {};
+      adminSessionToken = data.adminToken || "";
+      adminRecoveryPending = false;
+      state.recoveryCode = data.recoveryCode || "";
+      adminUnlocked = true;
+      clearAdminLoginForm();
+      showMsg("adminLoginMsg", "", "");
+      await pullAdminState();
+      showView("admin");
+      switchAdminTab("settings");
+      updateRecoveryCodeDisplay();
+      showMsg("pinChangeMsg", "ok", `Admin PIN reset on server! Save your new Recovery Code: ${state.recoveryCode}`);
+    });
+    return;
+  }
+  if (!code || code !== String(state.recoveryCode || "").toUpperCase()) {
+    showMsg("adminLoginMsg", "err", "Invalid Recovery Code.");
     return;
   }
   state.adminPin = nw;
@@ -3438,15 +3835,111 @@ function recoverAdminPin() {
   showMsg("pinChangeMsg", "ok", "Admin PIN reset via Recovery Code. A new Recovery Code has been generated.");
 }
 
+async function regenerateRecoveryCode() {
+  if (serverSecureMode) {
+    if (!adminSessionToken) {
+      showMsg("pinChangeMsg", "err", "Unlock Admin Portal first.");
+      return;
+    }
+    const res = await postPayloadToSheet({ action: "adminRegenerateRecovery", adminToken: adminSessionToken, deviceId: getDeviceId() });
+    if (!res.ok) {
+      showMsg("pinChangeMsg", "err", res.reason || "Could not generate recovery code.");
+      return;
+    }
+    adminRecoveryPending = false;
+    state.recoveryCode = (res.data && res.data.recoveryCode) || "";
+    updateRecoveryCodeDisplay();
+    updateAdminLoginModeUI();
+    showMsg("pinChangeMsg", "ok", `New Recovery Code generated: ${state.recoveryCode}. Copy and store it safely (shown once).`);
+    return;
+  }
+  state.recoveryCode = generateRecoveryCode();
+  saveState();
+  updateRecoveryCodeDisplay();
+  showMsg("pinChangeMsg", "ok", `New Recovery Code generated: ${state.recoveryCode}`);
+}
+
 function updateRecoveryCodeDisplay() {
   const el = document.getElementById("recoveryCodeDisplay");
-  if (el) el.textContent = state.recoveryCode || "";
+  if (!el) return;
+  if (serverSecureMode && !state.recoveryCode) {
+    el.textContent = "Hidden (click Generate New)";
+  } else {
+    el.textContent = state.recoveryCode || "Not set";
+  }
 }
 
 function copyRecoveryCode() {
-  if (!state.recoveryCode) return;
+  if (!state.recoveryCode) {
+    showMsg("pinChangeMsg", "warn", "Click Generate New first to create and copy a Recovery Code.");
+    return;
+  }
   copyTextSafe(state.recoveryCode);
   showMsg("pinChangeMsg", "ok", `Copied Recovery Code: ${state.recoveryCode}`);
+}
+
+function renderAuditLogTable() {
+  const body = document.getElementById("auditLogBody");
+  if (!body) return;
+  if (!serverSecureMode || !adminUnlocked) {
+    body.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">Unlock Admin with secure backend to view server audit log.</td></tr>`;
+    return;
+  }
+  if (!lastServerAuditLog.length) {
+    body.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No audit entries yet.</td></tr>`;
+    return;
+  }
+  body.innerHTML = lastServerAuditLog.slice(0, 100).map(r => {
+    const res = String(r.Result || "");
+    const badgeCls = res === "OK" ? "b-P" : (res.startsWith("BLOCKED") ? "b-A" : "b-L");
+    const staffTxt = [r.StaffName || r.StaffID || "", r.Outlet || ""].filter(Boolean).join(" · ") || "—";
+    const timeTxt = `${escapeHtml(r.ServerDate || "")} ${escapeHtml(r.ServerTime || "")}`.trim();
+    return `<tr>
+      <td style="white-space:nowrap; font-size:11px;">${timeTxt}</td>
+      <td style="font-size:11px; font-weight:600;">${escapeHtml(r.Action || "")}</td>
+      <td style="font-size:11px;">${escapeHtml(staffTxt)}</td>
+      <td><span class="badge ${badgeCls}">${escapeHtml(res)}</span></td>
+      <td style="font-size:11px;">${escapeHtml(r.Details || "")}${r.GeoNote ? ` (${escapeHtml(r.GeoNote)})` : ""}</td>
+      <td style="font-size:10px; font-family:monospace; color:var(--muted);">${escapeHtml(String(r.RefID || "").slice(-10))}</td>
+    </tr>`;
+  }).join("");
+}
+
+async function refreshAuditLog() {
+  if (!serverSecureMode || !adminSessionToken) {
+    showMsg("auditLogStatus", "warn", "Deploy updated Code.gs and unlock Admin to load live server audit log.");
+    return;
+  }
+  const res = await postPayloadToSheet({ action: "getAuditLog", adminToken: adminSessionToken, limit: 150 });
+  if (!res.ok) {
+    showMsg("auditLogStatus", "err", res.reason || "Could not load audit log.");
+    return;
+  }
+  lastServerAuditLog = (res.data && Array.isArray(res.data.auditLog)) ? res.data.auditLog : [];
+  renderAuditLogTable();
+  showMsg("auditLogStatus", "ok", `Loaded ${lastServerAuditLog.length} server audit entries.`);
+}
+
+async function pullAdminState() {
+  if (!serverSecureMode || !adminSessionToken) return;
+  const res = await postPayloadToSheet({ action: "adminGetState", adminToken: adminSessionToken, deviceId: getDeviceId() });
+  if (!res.ok) {
+    if (/Unauthorized/i.test(res.reason || "")) {
+      lockAdmin("Admin session expired. Please unlock again.");
+    }
+    return;
+  }
+  const data = res.data || {};
+  adminRecoveryPending = Boolean(data.recoveryPending);
+  if (data.securityConfig) {
+    state.securityConfig = normalizeSecurityConfig(data.securityConfig);
+  }
+  if (Array.isArray(data.auditLog)) {
+    lastServerAuditLog = data.auditLog;
+  }
+  mergeSheetData(data);
+  saveState();
+  initUI();
 }
 
 function switchAdminTab(tab) {
@@ -4478,16 +4971,36 @@ function changeAdminPin() {
   const nw = document.getElementById("newAdminPin").value.trim();
   const cf = document.getElementById("confirmAdminPin").value.trim();
 
-  if (cur !== String(state.adminPin)) {
-    showMsg("pinChangeMsg", "err", "Current Admin PIN is wrong.");
-    return;
-  }
   if (!/^\d{4,}$/.test(nw)) {
     showMsg("pinChangeMsg", "err", "New PIN must be at least 4 numeric digits.");
     return;
   }
   if (nw !== cf) {
     showMsg("pinChangeMsg", "err", "New PIN and Confirm PIN do not match.");
+    return;
+  }
+  if (serverSecureMode) {
+    if (!adminSessionToken) {
+      showMsg("pinChangeMsg", "err", "Unlock Admin Portal first.");
+      return;
+    }
+    postPayloadToSheet({ action: "adminChangePin", adminToken: adminSessionToken, currentPin: cur, newPin: nw, deviceId: getDeviceId() })
+      .then(res => {
+        if (!res.ok) {
+          showMsg("pinChangeMsg", "err", (res.data && res.data.error) || res.reason || "Could not update Admin PIN.");
+          return;
+        }
+        if (res.data && res.data.adminToken) adminSessionToken = res.data.adminToken;
+        document.getElementById("curAdminPin").value = "";
+        document.getElementById("newAdminPin").value = "";
+        document.getElementById("confirmAdminPin").value = "";
+        refreshAuditLog();
+        showMsg("pinChangeMsg", "ok", "Admin PIN updated securely on server (hashed).");
+      });
+    return;
+  }
+  if (cur !== String(state.adminPin)) {
+    showMsg("pinChangeMsg", "err", "Current Admin PIN is wrong.");
     return;
   }
   state.adminPin = nw;
@@ -4595,10 +5108,10 @@ async function postPayloadToSheet(payload) {
     if (res.ok) {
       try {
         const json = await res.json();
-        if (json && json.ok === false) return { ok: false, reason: json.error || "server-error" };
-        return { ok: true, verified: true };
+        if (json && json.ok === false) return { ok: false, reason: json.error || "server-error", data: json };
+        return { ok: true, verified: true, data: json };
       } catch (_) {
-        return { ok: true, verified: true };
+        return { ok: true, verified: true, data: null };
       }
     }
     return { ok: false, reason: "http-" + res.status };
@@ -4633,28 +5146,48 @@ async function flushSyncQueue() {
     const upserts = state.pendingQueue.filter(q => q.action === "upsertAttendance");
     const others = state.pendingQueue.filter(q => q.action !== "upsertAttendance");
     let anyUnverified = false;
+    let authBlocked = false;
+
+    if (serverSecureMode && !adminSessionToken) {
+      // Admin writes require server-verified session token — keep queue safely for next Admin login
+      if (upserts.length > 0 || others.length > 0) {
+        updateSyncBadge("Admin Login Needed", "warn");
+      }
+      return;
+    }
 
     if (upserts.length > 0) {
       const res = await postPayloadToSheet({
         action: "upsertAttendance",
+        adminToken: adminSessionToken || "",
+        deviceId: getDeviceId(),
         records: upserts.map(u => u.data)
       });
       if (res.ok) {
         const doneKeys = new Set(upserts.map(u => u.opKey));
         state.pendingQueue = state.pendingQueue.filter(q => !doneKeys.has(q.opKey));
         if (!res.verified) anyUnverified = true;
+      } else if (/Unauthorized/i.test(res.reason || "")) {
+        authBlocked = true;
       }
     }
 
     for (const item of others) {
+      if (authBlocked) break;
       let payload = null;
       if (item.action === "deleteAttendance") {
-        payload = { action: "deleteAttendance", recordId: item.data.recordId };
+        payload = { action: "deleteAttendance", adminToken: adminSessionToken || "", deviceId: getDeviceId(), recordId: item.data.recordId };
       } else if (item.action === "syncAllStaff") {
-        payload = { action: "syncAllStaff", staff: item.data.staff };
+        payload = { action: "syncAllStaff", adminToken: adminSessionToken || "", deviceId: getDeviceId(), staff: item.data.staff };
       } else if (item.action === "saveConfig") {
+        if (serverSecureMode && (item.data.key === "adminPin" || item.data.key === "recoveryCode")) {
+          state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
+          continue;
+        }
         payload = {
           action: "saveConfig",
+          adminToken: adminSessionToken || "",
+          deviceId: getDeviceId(),
           key: item.data.key,
           value: item.data.value,
           updatedAt: item.data.updatedAt
@@ -4665,6 +5198,8 @@ async function flushSyncQueue() {
       if (res.ok) {
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
         if (!res.verified) anyUnverified = true;
+      } else if (/Unauthorized/i.test(res.reason || "")) {
+        authBlocked = true;
       } else if (item.action === "saveConfig" && /Unknown action/i.test(res.reason || "")) {
         // Legacy Apps Script doesn't implement saveConfig yet — keep local PIN safe and notify Admin
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
@@ -4677,7 +5212,9 @@ async function flushSyncQueue() {
     }
 
     saveState();
-    if (state.pendingQueue.length > 0) {
+    if (authBlocked) {
+      updateSyncBadge("Admin Login Needed", "warn");
+    } else if (state.pendingQueue.length > 0) {
       updateSyncBadge("Sync: Retry Needed", "warn");
     } else if (anyUnverified) {
       updateSyncBadge("Sync: Sent", "ok");
@@ -4705,6 +5242,21 @@ function pushAllAttendanceToSheet() {
 }
 
 function mergeSheetData(data) {
+  if (data && data.secureBackend === true) {
+    serverSecureMode = true;
+    try { localStorage.setItem(SECURE_MODE_KEY, "1"); localStorage.removeItem(ADMIN_PIN_KEY); } catch (_) {}
+    if (data.adminSetupRequired !== undefined) serverSetupRequired = Boolean(data.adminSetupRequired);
+    if (data.publicSecurity && !adminUnlocked) {
+      const cur = normalizeSecurityConfig(state.securityConfig);
+      state.securityConfig = Object.assign({}, cur, {
+        requireAuthorizedDevice: data.publicSecurity.requireAuthorizedDevice === true,
+        requireDailyCode: data.publicSecurity.requireDailyCode === true,
+        requireGeofence: data.publicSecurity.requireGeofence === true,
+        geofenceRadiusM: Number(data.publicSecurity.geofenceRadiusM) || cur.geofenceRadiusM
+      });
+    }
+  }
+
   const pendingAttendanceIds = new Set(
     state.pendingQueue
       .filter(q => q.action === "upsertAttendance" || q.action === "deleteAttendance")
@@ -4713,7 +5265,7 @@ function mergeSheetData(data) {
   const pendingStaffSync = state.pendingQueue.some(q => q.action === "syncAllStaff");
 
   const pendingPinSync = state.pendingQueue.some(q => q.action === "saveConfig" && q.key === "adminPin");
-  if (!pendingPinSync && data && data.config && data.config.adminPin && data.config.adminPin.value) {
+  if (!serverSecureMode && !pendingPinSync && data && data.config && data.config.adminPin && data.config.adminPin.value) {
     const sheetPin = String(data.config.adminPin.value).trim();
     const sheetPinMs = parseTimestampMs(data.config.adminPin.updatedAt);
     const localPinMs = parseTimestampMs(state.adminPinUpdatedAt);
@@ -4746,8 +5298,8 @@ function mergeSheetData(data) {
         id,
         name: row.Name || row.name || existing.name || "",
         role: row.Role !== undefined ? row.Role : (row.role !== undefined ? row.role : (existing.role || "")),
-        salary: row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || "")),
-        pin: String(row.PIN || row.pin || existing.pin || (1001 + idx)),
+        salary: serverSecureMode && !adminUnlocked ? "" : (row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || ""))),
+        pin: serverSecureMode && !adminUnlocked ? "" : String(row.PIN || row.pin || existing.pin || (1001 + idx)),
         shift: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" }) ? "" : normalizeShiftName(existing.shift),
         weekOff: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" })
           ? ""
@@ -4755,7 +5307,7 @@ function mergeSheetData(data) {
             ? String(row.WeekOff).trim()
             : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || ""))),
         leaveAllowance: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" }) ? 0 : (existing.leaveAllowance !== undefined && existing.leaveAllowance !== "" ? Number(existing.leaveAllowance) : 0),
-        bank: (() => {
+        bank: serverSecureMode && !adminUnlocked ? normalizeBankDetails(null) : (() => {
           const exB = normalizeBankDetails(existing.bank);
           const inB = normalizeBankDetails(row);
           return {
@@ -4851,6 +5403,12 @@ async function pullFromSheet() {
     showMsg("sheetSyncMsg", "err", "Please enter a valid Google Sheets Web App URL.");
     return;
   }
+  if (serverSecureMode && adminUnlocked && adminSessionToken) {
+    await pullAdminState();
+    updateSyncBadge("Sync: Connected", "ok");
+    showMsg("sheetSyncMsg", "ok", "Admin data synced safely from Google Sheet.");
+    return;
+  }
   try {
     updateSyncBadge("Sync: Pulling...", "");
     const res = await fetch(state.sheetUrl);
@@ -4859,6 +5417,7 @@ async function pullFromSheet() {
     mergeSheetData(data);
     saveState();
     initUI();
+    if (isAdminEntryMode && !adminUnlocked) updateAdminLoginModeUI();
     updateSyncBadge("Sync: Connected", "ok");
     showMsg("sheetSyncMsg", "ok", "Synced safely from Google Sheet (newer local edits preserved).");
   } catch (err) {
@@ -5044,6 +5603,9 @@ loadState();
 initUI();
 hydratePhotosAndMigrateLegacy();
 hydrateAdminConfigFromIDB();
+if (isAdminEntryMode) {
+  showView("admin");
+}
 syncNow();
 
 function isStandaloneApp() {
