@@ -852,7 +852,7 @@
           <option value="hi">हिन्दी</option>
         </select>
       </div>
-      <div class="nav-switch" role="tablist" aria-label="Mode">
+      <div id="navSwitch" class="nav-switch hidden" role="tablist" aria-label="Mode">
         <button id="navKiosk" class="nav-btn active" type="button" onclick="showView('kiosk')">Kiosk</button>
         <button id="navAdmin" class="nav-btn ghost hidden" type="button" onclick="showView('admin')">Admin</button>
       </div>
@@ -1090,6 +1090,8 @@
                 <th>Staff Name</th>
                 <th>Designation</th>
                 <th>Shift</th>
+                <th>Off</th>
+                <th>Leave/Mo</th>
                 <th>Status</th>
                 <th>OT Hrs</th>
               </tr>
@@ -1201,9 +1203,6 @@
                 <th>Designation</th>
                 <th>Salary (₹)</th>
                 <th>PIN</th>
-                <th>Shift</th>
-                <th>Off</th>
-                <th>Leave/Mo</th>
                 <th>Bank</th>
                 <th>Active</th>
                 <th>Save</th>
@@ -2592,6 +2591,8 @@ function cancelResetTestData() {
 
 function updateAdminVisibilityUI() {
   const showAdminBtn = isAdminEntryMode || adminUnlocked;
+  const navSwitch = document.getElementById("navSwitch");
+  if (navSwitch) navSwitch.classList.toggle("hidden", !showAdminBtn);
   const navAdmin = document.getElementById("navAdmin");
   if (navAdmin) navAdmin.classList.toggle("hidden", !showAdminBtn);
   const unlockBtn = document.getElementById("btnOutletAdminUnlock");
@@ -4119,6 +4120,8 @@ function renderRosterTable() {
   visibleStaff.forEach((st, idx) => {
     const rec = state.attendance.find(r => r.Date === date && r.StaffID === st.id) || {};
     const curShift = rec.Shift ? normalizeShiftName(rec.Shift) : "";
+    const curWeekOff = st.weekOff || "";
+    const curLeave = st.leaveAllowance !== undefined && st.leaveAllowance !== "" ? Number(st.leaveAllowance) : 0;
     const curStatus = isOffStatus(rec.Status) ? "OFF" : (rec.Status || "");
     const curOT = rec.OvertimeHours || 0;
 
@@ -4126,23 +4129,54 @@ function renderRosterTable() {
     const btnsHtml = statuses.map(s =>
       `<button type="button" class="r-btn ${curStatus === s.code ? "active" : ""}" onclick="setRosterStatus('${escapeHtml(date)}','${escapeHtml(st.id)}','${s.code}')">${s.label}</button>`
     ).join("");
+    const weekOffOpts = `<option value="">No Off</option>` + WEEK_DAYS.map(d =>
+      `<option value="${d}" ${curWeekOff === d ? "selected" : ""}>${d}</option>`
+    ).join("");
 
     tr.innerHTML = `
       <td>${idx + 1}</td>
       <td><strong>${escapeHtml(st.name)}</strong>${st.active === false ? ' <span class="badge b-A">Inactive</span>' : ''}</td>
       <td>${escapeHtml(st.role || "-")}</td>
       <td>
-        <select onchange="setRosterShift('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px; width:104px;">
+        <select onchange="setRosterShift('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px; width:100px;">
           <option value="" ${curShift === "" ? "selected" : ""}>—</option>
           <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
           <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
         </select>
+      </td>
+      <td style="text-align:center;">
+        <select onchange="setRosterWeekOff('${escapeHtml(st.id)}',this.value)" style="padding:5px 6px; font-size:12px; width:78px;">${weekOffOpts}</select>
+      </td>
+      <td style="text-align:center;">
+        <input type="number" min="0" max="31" value="${escapeHtml(curLeave)}" onchange="setRosterLeaveAllowance('${escapeHtml(st.id)}',this.value)" style="width:54px; padding:5px 6px; font-size:12px;" />
       </td>
       <td><div class="roster-group">${btnsHtml}</div></td>
       <td><input type="number" step="0.5" min="0" value="${escapeHtml(curOT)}" onchange="setRosterOT('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="width:68px; padding:5px 6px; font-size:12px;" /></td>
     `;
     tbody.appendChild(tr);
   });
+}
+
+function setRosterWeekOff(staffId, dayVal) {
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st || isExcludedFromRoster(st)) return;
+  st.weekOff = WEEK_DAYS.includes(dayVal) ? dayVal : "";
+  saveState();
+  renderRosterTable();
+  renderTodaySummary();
+  renderPayrollTable();
+  showMsg("rosterMsg", "ok", `${st.name} weekly OFF set to ${st.weekOff || "No Off"} (queued for sync).`);
+  enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
+}
+
+function setRosterLeaveAllowance(staffId, val) {
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st || isExcludedFromRoster(st)) return;
+  st.leaveAllowance = Math.max(0, Math.min(31, Number(val) || 0));
+  saveState();
+  renderPayrollTable();
+  renderAnalyticsPanel();
+  showMsg("rosterMsg", "ok", `${st.name} Leave/Mo set to ${st.leaveAllowance}.`);
 }
 
 function setRosterStatus(date, staffId, status) {
@@ -4496,30 +4530,11 @@ function renderStaffTable() {
   const tbody = document.getElementById("staffTableBody");
   tbody.innerHTML = "";
   state.staff.forEach((st, i) => {
-    const noShift = isExcludedFromRoster(st);
-    const curShift = noShift ? "" : normalizeShiftName(st.shift);
-    const curWeekOff = st.weekOff || "";
-    const curLeave = noShift ? 0 : (st.leaveAllowance !== undefined && st.leaveAllowance !== "" ? Number(st.leaveAllowance) : 0);
     const bankSaved = hasBankDetails(st);
     const bankLabel = getBankButtonLabel(st);
     const bankBtnStyle = bankSaved
       ? "background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; white-space:nowrap;"
       : "white-space:nowrap;";
-    const weekOffOpts = `<option value="">No Off</option>` + WEEK_DAYS.map(d =>
-      `<option value="${d}" ${curWeekOff === d ? "selected" : ""}>${d}</option>`
-    ).join("");
-    const shiftCellHtml = noShift
-      ? `<span style="color:var(--muted); font-size:12px;">—</span>`
-      : `<select id="sshift_${i}" style="padding:5px 6px; font-size:12px; width:105px;">
-          <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
-          <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
-        </select>`;
-    const weekOffCellHtml = noShift
-      ? `<span style="color:var(--muted); font-size:12px;">—</span>`
-      : `<select id="swoff_${i}" style="padding:5px 6px; font-size:12px; width:78px;">${weekOffOpts}</select>`;
-    const leaveCellHtml = noShift
-      ? `<span style="color:var(--muted); font-size:12px;">—</span>`
-      : `<input id="sleave_${i}" type="number" min="0" max="31" value="${escapeHtml(curLeave)}" style="width:54px; padding:5px 6px; font-size:12px;" />`;
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
@@ -4528,9 +4543,6 @@ function renderStaffTable() {
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
-      <td style="text-align:center;">${shiftCellHtml}</td>
-      <td style="text-align:center;">${weekOffCellHtml}</td>
-      <td style="text-align:center;">${leaveCellHtml}</td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td><button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button></td>
