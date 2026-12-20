@@ -12,7 +12,7 @@
  *   require a valid server-issued adminToken.
  * - Employee punches MUST go through action: "kioskPunch", which uses Google server
  *   time (Asia/Kolkata), verifies Staff PIN (with 3-try/60s lockout), Device Lock,
- *   Daily Outlet Code, GPS Geofence, and HARD-BLOCKS OFF/Absent & WeekOff punches.
+ *   Outlet QR Token, GPS Geofence, and HARD-BLOCKS OFF/Absent & WeekOff punches.
  * - Every punch, blocked attempt, and Admin action is appended to an immutable
  *   AuditLog sheet with a unique #RefID.
  */
@@ -326,6 +326,18 @@ function issueAdminToken_() {
   return token;
 }
 
+function ensureQrTokens_(sec) {
+  let changed = false;
+  ["Cloud 9", "Navras"].forEach(name => {
+    if (!sec.outlets[name]) sec.outlets[name] = { lat: "", lng: "", qrToken: "" };
+    if (!sec.outlets[name].qrToken) {
+      sec.outlets[name].qrToken = randomCode_(10);
+      changed = true;
+    }
+  });
+  return changed;
+}
+
 function getSecurityConfig_(ss) {
   const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
   const map = configSheetToMap_(cfgSh);
@@ -340,43 +352,36 @@ function getSecurityConfig_(ss) {
   const outletsSrc = raw.outlets && typeof raw.outlets === "object" ? raw.outlets : {};
   const c9 = outletsSrc["Cloud 9"] || {};
   const nv = outletsSrc["Navras"] || {};
-  return {
+  const sec = {
     requireAuthorizedDevice: raw.requireAuthorizedDevice === true,
     authorizedDevices: Array.isArray(raw.authorizedDevices)
       ? raw.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean)
       : [],
-    requireDailyCode: raw.requireDailyCode === true,
-    dailyCodeSecret: String(raw.dailyCodeSecret || "GNDEFAULT").trim(),
+    requireQrScan: raw.requireQrScan === true,
     requireGeofence: raw.requireGeofence === true,
     geofenceRadiusM: Math.max(20, Math.min(2000, Number(raw.geofenceRadiusM) || 100)),
     outlets: {
-      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim() },
-      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim() }
+      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim(), qrToken: String(c9.qrToken || "").trim().toUpperCase() },
+      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim(), qrToken: String(nv.qrToken || "").trim().toUpperCase() }
     },
     lateCutoff: String(raw.lateCutoff || "10:15").trim(),
     standardShiftHours: Number(raw.standardShiftHours) || 9,
     updatedAt: String(raw.updatedAt || (map.securityConfig && map.securityConfig.updatedAt) || "")
   };
+  if (ensureQrTokens_(sec)) {
+    sec.updatedAt = new Date().toISOString();
+    saveConfigValue_(cfgSh, "securityConfig", JSON.stringify(sec), sec.updatedAt);
+  }
+  return sec;
 }
 
 function getPublicSecurity_(sec) {
   return {
     requireAuthorizedDevice: sec.requireAuthorizedDevice === true,
-    requireDailyCode: sec.requireDailyCode === true,
+    requireQrScan: sec.requireQrScan === true,
     requireGeofence: sec.requireGeofence === true,
     geofenceRadiusM: sec.geofenceRadiusM
   };
-}
-
-function computeDailyOutletCode_(secret, dateStr) {
-  const seed = String(dateStr || "") + "|" + String(secret || "") + "|SHARED";
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    // 32-bit FNV-1a multiply compatible with all JS engines
-    hash = (hash + (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24)) >>> 0;
-  }
-  return String(hash % 10000).padStart(4, "0");
 }
 
 function sanitizePublicStaff_(rows) {
@@ -716,6 +721,27 @@ function doPost(e) {
       return jsonOut_({ ok: true, staff: updated });
     }
 
+    if (action === "rotateQrToken") {
+      const targetOutlet = String(payload.outlet || "ALL");
+      const sec = getSecurityConfig_(ss);
+      const list = (targetOutlet === "Cloud 9" || targetOutlet === "Navras") ? [targetOutlet] : ["Cloud 9", "Navras"];
+      list.forEach(name => {
+        if (!sec.outlets[name]) sec.outlets[name] = { lat: "", lng: "", qrToken: "" };
+        sec.outlets[name].qrToken = randomCode_(10);
+      });
+      sec.updatedAt = clk.iso;
+      const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+      saveConfigValue_(cfgSh, "securityConfig", JSON.stringify(sec), clk.iso);
+      appendAudit_(ss, {
+        action: "ADMIN_QR_ROTATED",
+        outlet: list.join(", "),
+        result: "OK",
+        details: "Rotated outlet QR token(s) for " + list.join(", "),
+        deviceId: payload.deviceId || ""
+      });
+      return jsonOut_({ ok: true, securityConfig: sec });
+    }
+
     if (action === "saveConfig") {
       const key = String(payload.key || "");
       if (key === "adminPin" || key === "recoveryCode") {
@@ -761,7 +787,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const type = String(payload.type || "").toUpperCase() === "OUT" ? "OUT" : "IN";
   const outlet = String(payload.outlet || "").trim() === "Navras" ? "Navras" : "Cloud 9";
   const deviceId = String(payload.deviceId || "").trim();
-  const enteredCode = String(payload.outletCode || "").trim();
+  const qrToken = String(payload.qrToken || "").trim().toUpperCase();
   const sec = getSecurityConfig_(ss);
 
   // Guard 1: Authorized Kiosk Device Lock (server-enforced)
@@ -849,20 +875,32 @@ function handleKioskPunch_(ss, props, payload, clk) {
   props.deleteProperty(failKey);
   props.deleteProperty(lockKey);
 
-  // Guard 4: Daily Outlet Code (server-enforced)
-  if (sec.requireDailyCode) {
-    const expectedCode = computeDailyOutletCode_(sec.dailyCodeSecret, clk.dateStr);
-    if (!enteredCode || !safeEqual_(enteredCode, expectedCode)) {
+  // Guard 4: Outlet QR Code verification (server-enforced — replaces Counter PIN)
+  if (sec.requireQrScan) {
+    const expectedToken = String((sec.outlets[outlet] && sec.outlets[outlet].qrToken) || "").trim().toUpperCase();
+    if (!qrToken) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_" + type,
         staffId,
         staffName,
         outlet,
-        result: "BLOCKED_DAILY_CODE",
-        details: "Wrong or missing Daily Outlet Code.",
+        result: "BLOCKED_NO_QR",
+        details: "Punch attempted without scanning outlet QR code.",
         deviceId
       });
-      return jsonOut_({ ok: false, refId, error: "Invalid Daily Outlet Code. Check today's counter code." });
+      return jsonOut_({ ok: false, refId, error: "Please scan the " + outlet + " QR code at the counter to punch." });
+    }
+    if (!expectedToken || !safeEqual_(qrToken, expectedToken)) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_BAD_QR",
+        details: "Invalid or expired QR token for " + outlet + ".",
+        deviceId
+      });
+      return jsonOut_({ ok: false, refId, error: "Invalid or outdated QR code for " + outlet + ". Scan the latest counter QR card." });
     }
   }
 

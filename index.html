@@ -920,10 +920,7 @@
           This device is not authorized for Staff Kiosk check-in. Ask Admin to authorize this device in Settings.
         </div>
 
-        <div id="kioskOutletCodeField" class="field hidden">
-          <label for="kioskOutletCode">Daily Outlet Code (from Counter)</label>
-          <input id="kioskOutletCode" type="text" inputmode="numeric" maxlength="4" placeholder="4-digit outlet code" autocomplete="off" style="text-align:center; letter-spacing:6px; font-weight:700;" />
-        </div>
+        <div id="kioskQrStatusBadge" class="hidden" style="margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center;"></div>
 
         <div class="field">
           <label for="kioskPin" id="kioskPinLbl">4-Digit Staff PIN</label>
@@ -1456,20 +1453,32 @@
             </div>
 
             <div class="sub-card" style="margin:0;">
-              <strong style="font-size:13px;">2. Daily Outlet Code (Counter PIN)</strong>
+              <strong style="font-size:13px;">2. Outlet QR Code Punching</strong>
               <div class="field" style="margin-top:8px;">
                 <label class="inline-check">
-                  <input id="secRequireDailyCode" type="checkbox" />
-                  Require daily 4-digit outlet code to punch
+                  <input id="secRequireQrScan" type="checkbox" />
+                  Require scanning outlet QR code to punch
                 </label>
               </div>
-              <div style="font-size:12px; line-height:1.7; margin-bottom:8px;">
-                Today's Code (Cloud 9 &amp; Navras): <code id="dailyCodeShared" style="font-size:16px; font-weight:800; color:var(--primary); letter-spacing:2px;">----</code>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center;">
+                  <div style="font-size:11px; font-weight:800; color:var(--primary); margin-bottom:4px;">Cloud 9 QR</div>
+                  <div id="adminQrCloud9" style="display:flex; justify-content:center; align-items:center; min-height:110px;"></div>
+                  <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Cloud 9')">PNG</button>
+                    <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Cloud 9')">Rotate</button>
+                  </div>
+                </div>
+                <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center;">
+                  <div style="font-size:11px; font-weight:800; color:var(--primary); margin-bottom:4px;">Navras QR</div>
+                  <div id="adminQrNavras" style="display:flex; justify-content:center; align-items:center; min-height:110px;"></div>
+                  <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Navras')">PNG</button>
+                    <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Navras')">Rotate</button>
+                  </div>
+                </div>
               </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="copyDailyCodes()">Copy Code</button>
-                <button type="button" class="btn btn-warn btn-sm" onclick="rotateDailyCodeSecret()">Rotate Code</button>
-              </div>
+              <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="openPrintableQrCards()">Open Printable QR Cards</button>
             </div>
 
             <div class="sub-card" style="margin:0;">
@@ -1707,6 +1716,7 @@ let serverSetupRequired = false;
 let adminSessionToken = "";
 let adminRecoveryPending = false;
 let isAdminEntryMode = false;
+let scannedQrToken = "";
 let lastServerAuditLog = [];
 let brandTapCount = 0;
 let brandTapTimer = null;
@@ -1750,9 +1760,9 @@ function generateRecoveryCode() {
   return `GNH-${part()}-${part()}`;
 }
 
-function generateDailySecret() {
+function generateQrToken() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
 }
 
 let cachedDeviceId = "";
@@ -1777,13 +1787,12 @@ function createDefaultSecurityConfig() {
   return {
     requireAuthorizedDevice: false,
     authorizedDevices: [],
-    requireDailyCode: false,
-    dailyCodeSecret: generateDailySecret(),
+    requireQrScan: false,
     requireGeofence: false,
     geofenceRadiusM: 100,
     outlets: {
-      "Cloud 9": { lat: "", lng: "" },
-      "Navras": { lat: "", lng: "" }
+      "Cloud 9": { lat: "", lng: "", qrToken: generateQrToken() },
+      "Navras": { lat: "", lng: "", qrToken: generateQrToken() }
     },
     updatedAt: ""
   };
@@ -1791,7 +1800,6 @@ function createDefaultSecurityConfig() {
 
 function normalizeSecurityConfig(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
-  const def = createDefaultSecurityConfig();
   const outletsSrc = src.outlets && typeof src.outlets === "object" ? src.outlets : {};
   const c9 = outletsSrc["Cloud 9"] || {};
   const nv = outletsSrc["Navras"] || {};
@@ -1800,27 +1808,30 @@ function normalizeSecurityConfig(raw) {
     authorizedDevices: Array.isArray(src.authorizedDevices)
       ? [...new Set(src.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean))]
       : [],
-    requireDailyCode: src.requireDailyCode === true,
-    dailyCodeSecret: String(src.dailyCodeSecret || def.dailyCodeSecret).trim(),
+    requireQrScan: src.requireQrScan === true,
     requireGeofence: src.requireGeofence === true,
     geofenceRadiusM: Math.max(20, Math.min(2000, Number(src.geofenceRadiusM) || 100)),
     outlets: {
-      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim() },
-      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim() }
+      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim(), qrToken: String(c9.qrToken || "").trim().toUpperCase() },
+      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim(), qrToken: String(nv.qrToken || "").trim().toUpperCase() }
     },
     updatedAt: String(src.updatedAt || "")
   };
 }
 
-function getTodayOutletCode(outlet, dateStr) {
-  const cfg = normalizeSecurityConfig(state && state.securityConfig);
-  const seed = `${dateStr || todayStr()}|${cfg.dailyCodeSecret}|SHARED`;
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619) >>> 0;
+function buildSignedOutletQrUrl(outlet, qrToken) {
+  const base = (typeof window !== "undefined" && window.location && /^https?:/.test(window.location.origin))
+    ? `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}`
+    : "https://skol04061996.github.io/G.N-Hospitality/";
+  try {
+    const url = new URL(base);
+    url.searchParams.set("outlet", outlet);
+    url.searchParams.set("lock", "1");
+    if (qrToken) url.searchParams.set("qr", qrToken);
+    return url.toString();
+  } catch (_) {
+    return `${base}?outlet=${encodeURIComponent(outlet)}&lock=1${qrToken ? `&qr=${encodeURIComponent(qrToken)}` : ""}`;
   }
-  return String(hash % 10000).padStart(4, "0");
 }
 
 function isCurrentDeviceAuthorized() {
@@ -2300,11 +2311,10 @@ function compactStateForLocalStorage(srcState) {
       ? {
           requireAuthorizedDevice: secCfg.requireAuthorizedDevice,
           authorizedDevices: [],
-          requireDailyCode: secCfg.requireDailyCode,
-          dailyCodeSecret: "",
+          requireQrScan: secCfg.requireQrScan,
           requireGeofence: secCfg.requireGeofence,
           geofenceRadiusM: secCfg.geofenceRadiusM,
-          outlets: { "Cloud 9": { lat: "", lng: "" }, "Navras": { lat: "", lng: "" } },
+          outlets: { "Cloud 9": { lat: "", lng: "", qrToken: "" }, "Navras": { lat: "", lng: "", qrToken: "" } },
           updatedAt: secCfg.updatedAt
         }
       : secCfg,
@@ -2406,9 +2416,10 @@ function loadState() {
     } catch (_) {}
   }
 
-  // Apply QR ?outlet= / ?lock=1 and private ?admin=1 entry parameters
+  // Apply QR ?outlet= / ?lock=1 / ?qr=TOKEN and private ?admin=1 entry parameters
   outletLockedByQr = false;
   isAdminEntryMode = false;
+  scannedQrToken = "";
   try {
     const params = new URLSearchParams(window.location.search);
     if (params.get("admin") === "1") {
@@ -2416,6 +2427,16 @@ function loadState() {
     }
     const qOutlet = (params.get("outlet") || "").trim().toLowerCase();
     const qLock = params.get("lock");
+    const qToken = (params.get("qr") || "").trim().toUpperCase();
+    if (qToken && /^[A-Z0-9]{6,}$/.test(qToken)) {
+      scannedQrToken = qToken;
+      // Strip secret QR token from address bar so it isn't saved in bookmarks/history
+      if (typeof window !== "undefined" && window.history && window.history.replaceState) {
+        params.delete("qr");
+        const qs = params.toString();
+        window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : "") + (window.location.hash || ""));
+      }
+    }
     let matchedOutlet = "";
     if (qOutlet === "cloud 9" || qOutlet === "cloud9") matchedOutlet = "Cloud 9";
     else if (qOutlet === "navras") matchedOutlet = "Navras";
@@ -2968,8 +2989,8 @@ function updateSecurityUI() {
 
   const reqDev = document.getElementById("secRequireDevice");
   if (reqDev) reqDev.checked = cfg.requireAuthorizedDevice;
-  const reqCode = document.getElementById("secRequireDailyCode");
-  if (reqCode) reqCode.checked = cfg.requireDailyCode;
+  const reqQr = document.getElementById("secRequireQrScan");
+  if (reqQr) reqQr.checked = cfg.requireQrScan;
   const reqGeo = document.getElementById("secRequireGeofence");
   if (reqGeo) reqGeo.checked = cfg.requireGeofence;
   const radEl = document.getElementById("secGeoRadius");
@@ -2983,9 +3004,6 @@ function updateSecurityUI() {
   const nvLng = document.getElementById("geoNvLng");
   if (nvLng) nvLng.value = cfg.outlets["Navras"].lng;
 
-  const codeShared = document.getElementById("dailyCodeShared");
-  if (codeShared) codeShared.textContent = getTodayOutletCode();
-
   const lockBanner = document.getElementById("kioskDeviceLockBanner");
   if (lockBanner) lockBanner.classList.toggle("hidden", isAuth);
   const btnIn = document.getElementById("btnCheckIn");
@@ -2993,8 +3011,21 @@ function updateSecurityUI() {
   if (btnIn) btnIn.disabled = !isAuth;
   if (btnOut) btnOut.disabled = !isAuth;
 
-  const codeField = document.getElementById("kioskOutletCodeField");
-  if (codeField) codeField.classList.toggle("hidden", !cfg.requireDailyCode);
+  const qrBadge = document.getElementById("kioskQrStatusBadge");
+  if (qrBadge) {
+    if (scannedQrToken) {
+      qrBadge.textContent = `✓ ${state.kioskOutlet} Outlet QR verified — ready to punch`;
+      qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;";
+      qrBadge.classList.remove("hidden");
+    } else if (cfg.requireQrScan) {
+      qrBadge.textContent = `Scan the ${state.kioskOutlet} QR code at the counter with your phone camera to punch.`;
+      qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#fffbeb; color:#92400e; border:1px solid #fde68a;";
+      qrBadge.classList.remove("hidden");
+    } else {
+      qrBadge.classList.add("hidden");
+    }
+  }
+  if (adminUnlocked) renderAdminQrCodes();
 }
 
 function requestRandomizeStaffPins() {
@@ -3079,17 +3110,15 @@ function saveSecurityConfig() {
     return;
   }
   cfg.requireAuthorizedDevice = wantDeviceLock;
-  cfg.requireDailyCode = Boolean(document.getElementById("secRequireDailyCode").checked);
+  cfg.requireQrScan = Boolean(document.getElementById("secRequireQrScan").checked);
   cfg.requireGeofence = Boolean(document.getElementById("secRequireGeofence").checked);
   cfg.geofenceRadiusM = Math.max(20, Math.min(2000, Number(document.getElementById("secGeoRadius").value) || 100));
-  cfg.outlets["Cloud 9"] = {
-    lat: document.getElementById("geoC9Lat").value.trim(),
-    lng: document.getElementById("geoC9Lng").value.trim()
-  };
-  cfg.outlets["Navras"] = {
-    lat: document.getElementById("geoNvLat").value.trim(),
-    lng: document.getElementById("geoNvLng").value.trim()
-  };
+  cfg.outlets["Cloud 9"].lat = document.getElementById("geoC9Lat").value.trim();
+  cfg.outlets["Cloud 9"].lng = document.getElementById("geoC9Lng").value.trim();
+  if (!cfg.outlets["Cloud 9"].qrToken) cfg.outlets["Cloud 9"].qrToken = generateQrToken();
+  cfg.outlets["Navras"].lat = document.getElementById("geoNvLat").value.trim();
+  cfg.outlets["Navras"].lng = document.getElementById("geoNvLng").value.trim();
+  if (!cfg.outlets["Navras"].qrToken) cfg.outlets["Navras"].qrToken = generateQrToken();
   if (cfg.requireGeofence) {
     const c9Ok = cfg.outlets["Cloud 9"].lat !== "" && cfg.outlets["Cloud 9"].lng !== "";
     const nvOk = cfg.outlets["Navras"].lat !== "" && cfg.outlets["Navras"].lng !== "";
@@ -3143,18 +3172,99 @@ function revokeCurrentDevice() {
   showMsg("securityConfigMsg", "warn", `Device ${id} removed from authorized list.`);
 }
 
-function rotateDailyCodeSecret() {
-  const cfg = normalizeSecurityConfig(state.securityConfig);
-  cfg.dailyCodeSecret = generateDailySecret();
-  state.securityConfig = cfg;
-  pushSecurityConfigToSheet();
-  showMsg("securityConfigMsg", "ok", `Generated new daily code for Cloud 9 & Navras: ${getTodayOutletCode()}.`);
+let qrLibPromise = null;
+function ensureQrLib() {
+  if (typeof QRCode !== "undefined") return Promise.resolve(true);
+  if (qrLibPromise) return qrLibPromise;
+  if (typeof document === "undefined" || !document.head) return Promise.resolve(false);
+  qrLibPromise = new Promise(resolve => {
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    sc.onload = () => resolve(typeof QRCode !== "undefined");
+    sc.onerror = () => resolve(false);
+    document.head.appendChild(sc);
+  });
+  return qrLibPromise;
 }
 
-function copyDailyCodes() {
-  const text = `GN Hospitality Daily Outlet Code (${todayStr()})\nCloud 9 & Navras: ${getTodayOutletCode()}`;
-  copyTextSafe(text);
-  showMsg("securityConfigMsg", "ok", "Daily outlet code copied!");
+function renderAdminQrCodes() {
+  const c9El = document.getElementById("adminQrCloud9");
+  const nvEl = document.getElementById("adminQrNavras");
+  if (!c9El && !nvEl) return;
+  if (!adminUnlocked) return;
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  ensureQrLib().then(ok => {
+    if (!ok) {
+      if (c9El) c9El.innerHTML = `<span style="font-size:10px; color:var(--muted);">QR lib offline</span>`;
+      if (nvEl) nvEl.innerHTML = `<span style="font-size:10px; color:var(--muted);">QR lib offline</span>`;
+      return;
+    }
+    if (c9El) {
+      c9El.innerHTML = "";
+      new QRCode(c9El, { text: buildSignedOutletQrUrl("Cloud 9", cfg.outlets["Cloud 9"].qrToken), width: 108, height: 108 });
+    }
+    if (nvEl) {
+      nvEl.innerHTML = "";
+      new QRCode(nvEl, { text: buildSignedOutletQrUrl("Navras", cfg.outlets["Navras"].qrToken), width: 108, height: 108 });
+    }
+  });
+}
+
+async function rotateOutletQr(outlet) {
+  if (serverSecureMode) {
+    if (!adminSessionToken) {
+      showMsg("securityConfigMsg", "err", "Unlock Admin Portal first.");
+      return;
+    }
+    const res = await postPayloadToSheet({ action: "rotateQrToken", adminToken: adminSessionToken, outlet, deviceId: getDeviceId() });
+    if (!res.ok) {
+      showMsg("securityConfigMsg", "err", res.reason || "Could not rotate QR code.");
+      return;
+    }
+    if (res.data && res.data.securityConfig) {
+      state.securityConfig = normalizeSecurityConfig(res.data.securityConfig);
+    }
+    saveState();
+    renderAdminQrCodes();
+    refreshAuditLog();
+    showMsg("securityConfigMsg", "ok", `Rotated ${outlet} QR code! Old printed card is now invalid — reprint or download PNG.`);
+    return;
+  }
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  if (!cfg.outlets[outlet]) cfg.outlets[outlet] = { lat: "", lng: "", qrToken: "" };
+  cfg.outlets[outlet].qrToken = generateQrToken();
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", `Rotated ${outlet} QR code! Old printed card is now invalid — reprint or download PNG.`);
+}
+
+function downloadAdminQrPng(outlet) {
+  const box = document.getElementById(outlet === "Cloud 9" ? "adminQrCloud9" : "adminQrNavras");
+  if (!box) return;
+  const canvas = box.querySelector && box.querySelector("canvas");
+  const img = box.querySelector && box.querySelector("img");
+  const dataUrl = canvas ? canvas.toDataURL("image/png") : (img ? img.src : "");
+  if (!dataUrl) {
+    showMsg("securityConfigMsg", "warn", "QR image not ready yet. Check internet and reopen Settings.");
+    return;
+  }
+  const fname = outlet === "Cloud 9" ? "GN-QR-Cloud9.png" : "GN-QR-Navras.png";
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showMsg("securityConfigMsg", "ok", `Downloaded ${fname}. Print and place at ${outlet} counter.`);
+}
+
+function openPrintableQrCards() {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  const c9 = encodeURIComponent(cfg.outlets["Cloud 9"].qrToken || "");
+  const nv = encodeURIComponent(cfg.outlets["Navras"].qrToken || "");
+  const target = `qr_generator.html#c9=${c9}&nv=${nv}`;
+  if (typeof window !== "undefined" && window.open) window.open(target, "_blank", "noopener");
+  else if (typeof window !== "undefined" && window.location) window.location.href = target;
 }
 
 function captureOutletGps(outlet) {
@@ -3212,19 +3322,17 @@ function handlePunch(type, forceConfirm, geoInfo) {
 
   const date = todayStr();
   const outlet = state.kioskOutlet;
-  const codeEl = document.getElementById("kioskOutletCode");
-  const enteredCode = codeEl ? codeEl.value.trim() : "";
 
-  // Guard 0b: Daily Outlet Code (Counter PIN — server verifies when secureBackend is active)
-  if (cfg.requireDailyCode) {
-    if (!/^\d{4}$/.test(enteredCode)) {
-      showMsg("kioskMsg", "err", `Enter today's 4-digit Daily Outlet Code.`);
+  // Guard 0b: Outlet QR Code verification (server verifies token when secureBackend is active)
+  if (cfg.requireQrScan) {
+    if (!scannedQrToken) {
+      showMsg("kioskMsg", "err", `Please scan the ${outlet} QR code at the counter to punch.`);
       return;
     }
     if (!serverSecureMode) {
-      const expectedCode = getTodayOutletCode(outlet, date);
-      if (enteredCode !== expectedCode) {
-        showMsg("kioskMsg", "err", `Invalid Daily Outlet Code. Check today's counter code.`);
+      const expectedQr = String((cfg.outlets[outlet] && cfg.outlets[outlet].qrToken) || "").trim().toUpperCase();
+      if (expectedQr && scannedQrToken !== expectedQr) {
+        showMsg("kioskMsg", "err", `Invalid QR code for ${outlet}. Scan the latest counter QR card.`);
         return;
       }
     }
@@ -3295,7 +3403,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
       pin,
       type,
       outlet,
-      outletCode: enteredCode,
+      qrToken: scannedQrToken,
       lat: geoInfo && geoInfo.lat !== undefined ? geoInfo.lat : null,
       lng: geoInfo && geoInfo.lng !== undefined ? geoInfo.lng : null,
       deviceId: getDeviceId(),
@@ -3324,7 +3432,6 @@ function handlePunch(type, forceConfirm, geoInfo) {
           return;
         }
         clearPin();
-        if (codeEl) codeEl.value = "";
         const refTag = data.refId ? ` (Ref: #${data.refId})` : "";
         const errText = (data.error || res.reason || "Punch rejected by server.") + refTag;
         showMsg("kioskMsg", "err", errText);
@@ -3345,7 +3452,8 @@ function handlePunch(type, forceConfirm, geoInfo) {
         if (state.deletedIds[data.record.RecordID]) delete state.deletedIds[data.record.RecordID];
       }
       clearPin();
-      if (codeEl) codeEl.value = "";
+      scannedQrToken = "";
+      updateSecurityUI();
       saveState();
       renderTodaySummary();
       renderRosterTable();
@@ -3476,8 +3584,8 @@ function handlePunch(type, forceConfirm, geoInfo) {
   }
 
   clearPin();
-  const codeClearEl = document.getElementById("kioskOutletCode");
-  if (codeClearEl) codeClearEl.value = "";
+  scannedQrToken = "";
+  updateSecurityUI();
   saveState();
   renderTodaySummary();
   renderRosterTable();
@@ -5336,7 +5444,7 @@ function mergeSheetData(data) {
       const cur = normalizeSecurityConfig(state.securityConfig);
       state.securityConfig = Object.assign({}, cur, {
         requireAuthorizedDevice: data.publicSecurity.requireAuthorizedDevice === true,
-        requireDailyCode: data.publicSecurity.requireDailyCode === true,
+        requireQrScan: data.publicSecurity.requireQrScan === true,
         requireGeofence: data.publicSecurity.requireGeofence === true,
         geofenceRadiusM: Number(data.publicSecurity.geofenceRadiusM) || cur.geofenceRadiusM
       });

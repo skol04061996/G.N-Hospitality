@@ -43,39 +43,64 @@
   <div class="cards">
     <div class="card">
       <div class="outlet">CLOUD 9</div>
-      <div class="hint">GN Hospitality Staff Attendance Kiosk</div>
+      <div class="hint">Scan to Check-In / Check-Out at Cloud 9</div>
       <div id="qrCloud9" class="qr-box"></div>
+      <div style="display:flex; gap:8px; justify-content:center; margin-top:8px;">
+        <button type="button" onclick="downloadCardPng('Cloud 9')">Download PNG</button>
+        <button type="button" onclick="copyOutletUrl('Cloud 9')" style="background:#475569;">Copy Link</button>
+      </div>
       <div id="urlLabel1" class="url-txt"></div>
     </div>
     <div class="card">
       <div class="outlet">NAVRAS</div>
-      <div class="hint">GN Hospitality Staff Attendance Kiosk</div>
+      <div class="hint">Scan to Check-In / Check-Out at Navras</div>
       <div id="qrNavras" class="qr-box"></div>
+      <div style="display:flex; gap:8px; justify-content:center; margin-top:8px;">
+        <button type="button" onclick="downloadCardPng('Navras')">Download PNG</button>
+        <button type="button" onclick="copyOutletUrl('Navras')" style="background:#475569;">Copy Link</button>
+      </div>
       <div id="urlLabel2" class="url-txt"></div>
     </div>
   </div>
 </div>
 <script>
-function buildOutletUrl(base, outlet, lockOutlet) {
+function getHashTokens() {
+  const out = { c9: "", nv: "" };
+  try {
+    const h = (window.location.hash || "").replace(/^#/, "");
+    const p = new URLSearchParams(h);
+    out.c9 = (p.get("c9") || "").trim().toUpperCase();
+    out.nv = (p.get("nv") || "").trim().toUpperCase();
+  } catch (_) {}
+  return out;
+}
+
+function buildOutletUrl(base, outlet, lockOutlet, qrToken) {
   const lock = lockOutlet !== false;
   try {
     const url = new URL(base);
     url.searchParams.set("outlet", outlet);
     if (lock) url.searchParams.set("lock", "1");
     else url.searchParams.delete("lock");
+    if (qrToken) url.searchParams.set("qr", qrToken);
+    else url.searchParams.delete("qr");
     return url.toString();
   } catch (_) {
     const sep = base.includes("?") ? "&" : "?";
-    return base + sep + "outlet=" + encodeURIComponent(outlet) + (lock ? "&lock=1" : "");
+    return base + sep + "outlet=" + encodeURIComponent(outlet) + (lock ? "&lock=1" : "") + (qrToken ? "&qr=" + encodeURIComponent(qrToken) : "");
   }
 }
 
+let lastBuiltUrls = { "Cloud 9": "", "Navras": "" };
 function renderQRs() {
   const base = document.getElementById("targetUrl").value.trim() || "https://skol04061996.github.io/G.N-Hospitality/";
   const lockEl = document.getElementById("lockOutletCheck");
   const lockOutlet = lockEl ? lockEl.checked : true;
-  const u1 = buildOutletUrl(base, "Cloud 9", lockOutlet);
-  const u2 = buildOutletUrl(base, "Navras", lockOutlet);
+  const tokens = getHashTokens();
+  const u1 = buildOutletUrl(base, "Cloud 9", lockOutlet, tokens.c9);
+  const u2 = buildOutletUrl(base, "Navras", lockOutlet, tokens.nv);
+  lastBuiltUrls["Cloud 9"] = u1;
+  lastBuiltUrls["Navras"] = u2;
   const box1 = document.getElementById("qrCloud9");
   const box2 = document.getElementById("qrNavras");
   box1.innerHTML = "";
@@ -90,6 +115,28 @@ function renderQRs() {
   }
   new QRCode(box1, { text: u1, width: 220, height: 220 });
   new QRCode(box2, { text: u2, width: 220, height: 220 });
+}
+
+function downloadCardPng(outlet) {
+  const box = document.getElementById(outlet === "Cloud 9" ? "qrCloud9" : "qrNavras");
+  if (!box) return;
+  const canvas = box.querySelector && box.querySelector("canvas");
+  const img = box.querySelector && box.querySelector("img");
+  const dataUrl = canvas ? canvas.toDataURL("image/png") : (img ? img.src : "");
+  if (!dataUrl) return;
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = outlet === "Cloud 9" ? "GN-QR-Cloud9.png" : "GN-QR-Navras.png";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function copyOutletUrl(outlet) {
+  const u = lastBuiltUrls[outlet];
+  if (u && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(u).catch(() => {});
+  }
 }
 renderQRs();
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
