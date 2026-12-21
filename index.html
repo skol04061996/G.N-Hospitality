@@ -1481,6 +1481,8 @@
                   <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Cloud 9')">PNG</button>
                     <button type="button" class="btn btn-in btn-sm" style="padding:3px 7px; font-size:10px;" onclick="openLiveQrDisplay('Cloud 9')">Live 60s</button>
+                    <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="copyLiveQrLink('Cloud 9')">Copy Link</button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="shareLiveQrLink('Cloud 9')">Share</button>
                     <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Cloud 9')">Rotate</button>
                   </div>
                 </div>
@@ -1490,10 +1492,13 @@
                   <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Navras')">PNG</button>
                     <button type="button" class="btn btn-in btn-sm" style="padding:3px 7px; font-size:10px;" onclick="openLiveQrDisplay('Navras')">Live 60s</button>
+                    <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="copyLiveQrLink('Navras')">Copy Link</button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="shareLiveQrLink('Navras')">Share</button>
                     <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Navras')">Rotate</button>
                   </div>
                 </div>
               </div>
+              <div style="font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.4;">Tip: Bookmark the copied <strong>Live Link</strong> on the counter phone/tablet once — no Admin login needed there. Keep it private (never send to staff group).</div>
               <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="openPrintableQrCards()">Open Printable QR Cards</button>
             </div>
 
@@ -3297,8 +3302,9 @@ async function rotateOutletQr(outlet) {
     return;
   }
   const cfg = normalizeSecurityConfig(state.securityConfig);
-  if (!cfg.outlets[outlet]) cfg.outlets[outlet] = { lat: "", lng: "", qrToken: "" };
+  if (!cfg.outlets[outlet]) cfg.outlets[outlet] = { lat: "", lng: "", qrToken: "", liveQrSecret: "" };
   cfg.outlets[outlet].qrToken = generateQrToken();
+  cfg.outlets[outlet].liveQrSecret = generateQrToken() + generateQrToken();
   state.securityConfig = cfg;
   pushSecurityConfigToSheet();
   showMsg("securityConfigMsg", "ok", `Rotated ${outlet} QR code! Old printed card is now invalid — reprint or download PNG.`);
@@ -3333,17 +3339,65 @@ function openPrintableQrCards() {
   else if (typeof window !== "undefined" && window.location) window.location.href = target;
 }
 
-function openLiveQrDisplay(outlet) {
+function buildLiveQrDisplayUrl(outlet, relativeOnly) {
   const cfg = normalizeSecurityConfig(state.securityConfig);
   const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
   const secret = String((cfg.outlets[outName] && cfg.outlets[outName].liveQrSecret) || "").trim().toUpperCase();
-  if (!secret) {
+  if (!secret) return "";
+  const rel = `live_qr.html#outlet=${encodeURIComponent(outName)}&secret=${encodeURIComponent(secret)}`;
+  if (relativeOnly) return rel;
+  const base = (typeof window !== "undefined" && window.location && /^https?:/.test(window.location.origin))
+    ? `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}`
+    : "https://skol04061996.github.io/G.N-Hospitality/";
+  return base + rel;
+}
+
+function openLiveQrDisplay(outlet) {
+  const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
+  const target = buildLiveQrDisplayUrl(outName, true);
+  if (!target) {
     showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
     return;
   }
-  const target = `live_qr.html#outlet=${encodeURIComponent(outName)}&secret=${encodeURIComponent(secret)}`;
   if (typeof window !== "undefined" && window.open) window.open(target, "_blank", "noopener");
   else if (typeof window !== "undefined" && window.location) window.location.href = target;
+}
+
+function copyLiveQrLink(outlet) {
+  const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
+  const url = buildLiveQrDisplayUrl(outName, false);
+  if (!url) {
+    showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
+    return;
+  }
+  copyTextSafe(url);
+  showMsg("securityConfigMsg", "ok", `Copied ${outName} Live 60s QR link! Bookmark it on the counter device (keep private).`);
+}
+
+function shareLiveQrLink(outlet) {
+  const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
+  const url = buildLiveQrDisplayUrl(outName, false);
+  if (!url) {
+    showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
+    return;
+  }
+  const msg = `${outName} Live 60s Counter QR (COUNTER DEVICE ONLY — do NOT share in staff group):\n${url}`;
+  if (typeof navigator !== "undefined" && navigator.share) {
+    navigator.share({ title: `${outName} Live 60s QR`, text: msg }).catch(() => {
+      copyTextSafe(url);
+      showMsg("securityConfigMsg", "ok", `Copied ${outName} Live 60s QR link!`);
+    });
+    return;
+  }
+  copyTextSafe(url);
+  const wa = document.createElement("a");
+  wa.href = "https://wa.me/?text=" + encodeURIComponent(msg);
+  wa.target = "_blank";
+  wa.rel = "noopener";
+  document.body.appendChild(wa);
+  wa.click();
+  document.body.removeChild(wa);
+  showMsg("securityConfigMsg", "ok", `Opened share & copied ${outName} Live 60s QR link (send ONLY to counter device).`);
 }
 
 function captureOutletGps(outlet) {
