@@ -1075,8 +1075,9 @@
             <label for="rosterDate">Roster Date</label>
             <input id="rosterDate" type="date" onchange="renderRosterTable()" />
           </div>
-          <div style="display:flex; gap:8px; align-items:flex-end;">
+          <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
             <button type="button" class="btn btn-in" style="flex:1;" onclick="markAllPresent()">Mark Unmarked Present</button>
+            <button type="button" class="btn btn-primary" onclick="openRollCallModal()">Roll Call</button>
             <button id="btnUndoRoster" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
           </div>
         </div>
@@ -1119,6 +1120,13 @@
             <label for="logStaffFilter">Filter by Staff</label>
             <select id="logStaffFilter" onchange="renderLogsTable()">
               <option value="ALL">All Staff</option>
+            </select>
+          </div>
+          <div>
+            <label for="logAnomalyFilter">Anomalies / Incomplete</label>
+            <select id="logAnomalyFilter" onchange="renderLogsTable()">
+              <option value="ALL">All Logs</option>
+              <option value="FLAGGED">Flagged / Incomplete Only</option>
             </select>
           </div>
           <div style="display:flex; gap:8px; align-items:flex-end;">
@@ -1461,6 +1469,10 @@
                   <input id="secRequireQrScan" type="checkbox" />
                   Require scanning outlet QR code to punch
                 </label>
+                <label class="inline-check" style="margin-top:4px;">
+                  <input id="secRequireLiveQr" type="checkbox" />
+                  Require 60s Live QR screen (blocks static QR photos)
+                </label>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
                 <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center;">
@@ -1468,6 +1480,7 @@
                   <div id="adminQrCloud9" style="display:flex; justify-content:center; align-items:center; min-height:110px;"></div>
                   <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Cloud 9')">PNG</button>
+                    <button type="button" class="btn btn-in btn-sm" style="padding:3px 7px; font-size:10px;" onclick="openLiveQrDisplay('Cloud 9')">Live 60s</button>
                     <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Cloud 9')">Rotate</button>
                   </div>
                 </div>
@@ -1476,6 +1489,7 @@
                   <div id="adminQrNavras" style="display:flex; justify-content:center; align-items:center; min-height:110px;"></div>
                   <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Navras')">PNG</button>
+                    <button type="button" class="btn btn-in btn-sm" style="padding:3px 7px; font-size:10px;" onclick="openLiveQrDisplay('Navras')">Live 60s</button>
                     <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Navras')">Rotate</button>
                   </div>
                 </div>
@@ -1678,6 +1692,20 @@
   </div>
 </div>
 
+<!-- MID-SHIFT ROLL CALL MODAL -->
+<div id="rollCallModal" class="modal-backdrop hidden" onclick="closeRollCallModal()">
+  <div class="modal-card" style="max-width:520px; max-height:85vh; overflow:auto;" onclick="event.stopPropagation()">
+    <h3 style="margin:0 0 6px;">Mid-Shift Roll Call</h3>
+    <p id="rollCallDateLbl" style="font-size:12px; color:var(--muted); margin:0 0 12px;">Confirm who is physically on the floor right now to stop punch-and-go-home.</p>
+    <div id="rollCallList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <div id="rollCallMsg" class="status-msg"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+      <button type="button" class="btn btn-secondary" onclick="closeRollCallModal()">Close</button>
+      <button type="button" class="btn btn-primary" onclick="saveRollCall()">Save Roll Call</button>
+    </div>
+  </div>
+</div>
+
 <!-- INSTALL APP GUIDE MODAL -->
 <div id="installHelpModal" class="modal-backdrop hidden" onclick="closeInstallHelpModal()">
   <div class="modal-card" style="max-width:440px;" onclick="event.stopPropagation()">
@@ -1790,11 +1818,12 @@ function createDefaultSecurityConfig() {
     requireAuthorizedDevice: false,
     authorizedDevices: [],
     requireQrScan: false,
+    requireLiveQr: false,
     requireGeofence: false,
     geofenceRadiusM: 100,
     outlets: {
-      "Cloud 9": { lat: "", lng: "", qrToken: generateQrToken() },
-      "Navras": { lat: "", lng: "", qrToken: generateQrToken() }
+      "Cloud 9": { lat: "", lng: "", qrToken: generateQrToken(), liveQrSecret: generateQrToken() + generateQrToken() },
+      "Navras": { lat: "", lng: "", qrToken: generateQrToken(), liveQrSecret: generateQrToken() + generateQrToken() }
     },
     updatedAt: ""
   };
@@ -1811,11 +1840,22 @@ function normalizeSecurityConfig(raw) {
       ? [...new Set(src.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean))]
       : [],
     requireQrScan: src.requireQrScan === true,
+    requireLiveQr: src.requireLiveQr === true,
     requireGeofence: src.requireGeofence === true,
     geofenceRadiusM: Math.max(20, Math.min(2000, Number(src.geofenceRadiusM) || 100)),
     outlets: {
-      "Cloud 9": { lat: String(c9.lat || "").trim(), lng: String(c9.lng || "").trim(), qrToken: String(c9.qrToken || "").trim().toUpperCase() },
-      "Navras": { lat: String(nv.lat || "").trim(), lng: String(nv.lng || "").trim(), qrToken: String(nv.qrToken || "").trim().toUpperCase() }
+      "Cloud 9": {
+        lat: String(c9.lat || "").trim(),
+        lng: String(c9.lng || "").trim(),
+        qrToken: String(c9.qrToken || "").trim().toUpperCase(),
+        liveQrSecret: String(c9.liveQrSecret || "").trim().toUpperCase()
+      },
+      "Navras": {
+        lat: String(nv.lat || "").trim(),
+        lng: String(nv.lng || "").trim(),
+        qrToken: String(nv.qrToken || "").trim().toUpperCase(),
+        liveQrSecret: String(nv.liveQrSecret || "").trim().toUpperCase()
+      }
     },
     updatedAt: String(src.updatedAt || "")
   };
@@ -2124,6 +2164,14 @@ function csvCell(val) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+function timeToMinutes(hhmm) {
+  const s = normalizeTimeStr(hhmm);
+  if (!s) return null;
+  const [h, m] = s.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
 function computeWorkMetrics(checkIn, checkOut, staffObj) {
   const inTime = normalizeTimeStr(checkIn);
   const outTime = normalizeTimeStr(checkOut);
@@ -2314,9 +2362,13 @@ function compactStateForLocalStorage(srcState) {
           requireAuthorizedDevice: secCfg.requireAuthorizedDevice,
           authorizedDevices: [],
           requireQrScan: secCfg.requireQrScan,
+          requireLiveQr: secCfg.requireLiveQr,
           requireGeofence: secCfg.requireGeofence,
           geofenceRadiusM: secCfg.geofenceRadiusM,
-          outlets: { "Cloud 9": { lat: "", lng: "", qrToken: "" }, "Navras": { lat: "", lng: "", qrToken: "" } },
+          outlets: {
+            "Cloud 9": { lat: "", lng: "", qrToken: "", liveQrSecret: "" },
+            "Navras": { lat: "", lng: "", qrToken: "", liveQrSecret: "" }
+          },
           updatedAt: secCfg.updatedAt
         }
       : secCfg,
@@ -2994,6 +3046,8 @@ function updateSecurityUI() {
   if (reqDev) reqDev.checked = cfg.requireAuthorizedDevice;
   const reqQr = document.getElementById("secRequireQrScan");
   if (reqQr) reqQr.checked = cfg.requireQrScan;
+  const reqLiveQr = document.getElementById("secRequireLiveQr");
+  if (reqLiveQr) reqLiveQr.checked = cfg.requireLiveQr;
   const reqGeo = document.getElementById("secRequireGeofence");
   if (reqGeo) reqGeo.checked = cfg.requireGeofence;
   const radEl = document.getElementById("secGeoRadius");
@@ -3019,6 +3073,10 @@ function updateSecurityUI() {
     if (scannedQrToken) {
       qrBadge.textContent = `✓ ${state.kioskOutlet} Outlet QR verified — ready to punch`;
       qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;";
+      qrBadge.classList.remove("hidden");
+    } else if (cfg.requireLiveQr) {
+      qrBadge.textContent = `Scan the live 60s QR screen at the ${state.kioskOutlet} counter with your phone camera to punch.`;
+      qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#fffbeb; color:#92400e; border:1px solid #fde68a;";
       qrBadge.classList.remove("hidden");
     } else if (cfg.requireQrScan) {
       qrBadge.textContent = `Scan the ${state.kioskOutlet} QR code at the counter with your phone camera to punch.`;
@@ -3114,14 +3172,19 @@ function saveSecurityConfig() {
   }
   cfg.requireAuthorizedDevice = wantDeviceLock;
   cfg.requireQrScan = Boolean(document.getElementById("secRequireQrScan").checked);
+  const liveQrEl = document.getElementById("secRequireLiveQr");
+  cfg.requireLiveQr = Boolean(liveQrEl && liveQrEl.checked);
+  if (cfg.requireLiveQr) cfg.requireQrScan = true;
   cfg.requireGeofence = Boolean(document.getElementById("secRequireGeofence").checked);
   cfg.geofenceRadiusM = Math.max(20, Math.min(2000, Number(document.getElementById("secGeoRadius").value) || 100));
   cfg.outlets["Cloud 9"].lat = document.getElementById("geoC9Lat").value.trim();
   cfg.outlets["Cloud 9"].lng = document.getElementById("geoC9Lng").value.trim();
   if (!cfg.outlets["Cloud 9"].qrToken) cfg.outlets["Cloud 9"].qrToken = generateQrToken();
+  if (!cfg.outlets["Cloud 9"].liveQrSecret) cfg.outlets["Cloud 9"].liveQrSecret = generateQrToken() + generateQrToken();
   cfg.outlets["Navras"].lat = document.getElementById("geoNvLat").value.trim();
   cfg.outlets["Navras"].lng = document.getElementById("geoNvLng").value.trim();
   if (!cfg.outlets["Navras"].qrToken) cfg.outlets["Navras"].qrToken = generateQrToken();
+  if (!cfg.outlets["Navras"].liveQrSecret) cfg.outlets["Navras"].liveQrSecret = generateQrToken() + generateQrToken();
   if (cfg.requireGeofence) {
     const c9Ok = cfg.outlets["Cloud 9"].lat !== "" && cfg.outlets["Cloud 9"].lng !== "";
     const nvOk = cfg.outlets["Navras"].lat !== "" && cfg.outlets["Navras"].lng !== "";
@@ -3266,6 +3329,19 @@ function openPrintableQrCards() {
   const c9 = encodeURIComponent(cfg.outlets["Cloud 9"].qrToken || "");
   const nv = encodeURIComponent(cfg.outlets["Navras"].qrToken || "");
   const target = `qr_generator.html#c9=${c9}&nv=${nv}`;
+  if (typeof window !== "undefined" && window.open) window.open(target, "_blank", "noopener");
+  else if (typeof window !== "undefined" && window.location) window.location.href = target;
+}
+
+function openLiveQrDisplay(outlet) {
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
+  const secret = String((cfg.outlets[outName] && cfg.outlets[outName].liveQrSecret) || "").trim().toUpperCase();
+  if (!secret) {
+    showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
+    return;
+  }
+  const target = `live_qr.html#outlet=${encodeURIComponent(outName)}&secret=${encodeURIComponent(secret)}`;
   if (typeof window !== "undefined" && window.open) window.open(target, "_blank", "noopener");
   else if (typeof window !== "undefined" && window.location) window.location.href = target;
 }
@@ -3489,11 +3565,19 @@ function handlePunch(type, forceConfirm, geoInfo) {
     return;
   }
 
-  // Guard 2: Check-Out — check overnight open shift from yesterday; hard-block without Check-In
+  // Guard 2: Check-Out — check overnight open shift from yesterday (max 16h); hard-block without Check-In
   let isOvernight = false;
   if (type === "OUT" && (!targetRec || !targetRec.CheckIn)) {
     const openYesterday = findOpenYesterdayShift(st.id);
     if (openYesterday) {
+      const prevInM = timeToMinutes(openYesterday.CheckIn);
+      const nowM = timeToMinutes(time);
+      const elapsedM = (prevInM !== null && nowM !== null) ? ((24 * 60 - prevInM) + nowM) : 0;
+      if (elapsedM > 16 * 60) {
+        showMsg("kioskMsg", "err", `Yesterday's open shift is over 16 hours old (${openYesterday.Date}). Ask Admin to verify and set your Check-Out time.`);
+        clearPin();
+        return;
+      }
       targetRec = openYesterday;
       isOvernight = true;
     } else {
@@ -4354,10 +4438,138 @@ function markAllPresent() {
 }
 
 /* ---------- LOGS (EDIT, FILTER, SAFE CONFIRM DELETE) ---------- */
+function isIncompleteRecord(r) {
+  if (!r || !r.CheckIn || r.CheckOut) return false;
+  if (isOffStatus(r.Status) || r.Status === "Absent") return false;
+  return Boolean(r.Date && r.Date < todayStr());
+}
+
+function getRecordAnomalies(r) {
+  const out = [];
+  if (!r) return out;
+  const rawFlags = String(r.AuditFlag || "").toUpperCase().split(",").map(x => x.trim()).filter(Boolean);
+  if (isIncompleteRecord(r)) out.push({ code: "INCOMPLETE", label: "Incomplete", cls: "b-A", severe: true });
+  if (rawFlags.includes("ROLLCALL_MISSING")) out.push({ code: "ROLLCALL_MISSING", label: "Missing!", cls: "b-A", severe: true });
+  if (rawFlags.includes("ROLLCALL_OK")) out.push({ code: "ROLLCALL_OK", label: "On Floor", cls: "b-P", severe: false });
+  if (rawFlags.includes("CLOCK_MISMATCH")) out.push({ code: "CLOCK_MISMATCH", label: "Clock!", cls: "b-A", severe: true });
+  if (rawFlags.includes("REPEAT_GPS")) out.push({ code: "REPEAT_GPS", label: "Repeat GPS!", cls: "b-A", severe: true });
+  const mins = Number(r.WorkMinutes) || 0;
+  if (rawFlags.includes("LONG_SHIFT") || (r.CheckIn && r.CheckOut && mins > 720)) {
+    out.push({ code: "LONG_SHIFT", label: "Long >12h", cls: "b-L", severe: true });
+  }
+  if (rawFlags.includes("SHORT_SHIFT") || (r.CheckIn && r.CheckOut && mins >= 0 && mins < 300)) {
+    out.push({ code: "SHORT_SHIFT", label: "Short <5h", cls: "b-L", severe: true });
+  }
+  return out;
+}
+
+function hasSevereAnomaly(r) {
+  return getRecordAnomalies(r).some(a => a.severe);
+}
+
+let rollCallDraft = {};
+function openRollCallModal() {
+  const dateEl = document.getElementById("rosterDate");
+  const targetDate = (dateEl && dateEl.value) ? dateEl.value : todayStr();
+  const lbl = document.getElementById("rollCallDateLbl");
+  if (lbl) lbl.textContent = `Date: ${targetDate} — confirm each checked-in employee is physically on the floor.`;
+  const listEl = document.getElementById("rollCallList");
+  if (!listEl) return;
+  rollCallDraft = {};
+  showMsg("rollCallMsg", "", "");
+
+  const punchedIn = state.attendance.filter(r =>
+    r.Date === targetDate && r.CheckIn && !r.CheckOut && !isOffStatus(r.Status) && r.Status !== "Absent"
+  );
+  if (punchedIn.length === 0) {
+    listEl.innerHTML = `<div style="font-size:13px; color:var(--muted); padding:10px 0;">No employees currently checked in (with open shift) on ${escapeHtml(targetDate)}.</div>`;
+  } else {
+    listEl.innerHTML = "";
+    punchedIn.forEach(r => {
+      const f = String(r.AuditFlag || "").toUpperCase();
+      if (f.includes("ROLLCALL_MISSING")) rollCallDraft[r.RecordID] = "MISSING";
+      else if (f.includes("ROLLCALL_OK")) rollCallDraft[r.RecordID] = "OK";
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid var(--line); border-radius:10px; padding:8px 10px;";
+      const info = document.createElement("div");
+      info.innerHTML = `<strong style="font-size:13px;">${escapeHtml(r.StaffName)}</strong><div style="font-size:11px; color:var(--muted);">${escapeHtml(r.Outlet || "-")} · IN ${escapeHtml(r.CheckIn)}</div>`;
+      const btns = document.createElement("div");
+      btns.style.cssText = "display:flex; gap:6px;";
+      const bOk = document.createElement("button");
+      bOk.type = "button";
+      bOk.id = "rc_ok_" + r.RecordID;
+      bOk.className = rollCallDraft[r.RecordID] === "OK" ? "btn btn-in btn-sm" : "btn btn-secondary btn-sm";
+      bOk.textContent = "On Floor";
+      bOk.onclick = () => setRollCallChoice(r.RecordID, "OK");
+      const bMiss = document.createElement("button");
+      bMiss.type = "button";
+      bMiss.id = "rc_miss_" + r.RecordID;
+      bMiss.className = rollCallDraft[r.RecordID] === "MISSING" ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm";
+      bMiss.textContent = "Missing";
+      bMiss.onclick = () => setRollCallChoice(r.RecordID, "MISSING");
+      btns.appendChild(bOk);
+      btns.appendChild(bMiss);
+      row.appendChild(info);
+      row.appendChild(btns);
+      listEl.appendChild(row);
+    });
+  }
+  const modal = document.getElementById("rollCallModal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function setRollCallChoice(recordId, status) {
+  rollCallDraft[recordId] = status;
+  const bOk = document.getElementById("rc_ok_" + recordId);
+  const bMiss = document.getElementById("rc_miss_" + recordId);
+  if (bOk) bOk.className = status === "OK" ? "btn btn-in btn-sm" : "btn btn-secondary btn-sm";
+  if (bMiss) bMiss.className = status === "MISSING" ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm";
+}
+
+function closeRollCallModal() {
+  const modal = document.getElementById("rollCallModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function saveRollCall() {
+  const ids = Object.keys(rollCallDraft);
+  if (ids.length === 0) {
+    showMsg("rollCallMsg", "warn", "Tap On Floor or Missing next to at least one employee first.");
+    return;
+  }
+  let okCount = 0;
+  let missCount = 0;
+  const nowIso = new Date().toISOString();
+  ids.forEach(recId => {
+    const rec = state.attendance.find(r => r.RecordID === recId);
+    if (!rec) return;
+    const baseFlags = String(rec.AuditFlag || "").toUpperCase().split(",").map(x => x.trim())
+      .filter(x => x && x !== "ROLLCALL_OK" && x !== "ROLLCALL_MISSING");
+    if (rollCallDraft[recId] === "MISSING") {
+      baseFlags.push("ROLLCALL_MISSING");
+      missCount += 1;
+    } else {
+      baseFlags.push("ROLLCALL_OK");
+      okCount += 1;
+    }
+    rec.AuditFlag = baseFlags.join(",");
+    rec.UpdatedAt = nowIso;
+    enqueueSyncOperation("upsertAttendance", rec.RecordID, rec, true);
+  });
+  flushSyncQueue();
+  saveState();
+  renderLogsTable();
+  renderRosterTable();
+  closeRollCallModal();
+  showMsg("rosterMsg", missCount > 0 ? "warn" : "ok", `Roll Call saved: ${okCount} on floor, ${missCount} flagged missing.`);
+}
+
 function clearLogFilters() {
   document.getElementById("logDateFilter").value = "";
   document.getElementById("logOutletFilter").value = "ALL";
   document.getElementById("logStaffFilter").value = "ALL";
+  const af = document.getElementById("logAnomalyFilter");
+  if (af) af.value = "ALL";
   renderLogsTable();
 }
 
@@ -4365,6 +4577,8 @@ function renderLogsTable() {
   const dateFilter = document.getElementById("logDateFilter").value;
   const outletFilter = document.getElementById("logOutletFilter").value;
   const staffFilter = document.getElementById("logStaffFilter").value || "ALL";
+  const anomEl = document.getElementById("logAnomalyFilter");
+  const anomalyFilter = anomEl ? anomEl.value : "ALL";
   const tbody = document.getElementById("logsTableBody");
   tbody.innerHTML = "";
 
@@ -4373,6 +4587,7 @@ function renderLogsTable() {
       if (dateFilter && r.Date !== dateFilter) return false;
       if (outletFilter !== "ALL" && r.Outlet !== outletFilter) return false;
       if (staffFilter !== "ALL" && r.StaffID !== staffFilter) return false;
+      if (anomalyFilter === "FLAGGED" && !hasSevereAnomaly(r)) return false;
       return true;
     })
     .slice()
@@ -4391,10 +4606,8 @@ function renderLogsTable() {
       : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditLogModal('${escapeHtml(r.RecordID)}')">Edit</button>
          <button type="button" class="btn btn-danger btn-sm" onclick="requestDeleteLog('${escapeHtml(r.RecordID)}')">Delete</button>`;
 
-    const flags = [];
-    if (r.AuditFlag && String(r.AuditFlag).includes("CLOCK_MISMATCH")) {
-      flags.push(`<span class="badge b-A" title="Phone clock differed from server time">Clock!</span>`);
-    }
+    const anomalies = getRecordAnomalies(r);
+    const flags = anomalies.map(a => `<span class="badge ${a.cls}">${escapeHtml(a.label)}</span>`);
     if (r.GeoNote) {
       flags.push(`<span style="font-size:10px; color:var(--muted);">${escapeHtml(r.GeoNote)}</span>`);
     }
@@ -4403,6 +4616,9 @@ function renderLogsTable() {
     }
     const auditHtml = flags.length ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:2px;">${flags.join("")}</div>` : "";
     const tr = document.createElement("tr");
+    if (anomalies.some(a => a.severe)) {
+      tr.style.backgroundColor = "#fffbeb";
+    }
     tr.innerHTML = `
       <td>${escapeHtml(r.Date)}</td>
       <td><strong>${escapeHtml(r.StaffName)}</strong>${auditHtml}</td>
@@ -4932,9 +5148,13 @@ function computePayrollRows(month) {
     .map(st => {
       const shiftHrs = getStandardShiftHours(st);
       const recs = state.attendance.filter(r => r.StaffID === st.id && String(r.Date || "").startsWith(month));
-      let c9Days = 0, nvDays = 0, pCount = 0, lCount = 0, hd = 0, wo = 0, abs = 0, ot = 0;
+      let c9Days = 0, nvDays = 0, pCount = 0, lCount = 0, hd = 0, wo = 0, abs = 0, ot = 0, incompleteCount = 0;
 
       recs.forEach(r => {
+        if (isIncompleteRecord(r)) {
+          incompleteCount += 1;
+          return;
+        }
         if (r.Status === "Present" || r.Status === "Late") {
           if (r.Status === "Late") lCount += 1;
           else pCount += 1;
@@ -4989,6 +5209,7 @@ function computePayrollRows(month) {
         bonus: adj.bonus,
         advance: adj.advance,
         deduction: adj.deduction,
+        incompleteCount,
         estPay: netPay,
         netPay
       };
@@ -5009,7 +5230,7 @@ function renderPayrollTable() {
     totalNetPay += row.netPay;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${escapeHtml(row.staff.name)}</strong></td>
+      <td><strong>${escapeHtml(row.staff.name)}</strong>${row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift with Check-In and no Check-Out held until Admin sets out time">${row.incompleteCount} inc</span>` : ""}</td>
       <td>${escapeHtml(row.staff.role || "-")}</td>
       <td>${row.salNum > 0 ? "₹" + row.salNum.toLocaleString("en-IN") : "-"}</td>
       <td>${row.c9Days}</td>
@@ -5514,6 +5735,7 @@ function mergeSheetData(data) {
       state.securityConfig = Object.assign({}, cur, {
         requireAuthorizedDevice: data.publicSecurity.requireAuthorizedDevice === true,
         requireQrScan: data.publicSecurity.requireQrScan === true,
+        requireLiveQr: data.publicSecurity.requireLiveQr === true,
         requireGeofence: data.publicSecurity.requireGeofence === true,
         geofenceRadiusM: Number(data.publicSecurity.geofenceRadiusM) || cur.geofenceRadiusM
       });
