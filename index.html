@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
 <title>GN Attendance (Beta) — Staff Check-In & Roster</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#0f172a" />
@@ -1727,32 +1728,32 @@ const LATE_CUTOFF = "10:15";
 const STANDARD_SHIFT_MINS = 540;
 
 const INITIAL_STAFF = [
-  { id: "GNH-01", name: "Sukhendu Naskar", role: "HEAD CHEF", salary: "", pin: "1001", active: true },
-  { id: "GNH-02", name: "Sandip Mukherjee", role: "Assistant Manager", salary: "", pin: "1002", active: true },
-  { id: "GNH-03", name: "Susanta Majumder", role: "CHI CHEF", salary: "", pin: "1003", active: true },
-  { id: "GNH-04", name: "Goutam Mirdya", role: "TAN CHEF", salary: "", pin: "1004", active: true },
-  { id: "GNH-05", name: "Pradip Das", role: "IND COMMI", salary: "", pin: "1005", active: true },
-  { id: "GNH-06", name: "Somnath Soren", role: "TAN CHEF", salary: "", pin: "1006", active: true },
-  { id: "GNH-07", name: "Rajeep Gurung", role: "CHI CHEF", salary: "", pin: "1007", active: true },
-  { id: "GNH-08", name: "Nirmal Bar", role: "IND CHEF", salary: "", pin: "1008", active: true },
-  { id: "GNH-09", name: "Shambhu Mahesh", role: "Tan Chef", salary: "", pin: "1009", active: true },
-  { id: "GNH-10", name: "Sohan Rai", role: "CHI HELPER", salary: "", pin: "1010", active: true },
-  { id: "GNH-11", name: "Pintu Mondal", role: "IND COMMI", salary: "", pin: "1011", active: true },
-  { id: "GNH-12", name: "Ranjit Chaudhury", role: "IND CHEF", salary: "", pin: "1012", active: true },
-  { id: "GNH-13", name: "Niher", role: "Ind Chef", salary: "", pin: "1013", active: true },
-  { id: "GNH-14", name: "Ujjal Majhi", role: "CAPTAIN", salary: "", pin: "1014", active: true },
-  { id: "GNH-15", name: "Ashim Sarkar", role: "CAPTAIN", salary: "", pin: "1015", active: true },
-  { id: "GNH-16", name: "Amit Ghosh", role: "CAPTAIN", salary: "", pin: "1016", active: true },
-  { id: "GNH-17", name: "Prittis Paul", role: "SERVICE", salary: "", pin: "1017", active: true },
-  { id: "GNH-18", name: "Rubel Dutta", role: "SERVICE", salary: "", pin: "1018", active: true },
-  { id: "GNH-19", name: "Sandip Munda", role: "RUNNAR", salary: "", pin: "1019", active: true },
-  { id: "GNH-20", name: "Sonjoy Ghosh", role: "DELIVERY BOY", salary: "", pin: "1020", active: true },
-  { id: "GNH-21", name: "Bikash Rawat", role: "DELIVERY BOY", salary: "", pin: "1021", active: true },
-  { id: "GNH-22", name: "Laltu Pal", role: "DELIVERY BOY", salary: "", pin: "1022", active: true },
-  { id: "GNH-23", name: "Srikanto Mardi", role: "KST", salary: "", pin: "1023", active: true },
-  { id: "GNH-24", name: "Kumar Ghosh", role: "KST", salary: "", pin: "1024", active: true },
-  { id: "GNH-25", name: "Dhanjoy Biswas", role: "KST", salary: "", pin: "1025", active: true },
-  { id: "GNH-26", name: "Shahabat Ali Shekh", role: "KST", salary: "", pin: "1026", active: true }
+  { id: "GNH-01", name: "Sukhendu Naskar", role: "HEAD CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-02", name: "Sandip Mukherjee", role: "Assistant Manager", salary: "", pin: "", active: true },
+  { id: "GNH-03", name: "Susanta Majumder", role: "CHI CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-04", name: "Goutam Mirdya", role: "TAN CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-05", name: "Pradip Das", role: "IND COMMI", salary: "", pin: "", active: true },
+  { id: "GNH-06", name: "Somnath Soren", role: "TAN CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-07", name: "Rajeep Gurung", role: "CHI CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-08", name: "Nirmal Bar", role: "IND CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-09", name: "Shambhu Mahesh", role: "Tan Chef", salary: "", pin: "", active: true },
+  { id: "GNH-10", name: "Sohan Rai", role: "CHI HELPER", salary: "", pin: "", active: true },
+  { id: "GNH-11", name: "Pintu Mondal", role: "IND COMMI", salary: "", pin: "", active: true },
+  { id: "GNH-12", name: "Ranjit Chaudhury", role: "IND CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-13", name: "Niher", role: "Ind Chef", salary: "", pin: "", active: true },
+  { id: "GNH-14", name: "Ujjal Majhi", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-15", name: "Ashim Sarkar", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-16", name: "Amit Ghosh", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-17", name: "Prittis Paul", role: "SERVICE", salary: "", pin: "", active: true },
+  { id: "GNH-18", name: "Rubel Dutta", role: "SERVICE", salary: "", pin: "", active: true },
+  { id: "GNH-19", name: "Sandip Munda", role: "RUNNAR", salary: "", pin: "", active: true },
+  { id: "GNH-20", name: "Sonjoy Ghosh", role: "DELIVERY BOY", salary: "", pin: "", active: true },
+  { id: "GNH-21", name: "Bikash Rawat", role: "DELIVERY BOY", salary: "", pin: "", active: true },
+  { id: "GNH-22", name: "Laltu Pal", role: "DELIVERY BOY", salary: "", pin: "", active: true },
+  { id: "GNH-23", name: "Srikanto Mardi", role: "KST", salary: "", pin: "", active: true },
+  { id: "GNH-24", name: "Kumar Ghosh", role: "KST", salary: "", pin: "", active: true },
+  { id: "GNH-25", name: "Dhanjoy Biswas", role: "KST", salary: "", pin: "", active: true },
+  { id: "GNH-26", name: "Shahabat Ali Shekh", role: "KST", salary: "", pin: "", active: true }
 ];
 
 function generateRecoveryCode() {
@@ -3317,7 +3318,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
     showMsg("kioskMsg", "err", "Please enter your 4-digit PIN.");
     return;
   }
-  if (!serverSecureMode && pin !== String(st.pin)) {
+  if (!serverSecureMode && (!st.pin || pin !== String(st.pin))) {
     showMsg("kioskMsg", "err", "Invalid PIN for " + st.name + ".");
     return;
   }
@@ -5281,8 +5282,8 @@ function changeAdminPin() {
 
 function saveSheetUrl() {
   const url = document.getElementById("sheetUrlInput").value.trim();
-  if (url && !/^https:\/\/script\.google\.com\//.test(url)) {
-    showMsg("sheetSyncMsg", "err", "URL must start with https://script.google.com/");
+  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) {
+    showMsg("sheetSyncMsg", "err", "URL must be a valid https://script.google.com/macros/s/.../exec Web App URL.");
     return;
   }
   state.sheetUrl = url || DEFAULT_SHEET_URL;

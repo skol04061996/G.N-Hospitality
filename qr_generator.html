@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
 <title>GN Hospitality — Cloud 9 &amp; Navras QR Cards</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#1e3a8a" />
@@ -105,8 +106,13 @@ function renderQRs() {
   const box2 = document.getElementById("qrNavras");
   box1.innerHTML = "";
   box2.innerHTML = "";
-  document.getElementById("urlLabel1").textContent = u1;
-  document.getElementById("urlLabel2").textContent = u2;
+  if (!tokens.c9 && !tokens.nv) {
+    document.getElementById("urlLabel1").textContent = "Missing secret QR token — open from Admin → Settings → Outlet QR Code Punching.";
+    document.getElementById("urlLabel2").textContent = "Missing secret QR token — open from Admin → Settings → Outlet QR Code Punching.";
+  } else {
+    document.getElementById("urlLabel1").textContent = u1;
+    document.getElementById("urlLabel2").textContent = u2;
+  }
 
   if (typeof QRCode === "undefined") {
     box1.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';

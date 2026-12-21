@@ -3,3 +3,12 @@ android/build/
 android/app/build/
 android/local.properties
 *.apk
+*.p12
+*.jks
+*.keystore
+.env
+.env.*
+secrets.*
+*secret*
+*backup*.json
+qr_live_*.png

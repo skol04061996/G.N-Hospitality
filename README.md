@@ -1,75 +1,64 @@
-# GN Hospitality — Staff Attendance, Payroll & ID Card System
+# GN Hospitality — Staff Attendance, Quick Roster & Admin System
 
-Web-based attendance kiosk, quick roster, payroll calculator, outlet QR generator, and printable staff ID card studio for **Cloud 9** and **Navras** outlets. Designed to work offline-first in any browser and sync safely with Google Sheets.
+Server-hardened attendance, quick roster, payroll, and ID card system for **Cloud 9** and **Navras** outlets.
+
+- **Employees (QR-Based Browser):** Scan the live counter QR code at your outlet using your phone camera — **no app install required**.
+- **Admin (`GN Admin` APK / `admin.html`):** Dedicated Android Admin APK and private web entry for attendance oversight, payroll, Staff Directory, and rotating QR cards.
 
 ---
 
-## Live Pages & Repository Files
+## Live Pages
 
-| File | Purpose | Live Link |
+| File | Audience | Purpose |
 | :--- | :--- | :--- |
-| `index.html` | Staff Check-In/Out Kiosk & Admin Control Center | https://skol04061996.github.io/G.N-Hospitality/ |
-| `id_cards.html` | Vertical Portrait Staff ID Card Studio (`54 × 85.6 mm`) | https://skol04061996.github.io/G.N-Hospitality/id_cards.html |
-| `qr_generator.html` | Printable QR Code Card Generator for Cloud 9 & Navras | https://skol04061996.github.io/G.N-Hospitality/qr_generator.html |
-| `qr_cloud9.png` | Ready-to-print QR card image for **Cloud 9** | https://skol04061996.github.io/G.N-Hospitality/qr_cloud9.png |
-| `qr_navras.png` | Ready-to-print QR card image for **Navras** | https://skol04061996.github.io/G.N-Hospitality/qr_navras.png |
-| `manifest.json` / `sw.js` | Offline PWA installability & app-shell caching | — |
-| `Code.gs` | Google Apps Script backend (`doGet` / `doPost`) | — |
+| `index.html` | Employees (via Outlet QR) | PIN Check-In / Check-Out with server-verified security |
+| `admin.html` | Admin Only | Private launcher redirecting to `index.html?admin=1` |
+| `qr_generator.html` | Admin Only | Printable Outlet QR cards (opened from Admin Settings with secret tokens in URL `#` hash) |
+| `id_cards.html` | Admin Only | Printable vertical portrait Staff ID Card Studio (`54 × 85.6 mm`) |
+| `Code.gs` | Google Apps Script | Hardened backend enforcing all authentication & anti-spoof rules |
+
+**Latest `GN Admin` Android APK:** https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk
 
 ---
 
-## How Each Feature Works
+## Security Architecture
 
-### 1. Staff Kiosk (`index.html`)
-- **Language Toggle:** Switch between **English (`EN`)**, **বাংলা (`bn`)**, and **हिन्दी (`hi`)** in the top bar.
-- **Outlet Selection:** Tap **Cloud 9** or **Navras**, or scan the outlet's QR card (`?outlet=Cloud+9&lock=1` / `?outlet=Navras&lock=1`) to auto-select and lock that outlet.
-- **PIN Check-In / Check-Out:** Select your name, enter your 4-digit PIN (on-screen keypad or keyboard), and tap **CHECK IN** or **CHECK OUT**.
-- **WhatsApp Summary:** Share Today's Live Summary directly via WhatsApp.
-- **Built-In Punch Protections:**
-  - Punches after the staff member's assigned shift cutoff (`General`, `Morning 09:15`, `Evening 14:15`, `Split 11:00`) are automatically marked **Late**.
-  - Prevents accidental double Check-In overwrites.
-  - Asks for inline confirmation before Check-Out without a Check-In or updating an existing Check-Out.
-  - Automatically closes an open shift from the previous day if a staff member works past midnight.
-  - Calculates **Work Minutes** and **Overtime Hours** beyond the configured standard shift (default `9` hours).
+No secrets, default PINs, recovery codes, salaries, bank details, or live outlet QR tokens are stored in this repository.
 
-### 2. Admin Control Center (`index.html` → Admin Portal)
-- **Default Admin PIN:** `1234` (change it immediately under **Sync, Rules & Backup**). The portal stays locked on page reload.
-- **Backup Reminder & Undo Protection:** Reminds you to export a JSON backup if none was exported in the last 7 days, and provides **Undo** for recent Roster/Log edits and deletions.
-- **Quick Roster:** Mark daily statuses (`P` Present, `L` Late, `HD` Half-Day, `A` Absent, `WO` Weekly Off), switch outlets, set overtime hours, or use **Mark Unmarked Present**.
-- **Attendance Logs:** Filter by date, outlet, or staff; **Edit** Check-In/Out/Status/OT; or **Delete** with two-step confirmation.
-- **Staff Directory:** Edit names, designations, monthly salaries, unique 4-digit PINs, **Shift** (`General` / `Morning` / `Evening` / `Split`), **Leave/Mo** allowance, and Active/Inactive status; add new staff (`+ Add Staff`); or jump directly to **Staff ID Cards**.
-- **Monthly Payroll, Adjustments & Payslips:**
-  - Choose salary divisor (**30 Days / Month** or **Actual Days in Month**) and whether **Weekly Off (WO)** counts as a paid day.
-  - Shows **Leave Bal** (`remaining / allowance`), monthly **Bonus**, **Advance**, and **Deduction** inputs, **Gross (₹)**, and **Net Pay (₹)**, plus printable & WhatsApp-shareable **Monthly Payslips** (**Slip** button).
-  - **Download CSV (with Est. Pay)** exports an Excel-ready UTF-8 CSV including Gross, Bonus, Advance, Deduction, Est. Net Pay, and a `TOTAL` row.
-- **Analytics:** View monthly **Attendance Rate (%)**, **Cloud 9 vs Navras Est. Cost (₹)**, **Late Punches**, **OT Hours**, leave usage, and download **Analytics CSV**.
-- **Shift, Late & QR Rules:** Configure **Late After**, **Standard Shift (Hours)**, and **Lock outlet selection when opened from QR code**.
-
-### 3. Data Safety & Offline Sync (`index.html`)
-- **Zero-Data-Loss Local Storage:** Attendance and staff data are stored in `localStorage` (`gn_hosp_attendance_v8` + mirror backup), while photos are compressed and stored in **IndexedDB** (`gn_hosp_db_v1`) so browser storage does not overflow.
-- **Offline Sync Queue:** Any punch, edit, or deletion made while offline is saved locally in a pending queue and automatically retried when internet returns (or when tapping **Sync Sheet**).
-- **Conflict-Safe Merging:** Pulling from Google Sheets compares `UpdatedAt` timestamps, protects unsynced local edits, and prevents deleted records from reappearing.
-- **Full JSON Backup & Restore:** Under **Admin → Sync, Backup & PIN**, export a complete `.json` backup (staff, attendance, settings, and photos) and restore via **Merge** or **Replace**.
-
-### 4. Staff ID Card Studio (`id_cards.html`)
-- Generates vertical portrait lanyard cards (`54 × 85.6 mm` CR80 size) with:
-  - Staff photo (synced from IndexedDB `Ref Photo` or uploaded directly in the page)
-  - Staff Name, Designation, Staff ID (`GNH-01`+), and Outlet badge (`Cloud 9`, `Navras`, or `Cloud 9 & Navras`)
-  - Optional **Card Back** with **Emergency / Manager Contact**, return instructions, and Authorized Signatory line
-- Supports **Print Selected Cards** (A4 layout with cut guides) and **300-DPI PNG export** (`648 × 1027 px`, Front & Back).
-
-### 5. Outlet QR Codes (`qr_generator.html`)
-- Generates printable QR cards for **Cloud 9** and **Navras** counters so scanning pre-selects the right outlet on the kiosk.
-- Ready-to-print images are also included as `qr_cloud9.png` and `qr_navras.png`.
+1. **Server-Hashed Admin Auth (`Code.gs`):**
+   - Admin PIN, Recovery Code, and 12-hour session token are stored **only** as salted SHA-256 hashes in Apps Script `ScriptProperties`.
+   - Fresh deployments require one-time `adminSetup` (no hardcoded default PIN).
+   - Brute-force lockouts: Admin PIN (**5 tries → 5 min**), Recovery Code (**5 tries → 15 min**), Staff PIN (**3 tries → 60s**).
+   - All Admin read/write actions (`adminGetState`, `upsertAttendance`, `deleteAttendance`, `syncAllStaff`, `saveConfig`, `getAuditLog`, `resetTestAttendance`, `randomizeStaffPins`, `rotateQrToken`, `adminChangePin`, `adminRegenerateRecovery`) reject unauthenticated requests.
+2. **Secret-Free Public Reads:**
+   - Unauthenticated `doGet()` returns only active staff names/roles/IDs (no `PIN`, `Salary`, `Bank`, or `DeviceID`) and today/yesterday attendance rows.
+   - Outlet `qrToken` values live only in Google Sheet `Config` and are never exposed by `doGet()` or committed to GitHub.
+3. **Employee Anti-Spoof & Anti-Buddy-Punching (`kioskPunch`):**
+   - Uses Google IST server time (`Asia/Kolkata`) — changing phone date/time has no effect.
+   - Blocks Check-In/Out on marked `OFF`/`Absent` and scheduled weekly `Off` days (overnight close from yesterday allowed; non-fixed-shift staff exempt).
+   - Per-outlet rotating **QR Code** token verification, optional **GPS Geofencing**, and **Device Code** binding.
+   - **Check-Out lock:** same phone as Check-In required, 1 phone = 1 employee per shift day, reverse device ownership check, no Check-Out without Check-In, and no overwriting an existing Check-Out from Kiosk.
+   - Every punch, blocked attempt, and Admin action is recorded in an immutable `AuditLog` sheet with a `#RefID`.
+4. **Input & Sheet Safety:**
+   - Formula-injection sanitization (`= + - @`) on untrusted audit/device fields, Device ID format validation, and GPS coordinate bounds checks.
+   - `noindex,nofollow` meta tags across HTML pages.
 
 ---
 
-## Google Sheets Setup (`Code.gs`)
+## Printing Outlet QR Cards
+
+Do **not** use static tokenless QR images. After deploying `Code.gs`:
+
+1. Open **GN Admin** APK or `admin.html` and log in.
+2. Go to **Settings → Attendance Security & Anti-Spoof → 2. Outlet QR Code Punching**.
+3. Enable **Require scanning outlet QR code to punch**, click **Save Security Rules**, then tap **Open Printable QR Cards** (or download PNGs for **Cloud 9** and **Navras**).
+4. If a QR card photo is ever shared outside the outlet, tap **Rotate** to invalidate the old card immediately.
+
+---
+
+## Google Apps Script Deployment (`Code.gs`)
 
 1. Open your Google Sheet → **Extensions → Apps Script**.
-2. Paste the contents of `Code.gs` and save.
-3. Click **Deploy → New deployment** (or **Manage deployments → Edit → New version**):
-   - **Type:** Web app
-   - **Execute as:** Me
-   - **Who has access:** Anyone
-4. Copy the Web App `/exec` URL. If you deploy a new URL later, update it under **Admin Portal → Sync, Backup & PIN → Apps Script Web App URL** and click **Save URL**.
+2. Paste `Code.gs` and save.
+3. Deploy as **Web app** (**Execute as:** Me, **Who has access:** Anyone).
+4. When updating `Code.gs`, use **Deploy → Manage deployments → Edit → New version → Deploy** to keep the same URL.

@@ -50,9 +50,13 @@ const PROP_TOKEN_HASH = "GN_ADMIN_TOKEN_HASH";
 const PROP_TOKEN_EXP = "GN_ADMIN_TOKEN_EXP";
 const PROP_ADMIN_FAILS = "GN_ADMIN_FAILS";
 const PROP_ADMIN_LOCK_UNTIL = "GN_ADMIN_LOCK_UNTIL";
+const PROP_RECOVERY_FAILS = "GN_RECOVERY_FAILS";
+const PROP_RECOVERY_LOCK_UNTIL = "GN_RECOVERY_LOCK_UNTIL";
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const ADMIN_MAX_FAILS = 5;
 const ADMIN_LOCK_MS = 5 * 60 * 1000; // 5 minutes
+const RECOVERY_MAX_FAILS = 5;
+const RECOVERY_LOCK_MS = 15 * 60 * 1000; // 15 minutes
 const STAFF_MAX_FAILS = 3;
 const STAFF_LOCK_MS = 60 * 1000; // 60 seconds
 
@@ -145,11 +149,22 @@ function calcDistanceMeters_(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+function sanitizeFormula_(val) {
+  const s = String(val === null || val === undefined ? "" : val);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
 function randomCode_(len) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
-  for (let i = 0; i < len; i++) {
-    out += chars.charAt(Math.floor(Math.random() * chars.length));
+  let pool = "";
+  while (out.length < len) {
+    if (!pool) {
+      pool = sha256Hex_(Utilities.getUuid() + ":" + Date.now() + ":" + Math.random());
+    }
+    const byteVal = parseInt(pool.slice(0, 2), 16);
+    pool = pool.slice(2);
+    out += chars.charAt(byteVal % chars.length);
   }
   return out;
 }
@@ -251,9 +266,9 @@ function appendAudit_(ss, entry) {
       String(entry.staffName || ""),
       String(entry.outlet || ""),
       String(entry.result || ""),
-      String(entry.details || "").slice(0, 300),
-      String(entry.deviceId || ""),
-      String(entry.geoNote || "")
+      sanitizeFormula_(String(entry.details || "").slice(0, 300)),
+      sanitizeFormula_(String(entry.deviceId || "").slice(0, 40)),
+      sanitizeFormula_(String(entry.geoNote || "").slice(0, 40))
     ]);
     return refId;
   } catch (_) {
@@ -549,8 +564,13 @@ function doPost(e) {
       });
     }
 
-    // 3. Reset Admin PIN with server-verified Recovery Code
+    // 3. Reset Admin PIN with server-verified Recovery Code (with 5-try / 15-min lockout)
     if (action === "adminResetPinWithRecovery") {
+      const recLockUntil = Number(props.getProperty(PROP_RECOVERY_LOCK_UNTIL) || "0");
+      if (Date.now() < recLockUntil) {
+        const secs = Math.ceil((recLockUntil - Date.now()) / 1000);
+        return jsonOut_({ ok: false, error: "Too many wrong Recovery Code attempts. Locked for " + secs + "s." });
+      }
       const recHash = props.getProperty(PROP_RECOVERY_HASH) || "";
       if (!recHash) {
         return jsonOut_({ ok: false, error: "No Recovery Code is set on server yet." });
@@ -558,13 +578,26 @@ function doPost(e) {
       const code = String(payload.recoveryCode || "").trim().toUpperCase();
       const newPin = String(payload.newPin || "").trim();
       if (!code || !safeEqual_(hashSecret_(code), recHash)) {
+        const fails = Number(props.getProperty(PROP_RECOVERY_FAILS) || "0") + 1;
+        if (fails >= RECOVERY_MAX_FAILS) {
+          props.setProperty(PROP_RECOVERY_LOCK_UNTIL, String(Date.now() + RECOVERY_LOCK_MS));
+          props.setProperty(PROP_RECOVERY_FAILS, "0");
+          appendAudit_(ss, {
+            action: "ADMIN_RECOVERY_LOCKED",
+            result: "BLOCKED",
+            details: "5 wrong Recovery Code attempts; locked for 15 minutes.",
+            deviceId: payload.deviceId || ""
+          });
+          return jsonOut_({ ok: false, error: "Too many wrong Recovery Code attempts. Locked for 15 minutes." });
+        }
+        props.setProperty(PROP_RECOVERY_FAILS, String(fails));
         appendAudit_(ss, {
           action: "ADMIN_RECOVERY_FAIL",
           result: "BLOCKED",
-          details: "Invalid Recovery Code submitted.",
+          details: "Invalid Recovery Code submitted (" + (RECOVERY_MAX_FAILS - fails) + " left).",
           deviceId: payload.deviceId || ""
         });
-        return jsonOut_({ ok: false, error: "Invalid Recovery Code." });
+        return jsonOut_({ ok: false, error: "Invalid Recovery Code (" + (RECOVERY_MAX_FAILS - fails) + " attempts left)." });
       }
       if (!/^\d{4,}$/.test(newPin)) {
         return jsonOut_({ ok: false, error: "New Admin PIN must be at least 4 numeric digits." });
@@ -573,6 +606,8 @@ function doPost(e) {
       props.setProperty(PROP_ADMIN_PIN_HASH, hashSecret_(newPin));
       props.setProperty(PROP_RECOVERY_HASH, hashSecret_(nextRecCode));
       props.deleteProperty(PROP_RECOVERY_PENDING);
+      props.deleteProperty(PROP_RECOVERY_FAILS);
+      props.deleteProperty(PROP_RECOVERY_LOCK_UNTIL);
       props.deleteProperty(PROP_ADMIN_FAILS);
       props.deleteProperty(PROP_ADMIN_LOCK_UNTIL);
       const token = issueAdminToken_();
@@ -625,21 +660,41 @@ function doPost(e) {
     }
 
     if (action === "adminChangePin") {
+      const lockUntil = Number(props.getProperty(PROP_ADMIN_LOCK_UNTIL) || "0");
+      if (Date.now() < lockUntil) {
+        const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+        return jsonOut_({ ok: false, error: "Too many wrong attempts. Locked for " + secs + "s." });
+      }
       const cur = String(payload.currentPin || "").trim();
       const nw = String(payload.newPin || "").trim();
       const storedHash = props.getProperty(PROP_ADMIN_PIN_HASH) || "";
       if (!cur || !safeEqual_(hashSecret_(cur), storedHash)) {
+        const fails = Number(props.getProperty(PROP_ADMIN_FAILS) || "0") + 1;
+        if (fails >= ADMIN_MAX_FAILS) {
+          props.setProperty(PROP_ADMIN_LOCK_UNTIL, String(Date.now() + ADMIN_LOCK_MS));
+          props.setProperty(PROP_ADMIN_FAILS, "0");
+          appendAudit_(ss, {
+            action: "ADMIN_PIN_CHANGE_LOCKED",
+            result: "BLOCKED",
+            details: "5 wrong current Admin PIN attempts; locked 5 minutes.",
+            deviceId: payload.deviceId || ""
+          });
+          return jsonOut_({ ok: false, error: "Too many wrong Admin PIN attempts. Locked for 5 minutes." });
+        }
+        props.setProperty(PROP_ADMIN_FAILS, String(fails));
         appendAudit_(ss, {
           action: "ADMIN_PIN_CHANGE_FAIL",
           result: "BLOCKED",
-          details: "Wrong current Admin PIN.",
+          details: "Wrong current Admin PIN (" + (ADMIN_MAX_FAILS - fails) + " left).",
           deviceId: payload.deviceId || ""
         });
-        return jsonOut_({ ok: false, error: "Current Admin PIN is wrong." });
+        return jsonOut_({ ok: false, error: "Current Admin PIN is wrong (" + (ADMIN_MAX_FAILS - fails) + " attempts left)." });
       }
       if (!/^\d{4,}$/.test(nw)) {
         return jsonOut_({ ok: false, error: "New PIN must be at least 4 numeric digits." });
       }
+      props.deleteProperty(PROP_ADMIN_FAILS);
+      props.deleteProperty(PROP_ADMIN_LOCK_UNTIL);
       props.setProperty(PROP_ADMIN_PIN_HASH, hashSecret_(nw));
       const newToken = issueAdminToken_();
       appendAudit_(ss, {
@@ -747,8 +802,37 @@ function doPost(e) {
       if (key === "adminPin" || key === "recoveryCode") {
         return jsonOut_({ ok: false, error: "Use adminChangePin for Admin PIN changes." });
       }
+      let saveVal = String(payload.value || "");
+      let saveTs = String(payload.updatedAt || clk.iso);
+      if (key === "securityConfig") {
+        try {
+          const prevSec = getSecurityConfig_(ss);
+          const incoming = JSON.parse(saveVal) || {};
+          const incOutlets = incoming.outlets && typeof incoming.outlets === "object" ? incoming.outlets : {};
+          incoming.geofenceRadiusM = Math.max(20, Math.min(2000, Number(incoming.geofenceRadiusM) || 100));
+          incoming.standardShiftHours = Math.max(1, Math.min(24, Number(incoming.standardShiftHours) || 9));
+          incoming.outlets = {
+            "Cloud 9": {
+              lat: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lat) || "").trim(),
+              lng: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lng) || "").trim(),
+              qrToken: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].qrToken) || (prevSec.outlets["Cloud 9"] && prevSec.outlets["Cloud 9"].qrToken) || "").trim().toUpperCase()
+            },
+            "Navras": {
+              lat: String((incOutlets["Navras"] && incOutlets["Navras"].lat) || "").trim(),
+              lng: String((incOutlets["Navras"] && incOutlets["Navras"].lng) || "").trim(),
+              qrToken: String((incOutlets["Navras"] && incOutlets["Navras"].qrToken) || (prevSec.outlets["Navras"] && prevSec.outlets["Navras"].qrToken) || "").trim().toUpperCase()
+            }
+          };
+          ensureQrTokens_(incoming);
+          saveTs = new Date(Math.max(Date.now(), Date.parse(prevSec.updatedAt) || 0) + 1).toISOString();
+          incoming.updatedAt = saveTs;
+          saveVal = JSON.stringify(incoming);
+        } catch (_) {
+          return jsonOut_({ ok: false, error: "Invalid securityConfig JSON." });
+        }
+      }
       const sh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
-      saveConfigValue_(sh, key, String(payload.value || ""), String(payload.updatedAt || clk.iso));
+      saveConfigValue_(sh, key, saveVal, saveTs);
       appendAudit_(ss, {
         action: "ADMIN_CONFIG_SAVE",
         result: "OK",
@@ -786,9 +870,22 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const pin = String(payload.pin || "").trim();
   const type = String(payload.type || "").toUpperCase() === "OUT" ? "OUT" : "IN";
   const outlet = String(payload.outlet || "").trim() === "Navras" ? "Navras" : "Cloud 9";
-  const deviceId = String(payload.deviceId || "").trim();
+  const deviceId = String(payload.deviceId || "").trim().toUpperCase();
   const qrToken = String(payload.qrToken || "").trim().toUpperCase();
   const sec = getSecurityConfig_(ss);
+
+  // Guard 0: Validate Device Code format (blocks formula/garbage injection)
+  if (deviceId && !/^DEV-[A-Z0-9]{3,20}$/.test(deviceId)) {
+    const refId = appendAudit_(ss, {
+      action: "PUNCH_" + type,
+      staffId,
+      outlet,
+      result: "BLOCKED_BAD_DEVICE_ID",
+      details: "Malformed device ID rejected.",
+      deviceId: deviceId.slice(0, 24)
+    });
+    return jsonOut_({ ok: false, refId, error: "Invalid device ID format." });
+  }
 
   // Guard 1: Authorized Kiosk Device Lock (server-enforced)
   if (sec.requireAuthorizedDevice && sec.authorizedDevices.length > 0) {
@@ -937,7 +1034,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
   if (sec.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "") {
     const lat = Number(payload.lat);
     const lng = Number(payload.lng);
-    if (!isFinite(lat) || !isFinite(lng) || payload.lat === null || payload.lat === undefined || payload.lat === "") {
+    if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || payload.lat === null || payload.lat === undefined || payload.lat === "") {
       const refId = appendAudit_(ss, {
         action: "PUNCH_" + type,
         staffId,
