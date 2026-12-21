@@ -45,7 +45,7 @@ import java.io.FileOutputStream
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val APP_URL = "https://skol04061996.github.io/G.N-Hospitality/"
+        private const val APP_URL = "https://skol04061996.github.io/G.N-Hospitality/index.html?admin=1"
         private const val ALLOWED_HOST = "skol04061996.github.io"
     }
 
@@ -265,7 +265,7 @@ class MainActivity : AppCompatActivity() {
                         </style></head>
                         <body><div class="card">
                           <h2>No Internet Yet</h2>
-                          <p>Connect to internet once so GN Attendance caches Cloud 9 &amp; Navras for offline use.</p>
+                          <p>Connect to internet once so GN Admin caches Cloud 9 &amp; Navras for offline use.</p>
                           <button onclick="location.replace('$APP_URL')">Retry Now</button>
                         </div></body></html>
                     """.trimIndent()
@@ -445,8 +445,8 @@ class MainActivity : AppCompatActivity() {
         fun printPage() {
             runOnUiThread {
                 val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
-                val adapter = webView.createPrintDocumentAdapter("GN Attendance")
-                printManager.print("GN Attendance", adapter, PrintAttributes.Builder().build())
+                val adapter = webView.createPrintDocumentAdapter("GN Admin")
+                printManager.print("GN Admin", adapter, PrintAttributes.Builder().build())
             }
         }
 

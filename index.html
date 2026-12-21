@@ -845,7 +845,7 @@
       <div class="header-utils">
         <span id="syncStatus" class="sync-pill">Ready</span>
         <button id="btnSyncNow" class="nav-util-btn" type="button" onclick="syncNow()">Sync</button>
-        <button id="btnInstallApp" class="nav-util-btn" type="button" onclick="promptInstallApp()">Install</button>
+        <button id="btnInstallApp" class="nav-util-btn hidden" type="button" onclick="promptInstallApp()">Install</button>
         <select id="langSelect" class="lang-select" aria-label="Language" onchange="setLanguage(this.value)">
           <option value="en">EN</option>
           <option value="bn">বাংলা</option>
@@ -1680,16 +1680,16 @@
 <!-- INSTALL APP GUIDE MODAL -->
 <div id="installHelpModal" class="modal-backdrop hidden" onclick="closeInstallHelpModal()">
   <div class="modal-card" style="max-width:440px;" onclick="event.stopPropagation()">
-    <h3 style="margin:0 0 8px;">Install GN Attendance on Android / Phone</h3>
-    <p id="installHelpNote" style="font-size:13px; color:var(--muted); margin-top:0;">Use this as a full-screen offline mobile app:</p>
+    <h3 style="margin:0 0 8px;">Install GN Admin App (Admin Only)</h3>
+    <p id="installHelpNote" style="font-size:13px; color:var(--muted); margin-top:0;">This app is dedicated to Admin Portal. Employees simply scan the outlet QR code in their phone camera — no app install needed:</p>
     <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:14px;">
-      <div style="font-size:13px; font-weight:700; color:#1e3a8a; margin-bottom:4px;">Option 1: Direct Android APK (Easiest)</div>
-      <div style="font-size:12px; color:#334155; margin-bottom:10px;">Works on every Android phone without needing Chrome's Web App prompt.</div>
-      <a href="https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk" target="_blank" rel="noopener" class="btn btn-primary" style="display:inline-block; text-decoration:none;">Download Android APK</a>
+      <div style="font-size:13px; font-weight:700; color:#1e3a8a; margin-bottom:4px;">Option 1: Direct GN Admin APK (Android)</div>
+      <div style="font-size:12px; color:#334155; margin-bottom:10px;">Opens directly to Admin Portal with offline cache, PDF printing, and CSV/JSON/QR downloads.</div>
+      <a href="https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk" target="_blank" rel="noopener" class="btn btn-primary" style="display:inline-block; text-decoration:none;">Download GN Admin APK</a>
     </div>
     <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Option 2: Install via Google Chrome (PWA)</div>
     <ol style="font-size:13px; line-height:1.55; padding-left:18px; margin:0 0 12px;">
-      <li>Open <strong>https://skol04061996.github.io/G.N-Hospitality/</strong> in <strong>Google Chrome</strong> (tap ⋮ → <em>Open in Chrome</em> if inside another app).</li>
+      <li>Open <strong>https://skol04061996.github.io/G.N-Hospitality/admin.html</strong> in <strong>Google Chrome</strong> (tap ⋮ → <em>Open in Chrome</em> if inside another app).</li>
       <li>Tap Chrome's <strong>⋮ (3 dots)</strong> menu at the top-right.</li>
       <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) → <strong>Install</strong>.</li>
     </ol>
@@ -2619,6 +2619,7 @@ function updateAdminVisibilityUI() {
   if (navAdmin) navAdmin.classList.toggle("hidden", !showAdminBtn);
   const unlockBtn = document.getElementById("btnOutletAdminUnlock");
   if (unlockBtn) unlockBtn.classList.toggle("hidden", !showAdminBtn);
+  updateInstallButtonUI();
 }
 
 function onBrandMarkTap() {
@@ -5884,7 +5885,8 @@ function isStandaloneApp() {
 function updateInstallButtonUI() {
   const btn = document.getElementById("btnInstallApp");
   if (!btn) return;
-  btn.classList.toggle("hidden", isStandaloneApp());
+  const allowInstall = isAdminEntryMode || adminUnlocked;
+  btn.classList.toggle("hidden", isStandaloneApp() || !allowInstall);
 }
 
 async function promptInstallApp() {
@@ -5905,8 +5907,8 @@ async function promptInstallApp() {
     const ua = navigator.userAgent || "";
     const inWebView = /\bwv\b|WhatsApp|FBAN|FBAV|Instagram|Telegram/i.test(ua);
     noteEl.textContent = inWebView
-      ? "You are inside an in-app browser, where direct Web App install is blocked. Download the Android APK below or open this link in Chrome:"
-      : "Your browser did not trigger an instant install popup. Download the Android APK directly below or install from Chrome's ⋮ menu:";
+      ? "You are inside an in-app browser. Download the GN Admin APK below or open admin.html in Chrome:"
+      : "Download the GN Admin APK directly below or install from Chrome's ⋮ menu:";
   }
   const modal = document.getElementById("installHelpModal");
   if (modal) modal.classList.remove("hidden");

@@ -82,6 +82,6 @@ jobs:
           git push origin :refs/tags/apk-latest || true
           gh release create apk-latest GN-Attendance.apk \
             --target "${{ github.sha }}" \
-            --title "GN Attendance Android APK (Latest)" \
-            --notes "Direct Android APK installer for GN Hospitality (Cloud 9 & Navras). Includes offline cache, print/PDF support, and CSV/JSON/ID card Downloads saving." \
+            --title "GN Admin Android APK (Latest)" \
+            --notes "Dedicated Admin Portal Android APK for GN Hospitality (Cloud 9 & Navras). Opens straight to Admin login. Employees punch via Outlet QR code in browser (no app install required)." \
             --latest
