@@ -1202,12 +1202,13 @@
                 <th>PIN</th>
                 <th>Bank</th>
                 <th>Active</th>
-                <th>Save</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="staffTableBody"></tbody>
           </table>
         </div>
+        <div id="staffDeleteConfirmRow" class="inline-confirm hidden"></div>
         <div id="staffMsg" class="status-msg"></div>
       </div>
 
@@ -4643,7 +4644,10 @@ function renderStaffTable() {
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
-      <td><button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button></td>
+      <td style="white-space:nowrap;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button>
+        <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="requestDeleteStaff(${i})" title="Remove staff who quit">Delete</button>
+      </td>
     `;
     tbody.appendChild(tr);
   });
@@ -4744,6 +4748,79 @@ function saveStaffRow(i) {
   renderTodaySummary();
   renderPayrollTable();
   showMsg("staffMsg", "ok", `Saved ${st.name}.`);
+  enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
+}
+
+function clearStaffDeleteConfirm() {
+  const row = document.getElementById("staffDeleteConfirmRow");
+  if (!row) return;
+  row.innerHTML = "";
+  row.classList.add("hidden");
+}
+
+function requestDeleteStaff(i) {
+  const st = state.staff[i];
+  if (!st) return;
+  const row = document.getElementById("staffDeleteConfirmRow");
+  if (!row) return;
+  row.innerHTML = "";
+
+  const label = document.createElement("span");
+  label.style.cssText = "font-size:12px; font-weight:700; color:#991b1b;";
+  label.textContent = `Delete ${st.name} (${st.id}) from Staff Directory? Past attendance logs will be preserved and their Device Code revoked.`;
+
+  const btnYes = document.createElement("button");
+  btnYes.type = "button";
+  btnYes.className = "btn btn-danger btn-sm";
+  btnYes.textContent = "Confirm Delete";
+  btnYes.onclick = () => confirmDeleteStaff(st.id);
+
+  const btnCancel = document.createElement("button");
+  btnCancel.type = "button";
+  btnCancel.className = "btn btn-secondary btn-sm";
+  btnCancel.textContent = "Cancel";
+  btnCancel.onclick = () => clearStaffDeleteConfirm();
+
+  row.appendChild(label);
+  row.appendChild(btnYes);
+  row.appendChild(btnCancel);
+  row.classList.remove("hidden");
+}
+
+function confirmDeleteStaff(staffId) {
+  const idx = state.staff.findIndex(s => s.id === staffId);
+  if (idx < 0) {
+    clearStaffDeleteConfirm();
+    return;
+  }
+  const removed = state.staff[idx];
+  const removedDevId = String(removed.deviceId || "").trim().toUpperCase();
+  state.staff.splice(idx, 1);
+  clearStaffDeleteConfirm();
+
+  // Revoke the departed employee's registered phone so they can no longer punch
+  let revokedDev = false;
+  if (removedDevId && removedDevId !== getDeviceId()) {
+    const stillUsed = state.staff.some(s => String(s.deviceId || "").trim().toUpperCase() === removedDevId);
+    const cfg = normalizeSecurityConfig(state.securityConfig);
+    if (!stillUsed && cfg.authorizedDevices.includes(removedDevId)) {
+      cfg.authorizedDevices = cfg.authorizedDevices.filter(x => x !== removedDevId);
+      state.securityConfig = cfg;
+      pushSecurityConfigToSheet();
+      revokedDev = true;
+    }
+  }
+
+  saveState();
+  updateHeaderAndCounts();
+  populateStaffSelect();
+  populateLogStaffFilter();
+  renderStaffTable();
+  renderRosterTable();
+  renderTodaySummary();
+  renderPayrollTable();
+  const devNote = revokedDev ? ` Device ${removedDevId} revoked.` : "";
+  showMsg("staffMsg", "ok", `Removed ${removed.name} (${removed.id}).${devNote} Past attendance logs preserved.`);
   enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
 }
 
