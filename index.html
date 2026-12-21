@@ -1427,7 +1427,7 @@
 
         <div class="card" style="margin-top:14px;">
           <h3>Attendance Security &amp; Anti-Spoof</h3>
-          <p style="font-size:12px; color:var(--muted); margin-top:0;">Prevent punching on off days, from home, or from unauthorized phones. Scheduled Off &amp; `OFF`/`Absent` punch blocking is always active.</p>
+          <p style="font-size:12px; color:var(--muted); margin-top:0;">Prevent punching on off days, from home, or from unauthorized phones. Scheduled Off, `OFF`/`Absent` blocking, and Check-Out lock (same phone as Check-In, no overwriting out time) are always active.</p>
 
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
             <div class="sub-card" style="margin:0;">
@@ -3412,25 +3412,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
     }).then(res => {
       if (!res.ok) {
         const data = res.data || {};
-        if (data.needsConfirm === "NO_CHECK_IN" || data.needsConfirm === "UPDATE_CHECK_OUT") {
-          showMsg("kioskMsg", "warn", data.error || res.reason || "Confirm Check-Out?");
-          const row = document.getElementById("kioskConfirmRow");
-          row.innerHTML = "";
-          const btnYes = document.createElement("button");
-          btnYes.type = "button";
-          btnYes.className = data.needsConfirm === "NO_CHECK_IN" ? "btn btn-warn btn-sm" : "btn btn-out btn-sm";
-          btnYes.textContent = data.needsConfirm === "NO_CHECK_IN" ? "Confirm Check-Out Anyway" : "Confirm Update Check-Out";
-          btnYes.onclick = () => handlePunch("OUT", true, geoInfo);
-          const btnCancel = document.createElement("button");
-          btnCancel.type = "button";
-          btnCancel.className = "btn btn-secondary btn-sm";
-          btnCancel.textContent = "Cancel";
-          btnCancel.onclick = () => { clearKioskConfirm(); clearPin(); showMsg("kioskMsg", "", ""); };
-          row.appendChild(btnYes);
-          row.appendChild(btnCancel);
-          row.classList.remove("hidden");
-          return;
-        }
+        clearKioskConfirm();
         clearPin();
         const refTag = data.refId ? ` (Ref: #${data.refId})` : "";
         const errText = (data.error || res.reason || "Punch rejected by server.") + refTag;
@@ -3470,6 +3452,32 @@ function handlePunch(type, forceConfirm, geoInfo) {
   const geoNote = geoInfo && typeof geoInfo.distM === "number" ? `${geoInfo.distM}m` : "";
   const nowIso = new Date().toISOString();
   const deviceId = getDeviceId();
+  const normDevId = String(deviceId || "").trim().toUpperCase();
+
+  // Guard 0e: Reverse device ownership & 1 phone = 1 employee per day (blocks marking another staff's IN/OUT)
+  if (normDevId) {
+    const otherOwner = state.staff.find(s =>
+      s.id !== st.id && s.active !== false && String(s.deviceId || "").trim().toUpperCase() === normDevId
+    );
+    if (otherOwner) {
+      showMsg("kioskMsg", "err", `This phone (${normDevId}) is registered to ${otherOwner.name}. It cannot mark ${type === "OUT" ? "Check-Out" : "Check-In"} for ${st.name}.`);
+      clearPin();
+      return;
+    }
+    const yDateStr = yesterdayStr();
+    const otherTodayRec = state.attendance.find(r => {
+      if (!r || r.StaffID === st.id) return false;
+      if (String(r.DeviceID || "").trim().toUpperCase() !== normDevId) return false;
+      const isToday = r.Date === date && (r.CheckIn || r.CheckOut);
+      const isOpenYest = r.Date === yDateStr && r.CheckIn && !r.CheckOut;
+      return isToday || isOpenYest;
+    });
+    if (otherTodayRec) {
+      showMsg("kioskMsg", "err", `This phone was already used for ${otherTodayRec.StaffName || otherTodayRec.StaffID} today. You cannot mark ${type === "OUT" ? "Check-Out" : "Check-In"} for ${st.name}.`);
+      clearPin();
+      return;
+    }
+  }
 
   // Guard 1: Check-In when already checked in today
   if (type === "IN" && targetRec && targetRec.CheckIn) {
@@ -3478,52 +3486,34 @@ function handlePunch(type, forceConfirm, geoInfo) {
     return;
   }
 
-  // Guard 2: Check-Out — check overnight open shift from yesterday if today has no CheckIn
+  // Guard 2: Check-Out — check overnight open shift from yesterday; hard-block without Check-In
   let isOvernight = false;
   if (type === "OUT" && (!targetRec || !targetRec.CheckIn)) {
     const openYesterday = findOpenYesterdayShift(st.id);
     if (openYesterday) {
       targetRec = openYesterday;
       isOvernight = true;
-    } else if (!forceConfirm) {
-      showMsg("kioskMsg", "warn", `No Check-In found for ${st.name} today. Tap CHECK IN first, or confirm Check-Out without Check-In.`);
-      const row = document.getElementById("kioskConfirmRow");
-      row.innerHTML = "";
-      const btnYes = document.createElement("button");
-      btnYes.type = "button";
-      btnYes.className = "btn btn-warn btn-sm";
-      btnYes.textContent = "Confirm Check-Out Anyway";
-      btnYes.onclick = () => handlePunch("OUT", true);
-      const btnCancel = document.createElement("button");
-      btnCancel.type = "button";
-      btnCancel.className = "btn btn-secondary btn-sm";
-      btnCancel.textContent = "Cancel";
-      btnCancel.onclick = () => { clearKioskConfirm(); showMsg("kioskMsg", "", ""); };
-      row.appendChild(btnYes);
-      row.appendChild(btnCancel);
-      row.classList.remove("hidden");
+    } else {
+      showMsg("kioskMsg", "err", `CHECK OUT blocked: no Check-In found for ${st.name}. Tap CHECK IN first or ask Admin to fix.`);
+      clearPin();
       return;
     }
   }
 
-  // Guard 3: Double Check-Out confirmation
-  if (type === "OUT" && targetRec && targetRec.CheckOut && !forceConfirm) {
-    showMsg("kioskMsg", "warn", `${st.name} already checked OUT at ${targetRec.CheckOut}. Update Check-Out to ${time}?`);
-    const row = document.getElementById("kioskConfirmRow");
-    row.innerHTML = "";
-    const btnYes = document.createElement("button");
-    btnYes.type = "button";
-    btnYes.className = "btn btn-out btn-sm";
-    btnYes.textContent = `Update Check-Out to ${time}`;
-    btnYes.onclick = () => handlePunch("OUT", true);
-    const btnCancel = document.createElement("button");
-    btnCancel.type = "button";
-    btnCancel.className = "btn btn-secondary btn-sm";
-    btnCancel.textContent = "Cancel";
-    btnCancel.onclick = () => { clearKioskConfirm(); clearPin(); showMsg("kioskMsg", "", ""); };
-    row.appendChild(btnYes);
-    row.appendChild(btnCancel);
-    row.classList.remove("hidden");
+  // Guard 2b: Check-Out must come from the exact same phone used for Check-In
+  if (type === "OUT" && targetRec) {
+    const inDevId = String(targetRec.DeviceID || "").trim().toUpperCase();
+    if (inDevId && normDevId !== inDevId) {
+      showMsg("kioskMsg", "err", `CHECK OUT blocked: ${st.name} checked IN from a different phone (${inDevId}). Use the same phone or ask Admin.`);
+      clearPin();
+      return;
+    }
+  }
+
+  // Guard 3: Existing Check-Out cannot be overwritten from employee Kiosk
+  if (type === "OUT" && targetRec && targetRec.CheckOut) {
+    showMsg("kioskMsg", "err", `${st.name} already checked OUT at ${targetRec.CheckOut}. Only Admin can change out time.`);
+    clearPin();
     return;
   }
 
@@ -3555,7 +3545,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
     if (!isOvernight) targetRec.Outlet = outlet;
     targetRec.StaffName = st.name;
     targetRec.Role = st.role || targetRec.Role;
-    targetRec.DeviceID = deviceId;
+    targetRec.DeviceID = (type === "OUT" && targetRec.DeviceID) ? String(targetRec.DeviceID).trim().toUpperCase() : deviceId;
     targetRec.ClientTimeISO = nowIso;
     if (geoNote) targetRec.GeoNote = geoNote;
     targetRec.UpdatedAt = nowIso;

@@ -835,6 +835,33 @@ function handleKioskPunch_(ss, props, payload, clk) {
     });
   }
 
+  // Guard 1c: Reverse device ownership — a phone registered to Staff A cannot punch IN/OUT for Staff B
+  if (deviceId) {
+    const normDev = deviceId.toUpperCase();
+    const otherOwner = staffRows.find(r =>
+      String(r.StaffID || "").trim() !== staffId &&
+      r.Active !== false && String(r.Active).toLowerCase() !== "false" &&
+      String(r.DeviceID || "").trim().toUpperCase() === normDev
+    );
+    if (otherOwner) {
+      const ownerName = String(otherOwner.Name || otherOwner.StaffID || "another employee");
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_OTHER_STAFF_DEVICE",
+        details: "Device " + normDev + " belongs to " + ownerName + "; blocked " + type + " for " + staffName + ".",
+        deviceId
+      });
+      return jsonOut_({
+        ok: false,
+        refId,
+        error: "This phone (" + normDev + ") is registered to " + ownerName + ". It cannot mark " + (type === "OUT" ? "Check-Out" : "Check-In") + " for " + staffName + "."
+      });
+    }
+  }
+
   // Guard 3: Per-staff PIN lockout & server-side PIN verification
   const failKey = "GN_SFAIL_" + staffId;
   const lockKey = "GN_SLOCK_" + staffId;
@@ -947,14 +974,45 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const yesterdayRecId = clk.yesterdayStr + "_" + staffId;
   let todayMatch = null;
   let yesterdayMatch = null;
+  let otherStaffSameDevice = null;
+  const normDeviceId = deviceId.toUpperCase();
 
   if (lastRow > 1) {
     const data = attSh.getRange(2, 1, lastRow - 1, ATT_HEADERS.length).getValues();
     for (let i = 0; i < data.length; i++) {
       const id = String(data[i][0] || "");
+      const rowDate = normalizeDateCell_(data[i][1]);
+      const rowStaffId = String(data[i][2] || "").trim();
+      const rowDev = String(data[i][12] || "").trim().toUpperCase();
       if (id === todayRecId) todayMatch = { rowNum: i + 2, vals: data[i] };
       if (id === yesterdayRecId) yesterdayMatch = { rowNum: i + 2, vals: data[i] };
+      // Guard 6b: 1 phone = 1 employee per shift day (blocks marking another staff's IN/OUT)
+      if (normDeviceId && rowDev === normDeviceId && rowStaffId && rowStaffId !== staffId) {
+        const isTodayRow = rowDate === clk.dateStr && (normalizeTimeCell_(data[i][7]) || normalizeTimeCell_(data[i][8]));
+        const isOpenYestRow = rowDate === clk.yesterdayStr && normalizeTimeCell_(data[i][7]) && !normalizeTimeCell_(data[i][8]);
+        if (isTodayRow || isOpenYestRow) {
+          otherStaffSameDevice = String(data[i][3] || rowStaffId);
+        }
+      }
     }
+  }
+
+  if (otherStaffSameDevice) {
+    const refId = appendAudit_(ss, {
+      action: "PUNCH_" + type,
+      staffId,
+      staffName,
+      outlet,
+      result: "BLOCKED_DEVICE_USED_OTHER",
+      details: "Device " + normDeviceId + " already used for " + otherStaffSameDevice + "; blocked " + type + " for " + staffName + ".",
+      deviceId,
+      geoNote
+    });
+    return jsonOut_({
+      ok: false,
+      refId,
+      error: "This phone was already used for " + otherStaffSameDevice + " today. You cannot mark " + (type === "OUT" ? "Check-Out" : "Check-In") + " for " + staffName + "."
+    });
   }
 
   const todayStatus = todayMatch ? String(todayMatch.vals[6] || "").trim() : "";
@@ -1031,20 +1089,59 @@ function handleKioskPunch_(ss, props, payload, clk) {
         });
         return jsonOut_({ ok: false, refId, error: "Today (" + clk.weekday + ", " + clk.dateStr + ") is " + staffName + "'s scheduled OFF day. Contact Admin." });
       }
-      if (!payload.forceConfirm) {
-        return jsonOut_({
-          ok: false,
-          needsConfirm: "NO_CHECK_IN",
-          error: "No Check-In found for " + staffName + " today. Tap CHECK IN first, or confirm Check-Out without Check-In."
-        });
-      }
-    }
-    const targetCheckOut = (!todayCheckIn && isYesterdayOpen) ? "" : todayCheckOut;
-    if (targetCheckOut && !payload.forceConfirm) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_OUT",
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_NO_CHECK_IN",
+        details: "Blocked CHECK OUT without Check-In (" + clk.dateStr + ").",
+        deviceId,
+        geoNote
+      });
       return jsonOut_({
         ok: false,
-        needsConfirm: "UPDATE_CHECK_OUT",
-        error: staffName + " already checked OUT at " + targetCheckOut + ". Update Check-Out to " + clk.timeStr + "?"
+        refId,
+        error: "CHECK OUT blocked: no Check-In found for " + staffName + ". Tap CHECK IN first or ask Admin to fix."
+      });
+    }
+    const activeTargetMatch = (!todayCheckIn && isYesterdayOpen) ? yesterdayMatch : todayMatch;
+    const inDeviceId = activeTargetMatch ? String(activeTargetMatch.vals[12] || "").trim().toUpperCase() : "";
+    // Guard 6c: CHECK OUT must come from the exact same phone that checked IN
+    if (inDeviceId && normDeviceId !== inDeviceId) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_OUT",
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_CHECKOUT_DEVICE",
+        details: "CHECK OUT from " + (normDeviceId || "unknown") + " blocked; Check-In phone was " + inDeviceId + ".",
+        deviceId,
+        geoNote
+      });
+      return jsonOut_({
+        ok: false,
+        refId,
+        error: "CHECK OUT blocked: " + staffName + " checked IN from a different phone (" + inDeviceId + "). Use the same phone or ask Admin."
+      });
+    }
+    const targetCheckOut = (!todayCheckIn && isYesterdayOpen) ? "" : todayCheckOut;
+    // Guard 6d: Existing Check-Out cannot be overwritten from employee Kiosk
+    if (targetCheckOut) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_OUT",
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_ALREADY_OUT",
+        details: "Blocked overwriting Check-Out " + targetCheckOut + " from Kiosk.",
+        deviceId,
+        geoNote
+      });
+      return jsonOut_({
+        ok: false,
+        refId,
+        error: staffName + " already checked OUT at " + targetCheckOut + ". Only Admin can change out time."
       });
     }
   }
@@ -1056,6 +1153,9 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const targetDate = isOvernight ? clk.yesterdayStr : clk.dateStr;
   const lateCutoff = sec.lateCutoff || "10:15";
   const stdHours = sec.standardShiftHours || 9;
+  const preservedDeviceId = (type === "OUT" && targetMatch && String(targetMatch.vals[12] || "").trim())
+    ? String(targetMatch.vals[12] || "").trim().toUpperCase()
+    : deviceId;
 
   let outOutlet = isOvernight ? String(targetMatch.vals[5] || outlet) : outlet;
   let outStatus = targetMatch ? String(targetMatch.vals[6] || "") : "";
@@ -1095,7 +1195,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
     metrics.workMinutes,
     metrics.overtimeHours,
     clk.iso,
-    deviceId,
+    preservedDeviceId,
     clk.iso,
     skewMins,
     auditFlag,
@@ -1132,7 +1232,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
     WorkMinutes: metrics.workMinutes,
     OvertimeHours: metrics.overtimeHours,
     UpdatedAt: clk.iso,
-    DeviceID: deviceId,
+    DeviceID: preservedDeviceId,
     ServerTimestamp: clk.iso,
     ClockSkewMins: skewMins,
     AuditFlag: auditFlag,
