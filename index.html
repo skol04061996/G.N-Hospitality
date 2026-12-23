@@ -1210,6 +1210,7 @@
                 <th>Salary (₹)</th>
                 <th>PIN</th>
                 <th>Bank</th>
+                <th>No Phone</th>
                 <th>Active</th>
                 <th>Actions</th>
               </tr>
@@ -1460,6 +1461,14 @@
                 <button type="button" class="btn btn-primary btn-sm" onclick="authorizeManualDevice()">Add</button>
               </div>
               <div id="authorizedDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Authorized: None yet</div>
+              <hr style="border:none; border-top:1px dashed var(--line); margin:10px 0;" />
+              <strong style="font-size:12px;">Management / Counter Kiosk Devices</strong>
+              <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">Sandip Mukherjee (Management) &amp; any device added below can punch <strong>No Phone</strong> staff using their 4-digit PIN (GPS + OFF-day lock still enforced).</div>
+              <div style="display:flex; gap:6px; margin-bottom:6px;">
+                <input id="sharedKioskDeviceInput" type="text" placeholder="Counter ID e.g. DEV-CNTR01" style="font-size:12px; padding:6px; text-transform:uppercase;" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="addSharedKioskDevice()">Add</button>
+              </div>
+              <div id="sharedKioskDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Auto-included: Sandip Mukherjee (Management)</div>
             </div>
 
             <div class="sub-card" style="margin:0;">
@@ -1762,7 +1771,7 @@ const STANDARD_SHIFT_MINS = 540;
 
 const INITIAL_STAFF = [
   { id: "GNH-01", name: "Sukhendu Naskar", role: "HEAD CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-02", name: "Sandip Mukherjee", role: "Assistant Manager", salary: "", pin: "", active: true },
+  { id: "GNH-02", name: "Sandip Mukherjee", role: "Management", salary: "", pin: "", active: true },
   { id: "GNH-03", name: "Susanta Majumder", role: "CHI CHEF", salary: "", pin: "", active: true },
   { id: "GNH-04", name: "Goutam Mirdya", role: "TAN CHEF", salary: "", pin: "", active: true },
   { id: "GNH-05", name: "Pradip Das", role: "IND COMMI", salary: "", pin: "", active: true },
@@ -1822,6 +1831,7 @@ function createDefaultSecurityConfig() {
   return {
     requireAuthorizedDevice: false,
     authorizedDevices: [],
+    sharedKioskDevices: [],
     requireQrScan: false,
     requireLiveQr: false,
     requireGeofence: false,
@@ -1842,7 +1852,10 @@ function normalizeSecurityConfig(raw) {
   return {
     requireAuthorizedDevice: src.requireAuthorizedDevice === true,
     authorizedDevices: Array.isArray(src.authorizedDevices)
-      ? [...new Set(src.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean))]
+      ? [...new Set(src.authorizedDevices.map(x => String(x || "").trim().toUpperCase()).filter(Boolean))]
+      : [],
+    sharedKioskDevices: Array.isArray(src.sharedKioskDevices)
+      ? [...new Set(src.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(Boolean))]
       : [],
     requireQrScan: src.requireQrScan === true,
     requireLiveQr: src.requireLiveQr === true,
@@ -1947,6 +1960,13 @@ const ROSTER_EXCLUDED_NAMES = new Set([
   "ashim sarkar",
   "sukhendu naskar"
 ]);
+
+function isManagementStaff(st) {
+  if (!st) return false;
+  const n = String(st.name || st.Name || "").trim().toLowerCase();
+  const r = String(st.role || st.Role || "");
+  return n === "sandip mukherjee" || /management/i.test(r);
+}
 
 function isExcludedFromRoster(st) {
   if (!st) return false;
@@ -2344,6 +2364,7 @@ function compactStateForLocalStorage(srcState) {
       leaveAllowance: isExcludedFromRoster(s) ? 0 : (s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 0),
       bank: hideSecrets ? normalizeBankDetails(null) : normalizeBankDetails(s.bank),
       deviceId: hideSecrets ? "" : String(s.deviceId || "").trim().toUpperCase(),
+      kioskOnly: hideSecrets ? false : Boolean(s.kioskOnly),
       active: s.active !== false,
       hasRefPhoto: Boolean(s.hasRefPhoto || photoCache.has("ref_" + s.id))
     })),
@@ -2366,6 +2387,7 @@ function compactStateForLocalStorage(srcState) {
       ? {
           requireAuthorizedDevice: secCfg.requireAuthorizedDevice,
           authorizedDevices: [],
+          sharedKioskDevices: [],
           requireQrScan: secCfg.requireQrScan,
           requireLiveQr: secCfg.requireLiveQr,
           requireGeofence: secCfg.requireGeofence,
@@ -3046,6 +3068,14 @@ function updateSecurityUI() {
       ? `Authorized (${cfg.authorizedDevices.length}): ${cfg.authorizedDevices.join(", ")}`
       : "Authorized: None yet (authorize this device before enabling lock!)";
   }
+  const skListEl = document.getElementById("sharedKioskDevicesList");
+  if (skListEl) {
+    const mgmtNames = state.staff.filter(s => s.active !== false && isManagementStaff(s)).map(s => `${s.name}${s.deviceId ? ` (${s.deviceId})` : ""}`);
+    const parts = [];
+    if (mgmtNames.length) parts.push(`Management: ${mgmtNames.join(", ")}`);
+    if (cfg.sharedKioskDevices.length) parts.push(`Counter IDs: ${cfg.sharedKioskDevices.join(", ")}`);
+    skListEl.textContent = parts.length ? parts.join(" · ") : "None yet";
+  }
 
   const reqDev = document.getElementById("secRequireDevice");
   if (reqDev) reqDev.checked = cfg.requireAuthorizedDevice;
@@ -3225,6 +3255,22 @@ function authorizeManualDevice() {
   if (input) input.value = "";
   pushSecurityConfigToSheet();
   showMsg("securityConfigMsg", "ok", `Added staff device ${raw}. It can now punch attendance.`);
+}
+
+function addSharedKioskDevice() {
+  const input = document.getElementById("sharedKioskDeviceInput");
+  const raw = input ? input.value.trim().toUpperCase() : "";
+  if (!/^DEV-[A-Z0-9]{4,}$/.test(raw)) {
+    showMsg("securityConfigMsg", "err", "Enter a valid Counter/Management Device ID (format: DEV-XXXXXX).");
+    return;
+  }
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  if (!cfg.sharedKioskDevices.includes(raw)) cfg.sharedKioskDevices.push(raw);
+  if (!cfg.authorizedDevices.includes(raw)) cfg.authorizedDevices.push(raw);
+  state.securityConfig = cfg;
+  if (input) input.value = "";
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", `Added ${raw} as a Management / Counter Kiosk device for No-Phone staff.`);
 }
 
 function copyKioskDeviceId() {
@@ -3456,18 +3502,17 @@ function handlePunch(type, forceConfirm, geoInfo) {
   const date = todayStr();
   const outlet = state.kioskOutlet;
 
-  // Guard 0b: Outlet QR Code verification (server verifies token when secureBackend is active)
-  if (cfg.requireQrScan) {
+  // Guard 0b: Outlet QR Code verification
+  // In server-secured employee mode, let the server verify QR so No-Phone staff punching via Management/Counter Kiosk aren't falsely blocked locally.
+  if (cfg.requireQrScan && !serverSecureMode) {
     if (!scannedQrToken) {
       showMsg("kioskMsg", "err", `Please scan the ${outlet} QR code at the counter to punch.`);
       return;
     }
-    if (!serverSecureMode) {
-      const expectedQr = String((cfg.outlets[outlet] && cfg.outlets[outlet].qrToken) || "").trim().toUpperCase();
-      if (expectedQr && scannedQrToken !== expectedQr) {
-        showMsg("kioskMsg", "err", `Invalid QR code for ${outlet}. Scan the latest counter QR card.`);
-        return;
-      }
+    const expectedQr = String((cfg.outlets[outlet] && cfg.outlets[outlet].qrToken) || "").trim().toUpperCase();
+    if (expectedQr && scannedQrToken !== expectedQr) {
+      showMsg("kioskMsg", "err", `Invalid QR code for ${outlet}. Scan the latest counter QR card.`);
+      return;
     }
   }
 
@@ -3928,7 +3973,7 @@ function showView(view) {
     if (serverSecureMode) {
       state.adminPin = "";
       state.recoveryCode = "";
-      state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); s.deviceId = ""; });
+      state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); s.deviceId = ""; s.kioskOnly = false; });
       saveState();
     }
     stopAdminIdleTimer();
@@ -4505,6 +4550,7 @@ function getRecordAnomalies(r) {
   if (isIncompleteRecord(r)) out.push({ code: "INCOMPLETE", label: "Incomplete", cls: "b-A", severe: true });
   if (rawFlags.includes("ROLLCALL_MISSING")) out.push({ code: "ROLLCALL_MISSING", label: "Missing!", cls: "b-A", severe: true });
   if (rawFlags.includes("ROLLCALL_OK")) out.push({ code: "ROLLCALL_OK", label: "On Floor", cls: "b-P", severe: false });
+  if (rawFlags.includes("SHARED_KIOSK")) out.push({ code: "SHARED_KIOSK", label: "Shared Kiosk", cls: "b-WO", severe: false });
   if (rawFlags.includes("CLOCK_MISMATCH")) out.push({ code: "CLOCK_MISMATCH", label: "Clock!", cls: "b-A", severe: true });
   if (rawFlags.includes("REPEAT_GPS")) out.push({ code: "REPEAT_GPS", label: "Repeat GPS!", cls: "b-A", severe: true });
   const mins = Number(r.WorkMinutes) || 0;
@@ -4909,12 +4955,13 @@ function renderStaffTable() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
-      <td><input id="sname_${i}" type="text" value="${escapeHtml(st.name)}" style="padding:5px 7px; font-size:12px;" /></td>
+      <td><input id="sname_${i}" type="text" value="${escapeHtml(st.name)}" style="padding:5px 7px; font-size:12px;" />${isManagementStaff(st) ? ` <span class="badge b-WO" style="font-size:9px; margin-left:4px;">Mgmt</span>` : ""}</td>
       <td><input id="sdev_${i}" type="text" value="${escapeHtml(st.deviceId || "")}" placeholder="DEV-XXXXXX" style="width:106px; padding:5px 6px; font-size:11px; font-family:monospace; text-transform:uppercase;" /></td>
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
+      <td style="text-align:center;"><input id="skiosk_${i}" type="checkbox" ${st.kioskOnly ? "checked" : ""} title="No smartphone — allowed to punch via Management / Counter Kiosk" /></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td style="white-space:nowrap;">
         <button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button>
@@ -4957,6 +5004,8 @@ function saveStaffRow(i) {
   const newLeave = isExcludedFromRoster({ name: newName })
     ? 0
     : (leaveEl ? Math.max(0, Number(leaveEl.value) || 0) : (st.leaveAllowance ?? 0));
+  const kioskEl = document.getElementById("skiosk_" + i);
+  const newKioskOnly = Boolean(kioskEl ? kioskEl.checked : st.kioskOnly);
   const newActive = document.getElementById("sact_" + i).checked;
 
   if (!newName) {
@@ -4982,6 +5031,7 @@ function saveStaffRow(i) {
   st.shift = newShift;
   st.weekOff = newWeekOff;
   st.leaveAllowance = newLeave;
+  st.kioskOnly = newKioskOnly;
   st.active = newActive;
 
   // Keep global authorizedDevices allowlist synced with per-staff Device Codes
@@ -5607,7 +5657,8 @@ function buildStaffSyncPayload() {
         branch: b.branch,
         upiId: b.upiId,
         weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || ""),
-        deviceId: String(s.deviceId || "").trim().toUpperCase()
+        deviceId: String(s.deviceId || "").trim().toUpperCase(),
+        kioskOnly: Boolean(s.kioskOnly)
       };
     })
   };
@@ -5860,6 +5911,7 @@ function mergeSheetData(data) {
         })(),
         active: row.Active !== false && row.active !== false,
         deviceId: serverSecureMode && !adminUnlocked ? "" : String(row.DeviceID || row.deviceId || existing.deviceId || "").trim().toUpperCase(),
+        kioskOnly: serverSecureMode && !adminUnlocked ? false : (row.KioskOnly === true || row.kioskOnly === true || String(row.KioskOnly || "").toLowerCase() === "true" || Boolean(existing.kioskOnly)),
         hasRefPhoto: Boolean(existing.hasRefPhoto || photoCache.has("ref_" + id) || (existing.id && photoCache.has("ref_" + existing.id)))
       };
     });

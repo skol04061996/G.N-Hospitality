@@ -24,10 +24,13 @@ const ROSTER_EXCLUDED_NAMES = [
   "sandip mukherjee",
   "ashim sarkar"
 ];
+const MANAGEMENT_NAMES = [
+  "sandip mukherjee"
+];
 
 const STAFF_HEADERS = [
   "StaffID", "Name", "Role", "Salary", "PIN", "Active",
-  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff", "DeviceID"
+  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff", "DeviceID", "KioskOnly"
 ];
 const ATT_HEADERS = [
   "RecordID", "Date", "StaffID", "StaffName", "Role",
@@ -92,6 +95,18 @@ function serverClock_() {
 function isExcludedFromRoster_(name) {
   const norm = String(name || "").trim().toLowerCase();
   return ROSTER_EXCLUDED_NAMES.indexOf(norm) !== -1;
+}
+
+function isManagementStaff_(staffRow) {
+  if (!staffRow) return false;
+  const normName = String(staffRow.Name || staffRow.name || "").trim().toLowerCase();
+  const role = String(staffRow.Role || staffRow.role || "");
+  return MANAGEMENT_NAMES.indexOf(normName) !== -1 || /management/i.test(role);
+}
+
+function isKioskOnlyStaff_(staffRow) {
+  if (!staffRow) return false;
+  return staffRow.KioskOnly === true || staffRow.kioskOnly === true || String(staffRow.KioskOnly || staffRow.kioskOnly || "").toLowerCase() === "true";
 }
 
 function isOffStatus_(status) {
@@ -401,7 +416,10 @@ function getSecurityConfig_(ss) {
   const sec = {
     requireAuthorizedDevice: raw.requireAuthorizedDevice === true,
     authorizedDevices: Array.isArray(raw.authorizedDevices)
-      ? raw.authorizedDevices.map(x => String(x || "").trim()).filter(Boolean)
+      ? raw.authorizedDevices.map(x => String(x || "").trim().toUpperCase()).filter(Boolean)
+      : [],
+    sharedKioskDevices: Array.isArray(raw.sharedKioskDevices)
+      ? raw.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(Boolean)
       : [],
     requireQrScan: raw.requireQrScan === true,
     requireLiveQr: raw.requireLiveQr === true,
@@ -853,6 +871,9 @@ function doPost(e) {
           const prevSec = getSecurityConfig_(ss);
           const incoming = JSON.parse(saveVal) || {};
           const incOutlets = incoming.outlets && typeof incoming.outlets === "object" ? incoming.outlets : {};
+          incoming.sharedKioskDevices = Array.isArray(incoming.sharedKioskDevices)
+            ? incoming.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x))
+            : prevSec.sharedKioskDevices;
           incoming.requireLiveQr = incoming.requireLiveQr === true;
           incoming.geofenceRadiusM = Math.max(20, Math.min(2000, Number(incoming.geofenceRadiusM) || 100));
           incoming.standardShiftHours = Math.max(1, Math.min(24, Number(incoming.standardShiftHours) || 9));
@@ -934,8 +955,20 @@ function handleKioskPunch_(ss, props, payload, clk) {
     return jsonOut_({ ok: false, refId, error: "Invalid device ID format." });
   }
 
-  // Guard 1: Authorized Kiosk Device Lock (server-enforced)
-  if (sec.requireAuthorizedDevice && sec.authorizedDevices.length > 0) {
+  // Load active staff list early to identify Management & Shared Counter Kiosk devices
+  const staffSh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
+  const staffRows = sheetToObjects_(staffSh);
+  const staffRow = staffRows.find(r => String(r.StaffID || "").trim() === staffId && r.Active !== false && String(r.Active).toLowerCase() !== "false");
+  const normDevEarly = deviceId.toUpperCase();
+  const isMgmtOwnerDevice = Boolean(normDevEarly && staffRows.some(r =>
+    r.Active !== false && String(r.Active).toLowerCase() !== "false" &&
+    isManagementStaff_(r) &&
+    String(r.DeviceID || "").trim().toUpperCase() === normDevEarly
+  ));
+  const isSharedKioskDevice = Boolean(normDevEarly && (sec.sharedKioskDevices.indexOf(normDevEarly) !== -1 || isMgmtOwnerDevice));
+
+  // Guard 1: Authorized Kiosk Device Lock (server-enforced; Management/Shared Kiosk devices always allowed)
+  if (sec.requireAuthorizedDevice && sec.authorizedDevices.length > 0 && !isSharedKioskDevice) {
     if (!deviceId || sec.authorizedDevices.indexOf(deviceId) === -1) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_" + type,
@@ -949,10 +982,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
     }
   }
 
-  // Guard 2: Find active staff in Staff sheet
-  const staffSh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
-  const staffRows = sheetToObjects_(staffSh);
-  const staffRow = staffRows.find(r => String(r.StaffID || "").trim() === staffId && r.Active !== false && String(r.Active).toLowerCase() !== "false");
+  // Guard 2: Verify active staff member
   if (!staffRow) {
     return jsonOut_({ ok: false, error: "Please select an active staff member." });
   }
@@ -960,9 +990,13 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const staffRole = String(staffRow.Role || "");
   const weekOff = isExcludedFromRoster_(staffName) ? "" : String(staffRow.WeekOff || "").trim();
   const assignedDeviceId = String(staffRow.DeviceID || "").trim().toUpperCase();
+  const isStaffKioskOnly = isKioskOnlyStaff_(staffRow);
+  const isTargetMgmt = isManagementStaff_(staffRow);
+  // Shared Kiosk punch is ONLY allowed when a Management/Shared Kiosk device punches a "No Smartphone" (KioskOnly) employee
+  const isSharedKioskPunch = Boolean(isSharedKioskDevice && isStaffKioskOnly && !isTargetMgmt && normDevEarly !== assignedDeviceId);
 
   // Guard 1b: Per-staff phone binding (prevents buddy-punching from a coworker's phone!)
-  if (sec.requireAuthorizedDevice && assignedDeviceId && deviceId.toUpperCase() !== assignedDeviceId) {
+  if (sec.requireAuthorizedDevice && assignedDeviceId && !isSharedKioskPunch && normDevEarly !== assignedDeviceId) {
     const refId = appendAudit_(ss, {
       action: "PUNCH_" + type,
       staffId,
@@ -980,8 +1014,9 @@ function handleKioskPunch_(ss, props, payload, clk) {
   }
 
   // Guard 1c: Reverse device ownership — a phone registered to Staff A cannot punch IN/OUT for Staff B
-  if (deviceId) {
-    const normDev = deviceId.toUpperCase();
+  // (Exception: Management/Shared Kiosk device punching an explicitly marked No-Smartphone/KioskOnly employee)
+  if (deviceId && !isSharedKioskPunch) {
+    const normDev = normDevEarly;
     const otherOwner = staffRows.find(r =>
       String(r.StaffID || "").trim() !== staffId &&
       r.Active !== false && String(r.Active).toLowerCase() !== "false" &&
@@ -1046,8 +1081,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
   props.deleteProperty(failKey);
   props.deleteProperty(lockKey);
 
-  // Guard 4: Outlet QR Code verification (static printed QR or 60s Live Rotating Counter QR)
-  if (sec.requireQrScan || sec.requireLiveQr) {
+  // Guard 4: Outlet QR Code verification (bypassed ONLY for Shared Kiosk / Management punching KioskOnly staff)
+  if ((sec.requireQrScan || sec.requireLiveQr) && !isSharedKioskPunch) {
     const outObj = (sec.outlets && sec.outlets[outlet]) || {};
     const expectedStatic = String(outObj.qrToken || "").trim().toUpperCase();
     const liveSecret = String(outObj.liveQrSecret || "").trim().toUpperCase();
@@ -1169,7 +1204,10 @@ function handleKioskPunch_(ss, props, payload, clk) {
       if (id === todayRecId) todayMatch = { rowNum: i + 2, vals: data[i] };
       if (id === yesterdayRecId) yesterdayMatch = { rowNum: i + 2, vals: data[i] };
       // Guard 6b: 1 phone = 1 employee per shift day (blocks marking another staff's IN/OUT)
-      if (normDeviceId && rowDev === normDeviceId && rowStaffId && rowStaffId !== staffId) {
+      // Exception: Management/Shared Kiosk device punching No-Smartphone staff (and ignores SHARED_KIOSK rows for Mgmt's own punch)
+      const rowFlags = String(data[i][15] || "").toUpperCase();
+      const skipForMgmtShared = isSharedKioskPunch || (isSharedKioskDevice && isTargetMgmt && rowFlags.indexOf("SHARED_KIOSK") !== -1);
+      if (!skipForMgmtShared && normDeviceId && rowDev === normDeviceId && rowStaffId && rowStaffId !== staffId) {
         const isTodayRow = rowDate === clk.dateStr && (normalizeTimeCell_(data[i][7]) || normalizeTimeCell_(data[i][8]));
         const isOpenYestRow = rowDate === clk.yesterdayStr && normalizeTimeCell_(data[i][7]) && !normalizeTimeCell_(data[i][8]);
         if (isTodayRow || isOpenYestRow) {
@@ -1385,6 +1423,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const clientIso = String(payload.clientTimeISO || clk.iso);
   const skewMins = Math.round((clk.now.getTime() - (Date.parse(clientIso) || clk.now.getTime())) / 60000);
   const newFlags = [];
+  if (isSharedKioskPunch) newFlags.push("SHARED_KIOSK");
   if (Math.abs(skewMins) > 5) newFlags.push("CLOCK_MISMATCH");
   if (repeatGpsFlag) newFlags.push("REPEAT_GPS");
   if (outCheckIn && outCheckOut && metrics.workMinutes > 720) newFlags.push("LONG_SHIFT");
@@ -1586,7 +1625,8 @@ function randomizeStaffPins_(sh) {
       String(r.Branch || ""),
       String(r.UPI || ""),
       isExcludedFromRoster_(r.Name) ? "" : String(r.WeekOff || ""),
-      String(r.DeviceID || "").trim().toUpperCase()
+      String(r.DeviceID || "").trim().toUpperCase(),
+      isKioskOnlyStaff_(r)
     ];
   });
   sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
@@ -1616,7 +1656,8 @@ function replaceStaffRows_(sh, staff) {
     String(s.branch || (s.bank && s.bank.branch) || ""),
     String(s.upiId || (s.bank && s.bank.upiId) || ""),
     isExcludedFromRoster_(s.name) ? "" : String(s.weekOff || ""),
-    String(s.deviceId || s.DeviceID || "").trim().toUpperCase()
+    String(s.deviceId || s.DeviceID || "").trim().toUpperCase(),
+    isKioskOnlyStaff_(s)
   ]);
   sh.getRange(2, 5, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 9, rows.length, 1).setNumberFormat("@");
