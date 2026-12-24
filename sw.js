@@ -1,4 +1,4 @@
-const CACHE_NAME = "gn-hosp-pwa-v29";
+const CACHE_NAME = "gn-hosp-pwa-v30";
 const APP_SHELL = [
   "./",
   "./index.html",
