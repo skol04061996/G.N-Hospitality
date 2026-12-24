@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
+<meta name="referrer" content="no-referrer" />
 <title>GN Hospitality — Cloud 9 &amp; Navras QR Cards</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
@@ -14,14 +15,16 @@
   h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
   .sub { color: #5d6573; margin: 0 0 20px; font-size: 14px; }
   .bar { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 14px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  input { flex: 1; min-width: 260px; padding: 9px 12px; border: 1px solid #e2e5ea; border-radius: 9px; font-size: 14px; background: #fff; color: #14171c; }
+  input { flex: 1; min-width: min(100%, 260px); padding: 9px 12px; border: 1px solid #e2e5ea; border-radius: 9px; font-size: 14px; background: #fff; color: #14171c; }
   button { background: #2b59e8; color: #fff; border: none; border-radius: 9px; padding: 10px 16px; font-weight: 650; cursor: pointer; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; }
   .card { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; padding: 20px; text-align: center; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.05); }
   .outlet { font-size: 24px; font-weight: 700; color: #2b59e8; margin-bottom: 4px; letter-spacing: -0.015em; }
   .hint { font-size: 13px; color: #5d6573; margin-bottom: 14px; }
-  .qr-box { display: flex; justify-content: center; margin: 12px auto; min-height: 220px; align-items: center; background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 12px; width: fit-content; min-width: 244px; }
+  .qr-box { display: flex; justify-content: center; margin: 12px auto; min-height: 220px; align-items: center; background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 12px; width: fit-content; max-width: 100%; min-width: min(100%, 244px); box-sizing: border-box; }
+  .qr-box canvas, .qr-box img { max-width: 100%; height: auto !important; }
+  @media (max-width: 480px) { body { padding: 14px; } .card { padding: 16px; } }
   .url-txt { font-size: 12px; color: #5d6573; word-break: break-all; margin-top: 10px; }
   .err { color: #c0362c; background: #fce8e6; padding: 12px; border-radius: 9px; font-size: 13px; font-weight: 600; max-width: 240px; line-height: 1.4; }
   @media (prefers-color-scheme: dark) {
@@ -41,7 +44,7 @@
   <h1>GN Hospitality — Outlet QR Codes</h1>
   <p class="sub">Print or display at Cloud 9 and Navras counters. Scanning each card automatically selects that outlet.</p>
   <div class="bar">
-    <input id="targetUrl" type="text" value="https://skol04061996.github.io/G.N-Hospitality/" />
+    <input id="targetUrl" type="text" aria-label="Kiosk Base URL" value="https://skol04061996.github.io/G.N-Hospitality/" />
     <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer;">
       <input id="lockOutletCheck" type="checkbox" checked onchange="renderQRs()" style="min-width:auto; width:auto;" />
       Lock outlet on scan
@@ -147,8 +150,8 @@ function renderQRs() {
   if (!tokens.c9 && !tokens.nv) return;
 
   if (typeof QRCode === "undefined") {
-    if (tokens.c9) box1.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
-    if (tokens.nv) box2.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
+    if (tokens.c9) box1.innerHTML = '<div class="err">QR library failed to load. Please reload the page.</div>';
+    if (tokens.nv) box2.innerHTML = '<div class="err">QR library failed to load. Please reload the page.</div>';
     return;
   }
   if (tokens.c9) {

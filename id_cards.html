@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
+<meta name="referrer" content="no-referrer" />
 <title>GN Hospitality — Staff ID Cards (54 × 85.6 mm)</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
@@ -336,6 +337,21 @@
 
   .hidden { display: none !important; }
 
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #171a20;
+      --ink: #e9ecf1;
+      --muted: #a2aab7;
+      --line: #2a2f39;
+    }
+    .panel, .card-unit { background: var(--card); border-color: var(--line); box-shadow: none; }
+    input[type="text"], select { background: #1e222a; border-color: var(--line); color: var(--ink); }
+    .btn-secondary { background: #262b36; color: var(--ink); }
+    .toolbar-row { border-top-color: var(--line); }
+    .status-line { color: #6d8ff5; }
+  }
+
   /* Print styles: CR80 54mm x 85.6mm on A4 */
   @page {
     size: A4 portrait;
@@ -461,6 +477,14 @@
 
 <script>
 const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyLojs8Us0ua8lXWkNSJVLHjqvaRwOzsRPoz1W_iZLMKqeVXCt5DQNJcUi-qstjQmP7/exec";
+const LEGACY_SHEET_URLS = new Set([
+  "https://script.google.com/macros/s/AKfycbz7Br4KlAjkvsnfgBqso6XXOsC4I7dUVhQ7qNu40CaRVoDDBOy6qEY_hix07Nmk7bNz/exec"
+]);
+function sanitizeSheetUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s || LEGACY_SHEET_URLS.has(s)) return DEFAULT_SHEET_URL;
+  return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(s) ? s : DEFAULT_SHEET_URL;
+}
 const STORAGE_KEY = "gn_hosp_attendance_v8";
 const CARD_CONFIG_KEY = "gn_hosp_id_card_cfg_v1";
 const IDB_NAME = "gn_hosp_db_v1";
@@ -468,7 +492,7 @@ const IDB_VERSION = 1;
 
 const INITIAL_STAFF = [
   { id: "GNH-01", name: "Sukhendu Naskar", role: "HEAD CHEF", active: true },
-  { id: "GNH-02", name: "Sandip Mukherjee", role: "Assistant Manager", active: true },
+  { id: "GNH-02", name: "Sandip Mukherjee", role: "Management", active: true },
   { id: "GNH-03", name: "Susanta Majumder", role: "CHI CHEF", active: true },
   { id: "GNH-04", name: "Goutam Mirdya", role: "TAN CHEF", active: true },
   { id: "GNH-05", name: "Pradip Das", role: "IND COMMI", active: true },
@@ -613,7 +637,7 @@ function loadLocalData() {
     const rawApp = localStorage.getItem(STORAGE_KEY);
     if (rawApp) {
       const parsed = JSON.parse(rawApp);
-      if (parsed.sheetUrl) sheetUrl = parsed.sheetUrl;
+      sheetUrl = sanitizeSheetUrl(parsed.sheetUrl);
       if (Array.isArray(parsed.staff) && parsed.staff.length > 0) {
         staffList = parsed.staff.map(s => ({
           id: s.id,
@@ -622,7 +646,7 @@ function loadLocalData() {
           active: s.active !== false
         }));
         parsed.staff.forEach(s => {
-          if (s.refFace && s.refFace.startsWith("data:image")) {
+          if (typeof s.refFace === "string" && /^data:image\/(png|jpe?g|webp);base64,/i.test(s.refFace)) {
             photoMap.set(s.id, s.refFace);
           }
         });
@@ -864,20 +888,20 @@ function renderCards() {
     unit.innerHTML = `
       <div class="unit-head">
         <label class="inline-check">
-          <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSelectStaff('${escapeHtml(s.id)}', this.checked)" />
+          <input type="checkbox" ${checked ? "checked" : ""} data-action="toggle-select" data-staff-id="${escapeHtml(s.id)}" />
           <strong>${escapeHtml(s.id)}</strong> — ${escapeHtml(s.name)}
         </label>
-        <button type="button" class="btn btn-primary btn-sm" onclick="downloadCardPNG('${escapeHtml(s.id)}')">PNG</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="dl-png" data-staff-id="${escapeHtml(s.id)}">PNG</button>
       </div>
 
       <div class="unit-controls">
-        <select onchange="setStaffOutlet('${escapeHtml(s.id)}', this.value)">
+        <select aria-label="Outlet for ${escapeHtml(s.name)}" data-action="set-outlet" data-staff-id="${escapeHtml(s.id)}">
           <option value="Cloud 9 & Navras" ${outlet === "Cloud 9 & Navras" ? "selected" : ""}>Outlet: Cloud 9 &amp; Navras</option>
           <option value="Cloud 9" ${outlet === "Cloud 9" ? "selected" : ""}>Outlet: Cloud 9</option>
           <option value="Navras" ${outlet === "Navras" ? "selected" : ""}>Outlet: Navras</option>
         </select>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="triggerPhotoUpload('${escapeHtml(s.id)}')">${photo ? "Change Photo" : "+ Add Photo"}</button>
-        ${photo ? `<button type="button" class="btn btn-secondary btn-sm" onclick="removeStaffPhoto('${escapeHtml(s.id)}')">Remove Photo</button>` : `<span style="font-size:11px; color:var(--muted); align-self:center; text-align:center;">No photo</span>`}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="upload-photo" data-staff-id="${escapeHtml(s.id)}">${photo ? "Change Photo" : "+ Add Photo"}</button>
+        ${photo ? `<button type="button" class="btn btn-secondary btn-sm" data-action="remove-photo" data-staff-id="${escapeHtml(s.id)}">Remove Photo</button>` : `<span style="font-size:11px; color:var(--muted); align-self:center; text-align:center;">No photo</span>`}
       </div>
 
       <div class="card-pair">
@@ -1230,6 +1254,27 @@ async function downloadAllSelectedPNGs() {
     if (i < selected.length - 1) await new Promise(r => setTimeout(r, 600));
   }
   document.getElementById("statusLine").textContent = `Finished exporting ${totalFiles} PNG file(s) for ${selected.length} staff. If your browser blocked bulk downloads, allow multiple downloads or export cards individually.`;
+}
+
+const cardsGridEl = document.getElementById("cardsGrid");
+if (cardsGridEl && cardsGridEl.addEventListener) {
+  cardsGridEl.addEventListener("click", e => {
+    const el = e.target && typeof e.target.closest === "function" ? e.target.closest("[data-action]") : null;
+    if (!el || !el.dataset) return;
+    const act = el.dataset.action;
+    const sid = el.dataset.staffId || "";
+    if (act === "dl-png") downloadCardPNG(sid);
+    else if (act === "upload-photo") triggerPhotoUpload(sid);
+    else if (act === "remove-photo") removeStaffPhoto(sid);
+  });
+  cardsGridEl.addEventListener("change", e => {
+    const el = e.target && typeof e.target.closest === "function" ? e.target.closest("[data-action]") : null;
+    if (!el || !el.dataset) return;
+    const act = el.dataset.action;
+    const sid = el.dataset.staffId || "";
+    if (act === "toggle-select") toggleSelectStaff(sid, Boolean(el.checked));
+    else if (act === "set-outlet") setStaffOutlet(sid, el.value);
+  });
 }
 
 loadLocalData();

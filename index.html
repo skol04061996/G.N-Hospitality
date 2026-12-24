@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
+<meta name="referrer" content="no-referrer" />
 <title>GN Attendance (Beta) — Staff Check-In & Roster</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
@@ -362,6 +363,7 @@
     padding: 7px 10px;
     text-align: center;
     cursor: pointer;
+    font-family: inherit;
     font-weight: 560;
     font-size: 13.5px;
     transition: background 0.14s ease, color 0.14s ease;
@@ -1026,8 +1028,8 @@
 
         <label id="selectOutletLbl">Select Outlet</label>
         <div class="outlet-row">
-          <div id="outletCloud9" class="outlet-pick active" onclick="selectKioskOutlet('Cloud 9')">Cloud 9</div>
-          <div id="outletNavras" class="outlet-pick" onclick="selectKioskOutlet('Navras')">Navras</div>
+          <button type="button" id="outletCloud9" class="outlet-pick active" onclick="selectKioskOutlet('Cloud 9')">Cloud 9</button>
+          <button type="button" id="outletNavras" class="outlet-pick" onclick="selectKioskOutlet('Navras')">Navras</button>
         </div>
         <div id="outletLockNotice" class="outlet-lock-note hidden">
           <span id="outletLockText">Outlet locked by QR code.</span>
@@ -1207,27 +1209,27 @@
 
       <div class="tabs" role="tablist" aria-label="Admin Navigation">
         <button id="tabRoster" class="tab-btn active" type="button" onclick="switchAdminTab('roster')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
           <span class="tab-lbl-long">Quick Roster</span><span class="tab-lbl-short">Roster</span>
         </button>
         <button id="tabLogs" class="tab-btn" type="button" onclick="switchAdminTab('logs')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span class="tab-lbl-long">Attendance Logs</span><span class="tab-lbl-short">Logs</span>
         </button>
         <button id="tabStaff" class="tab-btn" type="button" onclick="switchAdminTab('staff')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span class="tab-lbl-long">Staff Directory</span><span class="tab-lbl-short">Staff</span>
         </button>
         <button id="tabPayroll" class="tab-btn" type="button" onclick="switchAdminTab('payroll')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
           <span class="tab-lbl-long">Monthly Payroll &amp; CSV</span><span class="tab-lbl-short">Payroll</span>
         </button>
         <button id="tabAnalytics" class="tab-btn" type="button" onclick="switchAdminTab('analytics')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
           <span class="tab-lbl-long">Analytics</span><span class="tab-lbl-short">Stats</span>
         </button>
         <button id="tabSettings" class="tab-btn" type="button" onclick="switchAdminTab('settings')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span class="tab-lbl-long">Sync, Rules &amp; Backup</span><span class="tab-lbl-short">Settings</span>
         </button>
       </div>
@@ -5141,7 +5143,7 @@ function renderStaffTable() {
     const bankSaved = hasBankDetails(st);
     const bankLabel = getBankButtonLabel(st);
     const bankBtnStyle = bankSaved
-      ? "background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; white-space:nowrap;"
+      ? "background:var(--info-soft); color:var(--info); border-color:var(--info); white-space:nowrap;"
       : "white-space:nowrap;";
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -5913,7 +5915,12 @@ async function postPayloadToSheet(payload) {
     }
     return { ok: false, reason: "http-" + res.status };
   } catch (err) {
-    // Fallback for legacy Apps Script deployments that block CORS headers on POST
+    // Legacy non-CORS fallback is NEVER safe for secure-mode or session/punch actions
+    const act = payload && payload.action;
+    const legacySyncActions = act === "upsertAttendance" || act === "deleteAttendance" || act === "syncAllStaff" || act === "saveConfig";
+    if (serverSecureMode || !legacySyncActions) {
+      return { ok: false, reason: "Could not verify response from server (network or CORS blocked). Please check your connection and retry." };
+    }
     try {
       await fetch(state.sheetUrl, {
         method: "POST",

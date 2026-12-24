@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
+<meta name="referrer" content="no-referrer" />
 <title>GN Hospitality — Live 60s Counter QR</title>
 <meta name="theme-color" content="#2b59e8" />
 <style>
@@ -42,8 +43,15 @@
     border: 1px solid #e2e5ea;
     border-radius: 12px;
     background: #fff;
-    min-width: 300px;
-    min-height: 300px;
+    width: 100%;
+    max-width: 296px;
+    min-height: 268px;
+  }
+  .qr-wrap canvas, .qr-wrap img { max-width: 100%; height: auto !important; }
+  @media (max-width: 420px) {
+    body { padding: 14px; }
+    .panel { padding: 20px 16px 18px; }
+    .qr-wrap { padding: 10px; min-height: 220px; }
   }
   .timer-bar {
     height: 7px;
@@ -239,7 +247,7 @@ async function tick() {
   if (typeof QRCode === "undefined") {
     qrBox.style.display = "none";
     errBox.style.display = "block";
-    errBox.textContent = "QR library failed to load. Check internet connection and reload.";
+    errBox.textContent = "QR library failed to load. Please reload the page.";
     return;
   }
 
