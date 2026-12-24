@@ -6,26 +6,35 @@
 <meta name="robots" content="noindex,nofollow" />
 <title>GN Hospitality — Cloud 9 &amp; Navras QR Cards</title>
 <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#1e3a8a" />
+<meta name="theme-color" content="#2b59e8" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <style>
-  body { font-family: Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+  body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f5f6f8; color: #14171c; margin: 0; padding: 24px; -webkit-font-smoothing: antialiased; }
   .wrap { max-width: 960px; margin: 0 auto; }
-  h1 { margin: 0 0 6px; font-size: 24px; }
-  .sub { color: #475569; margin: 0 0 20px; font-size: 14px; }
-  .bar { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  input { flex: 1; min-width: 260px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-  button { background: #1e3a8a; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  .sub { color: #5d6573; margin: 0 0 20px; font-size: 14px; }
+  .bar { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 14px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input { flex: 1; min-width: 260px; padding: 9px 12px; border: 1px solid #e2e5ea; border-radius: 9px; font-size: 14px; background: #fff; color: #14171c; }
+  button { background: #2b59e8; color: #fff; border: none; border-radius: 9px; padding: 10px 16px; font-weight: 650; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
-  .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 20px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
-  .outlet { font-size: 24px; font-weight: 800; color: #1e3a8a; margin-bottom: 4px; }
-  .hint { font-size: 13px; color: #64748b; margin-bottom: 14px; }
-  .qr-box { display: flex; justify-content: center; margin: 12px 0; min-height: 220px; align-items: center; }
-  .url-txt { font-size: 12px; color: #334155; word-break: break-all; margin-top: 10px; }
-  .err { color: #b91c1c; font-size: 13px; font-weight: 700; }
-  @media print { .bar, button { display: none; } body { background: #fff; padding: 0; } }
+  .card { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; padding: 20px; text-align: center; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.05); }
+  .outlet { font-size: 24px; font-weight: 700; color: #2b59e8; margin-bottom: 4px; letter-spacing: -0.015em; }
+  .hint { font-size: 13px; color: #5d6573; margin-bottom: 14px; }
+  .qr-box { display: flex; justify-content: center; margin: 12px auto; min-height: 220px; align-items: center; background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 12px; width: fit-content; min-width: 244px; }
+  .url-txt { font-size: 12px; color: #5d6573; word-break: break-all; margin-top: 10px; }
+  .err { color: #c0362c; background: #fce8e6; padding: 12px; border-radius: 9px; font-size: 13px; font-weight: 600; max-width: 240px; line-height: 1.4; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f1115; color: #e9ecf1; }
+    .bar, .card { background: #171a20; border-color: #2a2f39; box-shadow: none; }
+    input { background: #1e222a; border-color: #2a2f39; color: #e9ecf1; }
+    .outlet { color: #6d8ff5; }
+    .sub, .hint, .url-txt { color: #a2aab7; }
+    button { background: #6d8ff5; color: #0b0d12; }
+  }
+  @media print { .bar, button { display: none; } body { background: #fff; color: #14171c; padding: 0; } .card { border-color: #e2e5ea; background: #fff; } }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="./qrcode.min.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -39,7 +48,7 @@
     </label>
     <button type="button" onclick="renderQRs()">Update QR Codes</button>
     <button type="button" onclick="window.print()">Print Cards</button>
-    <a href="index.html" style="color:#1e3a8a; font-weight:700; font-size:13px; text-decoration:none;">← Kiosk</a>
+    <a href="index.html" style="color:#2b59e8; font-weight:650; font-size:13px; text-decoration:none;">← Kiosk</a>
   </div>
   <div class="cards">
     <div class="card">
@@ -93,34 +102,69 @@ function buildOutletUrl(base, outlet, lockOutlet, qrToken) {
 }
 
 let lastBuiltUrls = { "Cloud 9": "", "Navras": "" };
+function sanitizeBaseUrl(raw) {
+  const fallback = "https://skol04061996.github.io/G.N-Hospitality/";
+  try {
+    const parsed = new URL(String(raw || "").trim() || fallback);
+    if (parsed.protocol !== "https:") return fallback;
+    return parsed.toString();
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function setOutletButtonsDisabled(outletKey, disabled) {
+  const cardIdx = outletKey === "Cloud 9" ? 0 : 1;
+  const cards = document.querySelectorAll ? document.querySelectorAll(".card") : [];
+  const card = cards[cardIdx];
+  if (!card || !card.querySelectorAll) return;
+  card.querySelectorAll("button").forEach(b => { b.disabled = Boolean(disabled); });
+}
+
 function renderQRs() {
-  const base = document.getElementById("targetUrl").value.trim() || "https://skol04061996.github.io/G.N-Hospitality/";
+  const base = sanitizeBaseUrl(document.getElementById("targetUrl").value);
   const lockEl = document.getElementById("lockOutletCheck");
   const lockOutlet = lockEl ? lockEl.checked : true;
   const tokens = getHashTokens();
-  const u1 = buildOutletUrl(base, "Cloud 9", lockOutlet, tokens.c9);
-  const u2 = buildOutletUrl(base, "Navras", lockOutlet, tokens.nv);
-  lastBuiltUrls["Cloud 9"] = u1;
-  lastBuiltUrls["Navras"] = u2;
   const box1 = document.getElementById("qrCloud9");
   const box2 = document.getElementById("qrNavras");
   box1.innerHTML = "";
   box2.innerHTML = "";
-  if (!tokens.c9 && !tokens.nv) {
-    document.getElementById("urlLabel1").textContent = "Missing secret QR token — open from Admin → Settings → Outlet QR Code Punching.";
-    document.getElementById("urlLabel2").textContent = "Missing secret QR token — open from Admin → Settings → Outlet QR Code Punching.";
-  } else {
-    document.getElementById("urlLabel1").textContent = u1;
-    document.getElementById("urlLabel2").textContent = u2;
+
+  const warnText = "Missing secret QR token — open this page from GN Admin → Settings → Outlet QR Code Punching.";
+  if (!tokens.c9) {
+    lastBuiltUrls["Cloud 9"] = "";
+    box1.innerHTML = `<div class="err">${warnText}</div>`;
+    document.getElementById("urlLabel1").textContent = warnText;
+    setOutletButtonsDisabled("Cloud 9", true);
   }
+  if (!tokens.nv) {
+    lastBuiltUrls["Navras"] = "";
+    box2.innerHTML = `<div class="err">${warnText}</div>`;
+    document.getElementById("urlLabel2").textContent = warnText;
+    setOutletButtonsDisabled("Navras", true);
+  }
+  if (!tokens.c9 && !tokens.nv) return;
 
   if (typeof QRCode === "undefined") {
-    box1.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
-    box2.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
+    if (tokens.c9) box1.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
+    if (tokens.nv) box2.innerHTML = '<div class="err">QR library failed to load. Check internet connection and reload.</div>';
     return;
   }
-  new QRCode(box1, { text: u1, width: 220, height: 220 });
-  new QRCode(box2, { text: u2, width: 220, height: 220 });
+  if (tokens.c9) {
+    const u1 = buildOutletUrl(base, "Cloud 9", lockOutlet, tokens.c9);
+    lastBuiltUrls["Cloud 9"] = u1;
+    document.getElementById("urlLabel1").textContent = u1;
+    setOutletButtonsDisabled("Cloud 9", false);
+    new QRCode(box1, { text: u1, width: 220, height: 220 });
+  }
+  if (tokens.nv) {
+    const u2 = buildOutletUrl(base, "Navras", lockOutlet, tokens.nv);
+    lastBuiltUrls["Navras"] = u2;
+    document.getElementById("urlLabel2").textContent = u2;
+    setOutletButtonsDisabled("Navras", false);
+    new QRCode(box2, { text: u2, width: 220, height: 220 });
+  }
 }
 
 function downloadCardPng(outlet) {

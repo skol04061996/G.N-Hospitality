@@ -1760,7 +1760,7 @@
 
 <footer class="app-footer">
   <span>GN Hospitality · Cloud 9 &amp; Navras</span>
-  <span>Beta v1.0.9 · Official Launch: January 2027</span>
+  <span>Beta v1.1.1 · Official Launch: January 2027</span>
 </footer>
 
 <!-- EDIT LOG MODAL -->
@@ -1962,15 +1962,30 @@ const INITIAL_STAFF = [
   { id: "GNH-26", name: "Shahabat Ali Shekh", role: "KST", salary: "", pin: "", active: true }
 ];
 
+function cryptoRandomInt(max) {
+  const limit = Math.max(1, Math.floor(Number(max) || 1));
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function" && typeof Uint32Array !== "undefined") {
+    const buf = new Uint32Array(1);
+    const maxValid = Math.floor(0x100000000 / limit) * limit;
+    let val;
+    do {
+      crypto.getRandomValues(buf);
+      val = buf[0];
+    } while (val >= maxValid);
+    return val % limit;
+  }
+  return Math.floor(Math.random() * limit);
+}
+
 function generateRecoveryCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  const part = () => Array.from({ length: 4 }, () => chars[cryptoRandomInt(chars.length)]).join("");
   return `GNH-${part()}-${part()}`;
 }
 
 function generateQrToken() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return Array.from({ length: 10 }, () => chars[cryptoRandomInt(chars.length)]).join("");
 }
 
 let cachedDeviceId = "";
@@ -1984,7 +1999,7 @@ function getDeviceId() {
     }
   } catch (_) {}
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  cachedDeviceId = "DEV-" + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  cachedDeviceId = "DEV-" + Array.from({ length: 6 }, () => chars[cryptoRandomInt(chars.length)]).join("");
   try {
     localStorage.setItem(DEVICE_ID_KEY, cachedDeviceId);
   } catch (_) {}
@@ -2600,6 +2615,7 @@ function loadState() {
         leaveAllowance: isExcludedFromRoster(s) ? 0 : (s.leaveAllowance !== undefined && s.leaveAllowance !== "" ? Number(s.leaveAllowance) : 0),
         bank: normalizeBankDetails(s.bank),
         deviceId: String(s.deviceId || s.DeviceID || "").trim().toUpperCase(),
+        kioskOnly: Boolean(s.kioskOnly || s.KioskOnly === true || String(s.KioskOnly || "").toLowerCase() === "true"),
         active: s.active !== false,
         hasRefPhoto: Boolean(s.hasRefPhoto || s.refFace),
         refFace: s.refFace || ""
@@ -3055,7 +3071,7 @@ function renderKioskStaffSuggestions(open = true) {
     const metaParts = [];
     if (s.role) metaParts.push(s.role);
     if (s.id) metaParts.push(s.id);
-    return `<button type="button" class="search-sug-item${activeCls}" role="option" onclick="selectKioskStaffSuggestion('${escapeHtml(s.id)}')">` +
+    return `<button type="button" class="search-sug-item${activeCls}" role="option" data-action="select-sug" data-staff-id="${escapeHtml(s.id)}">` +
       `<span class="search-sug-main">${highlightSearchMatch(s.name, q)}</span>` +
       `<span class="search-sug-meta">${highlightSearchMatch(metaParts.join(" · "), q)}</span>` +
     `</button>`;
@@ -3336,10 +3352,10 @@ async function confirmRandomizeStaffPins() {
   const used = new Set();
   const nextUniquePin = () => {
     for (let i = 0; i < 500; i++) {
-      const p = String(1000 + Math.floor(Math.random() * 9000));
+      const p = String(1000 + cryptoRandomInt(9000));
       if (!used.has(p)) { used.add(p); return p; }
     }
-    return String(1000 + Math.floor(Math.random() * 9000));
+    return String(1000 + cryptoRandomInt(9000));
   };
   state.staff.forEach(s => { s.pin = nextUniquePin(); });
   saveState();
@@ -3369,6 +3385,8 @@ function saveSecurityConfig() {
     showMsg("securityConfigMsg", "err", "Click 'Authorize This Device' first before turning on Device Lock, so you don't lock yourself out.");
     return;
   }
+  cfg.authorizedDevices = cfg.authorizedDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x));
+  cfg.sharedKioskDevices = cfg.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x));
   cfg.requireAuthorizedDevice = wantDeviceLock;
   cfg.requireQrScan = Boolean(document.getElementById("secRequireQrScan").checked);
   const liveQrEl = document.getElementById("secRequireLiveQr");
@@ -3460,7 +3478,7 @@ function ensureQrLib() {
   if (typeof document === "undefined" || !document.head) return Promise.resolve(false);
   qrLibPromise = new Promise(resolve => {
     const sc = document.createElement("script");
-    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    sc.src = "./qrcode.min.js";
     sc.onload = () => resolve(typeof QRCode !== "undefined");
     sc.onerror = () => resolve(false);
     document.head.appendChild(sc);
@@ -4255,7 +4273,7 @@ function lockAdmin(reasonMsg) {
   if (serverSecureMode) {
     state.adminPin = "";
     state.recoveryCode = "";
-    state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); s.deviceId = ""; });
+    state.staff.forEach(s => { s.pin = ""; s.salary = ""; s.bank = normalizeBankDetails(null); s.deviceId = ""; s.kioskOnly = false; });
     saveState();
   }
   stopAdminIdleTimer();
@@ -4575,7 +4593,7 @@ function renderRosterTable() {
 
     const tr = document.createElement("tr");
     const btnsHtml = statuses.map(s =>
-      `<button type="button" class="r-btn ${curStatus === s.code ? "active" : ""}" onclick="setRosterStatus('${escapeHtml(date)}','${escapeHtml(st.id)}','${s.code}')">${s.label}</button>`
+      `<button type="button" class="r-btn ${curStatus === s.code ? "active" : ""}" data-action="roster-status" data-date="${escapeHtml(date)}" data-staff-id="${escapeHtml(st.id)}" data-status="${s.code}">${s.label}</button>`
     ).join("");
     const weekOffOpts = `<option value="">No Off</option>` + WEEK_DAYS.map(d =>
       `<option value="${d}" ${curWeekOff === d ? "selected" : ""}>${d}</option>`
@@ -4586,20 +4604,20 @@ function renderRosterTable() {
       <td><strong>${escapeHtml(st.name)}</strong>${st.active === false ? ' <span class="badge b-A">Inactive</span>' : ''}</td>
       <td>${escapeHtml(st.role || "-")}</td>
       <td>
-        <select onchange="setRosterShift('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="padding:5px 7px; font-size:12px; width:100px;">
+        <select data-action="roster-shift" data-date="${escapeHtml(date)}" data-staff-id="${escapeHtml(st.id)}" style="padding:5px 7px; font-size:12px; width:100px;">
           <option value="" ${curShift === "" ? "selected" : ""}>—</option>
           <option value="Break" ${curShift === "Break" ? "selected" : ""}>Break</option>
           <option value="Afternoon" ${curShift === "Afternoon" ? "selected" : ""}>Afternoon</option>
         </select>
       </td>
       <td style="text-align:center;">
-        <select onchange="setRosterWeekOff('${escapeHtml(st.id)}',this.value)" style="padding:5px 6px; font-size:12px; width:78px;">${weekOffOpts}</select>
+        <select data-action="roster-weekoff" data-staff-id="${escapeHtml(st.id)}" style="padding:5px 6px; font-size:12px; width:78px;">${weekOffOpts}</select>
       </td>
       <td style="text-align:center;">
-        <input type="number" min="0" max="31" value="${escapeHtml(curLeave)}" onchange="setRosterLeaveAllowance('${escapeHtml(st.id)}',this.value)" style="width:54px; padding:5px 6px; font-size:12px;" />
+        <input type="number" min="0" max="31" value="${escapeHtml(curLeave)}" data-action="roster-leave" data-staff-id="${escapeHtml(st.id)}" style="width:54px; padding:5px 6px; font-size:12px;" />
       </td>
       <td><div class="roster-group">${btnsHtml}</div></td>
-      <td><input type="number" step="0.5" min="0" value="${escapeHtml(curOT)}" onchange="setRosterOT('${escapeHtml(date)}','${escapeHtml(st.id)}',this.value)" style="width:68px; padding:5px 6px; font-size:12px;" /></td>
+      <td><input type="number" step="0.5" min="0" value="${escapeHtml(curOT)}" data-action="roster-ot" data-date="${escapeHtml(date)}" data-staff-id="${escapeHtml(st.id)}" style="width:68px; padding:5px 6px; font-size:12px;" /></td>
     `;
     tbody.appendChild(tr);
   });
@@ -4636,6 +4654,7 @@ function setRosterStatus(date, staffId, status) {
   rec.Status = normStatus;
   rec.Role = st.role || rec.Role;
   rec.StaffName = st.name;
+  rec.SkipClockSkew = true;
   rec.UpdatedAt = new Date().toISOString();
   saveState();
   renderRosterTable();
@@ -4654,6 +4673,7 @@ function setRosterShift(date, staffId, shiftVal) {
   pushUndoSnapshot(`${date}_${st.id}`, `Shift ${st.name}`);
   const rec = getOrCreateRosterRec(date, st, "Cloud 9");
   rec.Shift = normShift;
+  rec.SkipClockSkew = true;
   rec.UpdatedAt = new Date().toISOString();
   saveState();
   renderRosterTable();
@@ -4668,6 +4688,7 @@ function setRosterOT(date, staffId, otVal) {
   pushUndoSnapshot(`${date}_${st.id}`, `OT ${st.name}`);
   const rec = getOrCreateRosterRec(date, st, "Cloud 9");
   rec.OvertimeHours = Math.max(0, Number(otVal) || 0);
+  rec.SkipClockSkew = true;
   rec.UpdatedAt = new Date().toISOString();
   saveState();
   renderLogsTable();
@@ -4686,6 +4707,7 @@ function markAllPresent() {
       if (!rec.Outlet) rec.Outlet = "Cloud 9";
       rec.StaffName = st.name;
       rec.Role = st.role || "";
+      rec.SkipClockSkew = true;
       rec.UpdatedAt = new Date().toISOString();
       updated.push(rec);
     }
@@ -4817,6 +4839,8 @@ function saveRollCall() {
       okCount += 1;
     }
     rec.AuditFlag = baseFlags.join(",");
+    rec.ClientTimeISO = nowIso;
+    rec.SkipClockSkew = true;
     rec.UpdatedAt = nowIso;
     enqueueSyncOperation("upsertAttendance", rec.RecordID, rec, true);
   });
@@ -4865,10 +4889,10 @@ function renderLogsTable() {
   filtered.forEach(r => {
     const isConfirming = pendingDeleteId === r.RecordID;
     const actionHtml = isConfirming
-      ? `<button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteLog('${escapeHtml(r.RecordID)}')">Confirm</button>
-         <button type="button" class="btn btn-secondary btn-sm" onclick="cancelDeleteLog()">Cancel</button>`
-      : `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditLogModal('${escapeHtml(r.RecordID)}')">Edit</button>
-         <button type="button" class="btn btn-danger btn-sm" onclick="requestDeleteLog('${escapeHtml(r.RecordID)}')">Delete</button>`;
+      ? `<button type="button" class="btn btn-danger btn-sm" data-action="confirm-del-log" data-rec-id="${escapeHtml(r.RecordID)}">Confirm</button>
+         <button type="button" class="btn btn-secondary btn-sm" data-action="cancel-del-log">Cancel</button>`
+      : `<button type="button" class="btn btn-secondary btn-sm" data-action="edit-log" data-rec-id="${escapeHtml(r.RecordID)}">Edit</button>
+         <button type="button" class="btn btn-danger btn-sm" data-action="req-del-log" data-rec-id="${escapeHtml(r.RecordID)}">Delete</button>`;
 
     const anomalies = getRecordAnomalies(r);
     const flags = anomalies.map(a => `<span class="badge ${a.cls}">${escapeHtml(a.label)}</span>`);
@@ -4967,7 +4991,10 @@ function saveEditedLog() {
     rec.WorkMinutes = 0;
     rec.OvertimeHours = manualOt;
   }
-  rec.UpdatedAt = new Date().toISOString();
+  const editNowIso = new Date().toISOString();
+  rec.ClientTimeISO = editNowIso;
+  rec.SkipClockSkew = true;
+  rec.UpdatedAt = editNowIso;
 
   saveState();
   closeEditLogModal();
@@ -5124,12 +5151,12 @@ function renderStaffTable() {
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
-      <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" onclick="openBankDetailsModal(${i})" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
+      <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" data-action="open-bank" data-idx="${i}" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
       <td style="text-align:center;"><input id="skiosk_${i}" type="checkbox" ${st.kioskOnly ? "checked" : ""} title="No smartphone — allowed to punch via Management / Counter Kiosk" /></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td style="white-space:nowrap;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="saveStaffRow(${i})">Save</button>
-        <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" onclick="requestDeleteStaff(${i})" title="Remove staff who quit">Delete</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="save-staff" data-idx="${i}">Save</button>
+        <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" data-action="del-staff" data-idx="${i}" title="Remove staff who quit">Delete</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -5284,16 +5311,25 @@ function confirmDeleteStaff(staffId) {
   state.staff.splice(idx, 1);
   clearStaffDeleteConfirm();
 
-  // Revoke the departed employee's registered phone so they can no longer punch
+  // Revoke the departed employee's registered phone (incl. sharedKioskDevices) so they can no longer punch
   let revokedDev = false;
   if (removedDevId && removedDevId !== getDeviceId()) {
     const stillUsed = state.staff.some(s => String(s.deviceId || "").trim().toUpperCase() === removedDevId);
     const cfg = normalizeSecurityConfig(state.securityConfig);
+    let secUpdated = false;
     if (!stillUsed && cfg.authorizedDevices.includes(removedDevId)) {
       cfg.authorizedDevices = cfg.authorizedDevices.filter(x => x !== removedDevId);
+      secUpdated = true;
+      revokedDev = true;
+    }
+    if (!stillUsed && cfg.sharedKioskDevices.includes(removedDevId)) {
+      cfg.sharedKioskDevices = cfg.sharedKioskDevices.filter(x => x !== removedDevId);
+      secUpdated = true;
+      revokedDev = true;
+    }
+    if (secUpdated) {
       state.securityConfig = cfg;
       pushSecurityConfigToSheet();
-      revokedDev = true;
     }
   }
 
@@ -5347,8 +5383,12 @@ function addNewStaff() {
     role,
     salary,
     pin,
-    shift,
-    leaveAllowance,
+    shift: isExcludedFromRoster({ name }) ? "" : shift,
+    weekOff: "",
+    leaveAllowance: isExcludedFromRoster({ name }) ? 0 : leaveAllowance,
+    bank: normalizeBankDetails(null),
+    deviceId: "",
+    kioskOnly: false,
     active: true,
     hasRefPhoto: false
   };
@@ -5511,11 +5551,11 @@ function renderPayrollTable() {
       <td><strong>${row.paidDays}</strong></td>
       <td>${row.ot}</td>
       <td>${row.salNum > 0 ? "₹" + row.grossPay.toLocaleString("en-IN") : "-"}</td>
-      <td><input type="number" min="0" class="adj-inp" value="${row.bonus || ""}" placeholder="0" onchange="setPayrollAdjustment('${escapeHtml(month)}','${escapeHtml(row.staff.id)}','bonus',this.value)" /></td>
-      <td><input type="number" min="0" class="adj-inp" value="${row.advance || ""}" placeholder="0" onchange="setPayrollAdjustment('${escapeHtml(month)}','${escapeHtml(row.staff.id)}','advance',this.value)" /></td>
-      <td><input type="number" min="0" class="adj-inp" value="${row.deduction || ""}" placeholder="0" onchange="setPayrollAdjustment('${escapeHtml(month)}','${escapeHtml(row.staff.id)}','deduction',this.value)" /></td>
+      <td><input type="number" min="0" class="adj-inp" value="${row.bonus || ""}" placeholder="0" data-action="pay-adj" data-month="${escapeHtml(month)}" data-staff-id="${escapeHtml(row.staff.id)}" data-field="bonus" /></td>
+      <td><input type="number" min="0" class="adj-inp" value="${row.advance || ""}" placeholder="0" data-action="pay-adj" data-month="${escapeHtml(month)}" data-staff-id="${escapeHtml(row.staff.id)}" data-field="advance" /></td>
+      <td><input type="number" min="0" class="adj-inp" value="${row.deduction || ""}" placeholder="0" data-action="pay-adj" data-month="${escapeHtml(month)}" data-staff-id="${escapeHtml(row.staff.id)}" data-field="deduction" /></td>
       <td><strong>${(row.salNum > 0 || row.netPay > 0) ? "₹" + row.netPay.toLocaleString("en-IN") : "-"}</strong></td>
-      <td><button type="button" class="btn btn-secondary btn-sm" onclick="openPayslipModal('${escapeHtml(row.staff.id)}','${escapeHtml(month)}')">Slip</button></td>
+      <td><button type="button" class="btn btn-secondary btn-sm" data-action="open-payslip" data-staff-id="${escapeHtml(row.staff.id)}" data-month="${escapeHtml(month)}">Slip</button></td>
     `;
     tbody.appendChild(tr);
   });
@@ -5798,8 +5838,10 @@ function sanitizeAttendanceForSheet(r) {
     UpdatedAt: r.UpdatedAt || new Date().toISOString(),
     DeviceID: r.DeviceID || "",
     ClientTimeISO: r.ClientTimeISO || r.UpdatedAt || new Date().toISOString(),
+    SkipClockSkew: Boolean(r.SkipClockSkew),
     AuditFlag: r.AuditFlag || "",
-    GeoNote: r.GeoNote || ""
+    GeoNote: r.GeoNote || "",
+    Shift: r.Shift || ""
   };
 }
 
@@ -5822,7 +5864,9 @@ function buildStaffSyncPayload() {
         upiId: b.upiId,
         weekOff: isExcludedFromRoster(s) ? "" : (s.weekOff || ""),
         deviceId: String(s.deviceId || "").trim().toUpperCase(),
-        kioskOnly: Boolean(s.kioskOnly)
+        kioskOnly: Boolean(s.kioskOnly),
+        shift: isExcludedFromRoster(s) ? "" : (s.shift ? normalizeShiftName(s.shift) : ""),
+        leaveAllowance: isExcludedFromRoster(s) ? 0 : Math.max(0, Math.min(31, Number(s.leaveAllowance) || 0))
       };
     })
   };
@@ -6054,13 +6098,25 @@ function mergeSheetData(data) {
         role: row.Role !== undefined ? row.Role : (row.role !== undefined ? row.role : (existing.role || "")),
         salary: serverSecureMode && !adminUnlocked ? "" : (row.Salary !== undefined && row.Salary !== "" ? String(row.Salary) : (row.salary !== undefined ? String(row.salary) : (existing.salary || ""))),
         pin: serverSecureMode && !adminUnlocked ? "" : String(row.PIN || row.pin || existing.pin || (1001 + idx)),
-        shift: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" }) ? "" : normalizeShiftName(existing.shift),
+        shift: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" })
+          ? ""
+          : ((row.Shift !== undefined && String(row.Shift).trim() !== "")
+            ? normalizeShiftName(row.Shift)
+            : ((row.shift !== undefined && String(row.shift).trim() !== "")
+              ? normalizeShiftName(row.shift)
+              : normalizeShiftName(existing.shift))),
         weekOff: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" })
           ? ""
           : (row.WeekOff !== undefined && String(row.WeekOff).trim() !== ""
             ? String(row.WeekOff).trim()
             : (row.weekOff !== undefined && String(row.weekOff).trim() !== "" ? String(row.weekOff).trim() : (existing.weekOff || ""))),
-        leaveAllowance: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" }) ? 0 : (existing.leaveAllowance !== undefined && existing.leaveAllowance !== "" ? Number(existing.leaveAllowance) : 0),
+        leaveAllowance: isExcludedFromRoster({ name: row.Name || row.name || existing.name || "" })
+          ? 0
+          : (row.LeaveAllowance !== undefined && row.LeaveAllowance !== ""
+            ? Math.max(0, Math.min(31, Number(row.LeaveAllowance) || 0))
+            : (row.leaveAllowance !== undefined && row.leaveAllowance !== ""
+              ? Math.max(0, Math.min(31, Number(row.leaveAllowance) || 0))
+              : (existing.leaveAllowance !== undefined && existing.leaveAllowance !== "" ? Number(existing.leaveAllowance) : 0))),
         bank: serverSecureMode && !adminUnlocked ? normalizeBankDetails(null) : (() => {
           const exB = normalizeBankDetails(existing.bank);
           const inB = normalizeBankDetails(row);
@@ -6125,6 +6181,7 @@ function mergeSheetData(data) {
         ClockSkewMins: rawRow.ClockSkewMins !== undefined ? Number(rawRow.ClockSkewMins) : 0,
         AuditFlag: String(rawRow.AuditFlag || ""),
         GeoNote: String(rawRow.GeoNote || ""),
+        Shift: rawRow.Shift ? normalizeShiftName(rawRow.Shift) : "",
         UpdatedAt: rawRow.UpdatedAt || ""
       };
 
@@ -6276,7 +6333,7 @@ async function applyBackupRestore(mode) {
   const photos = pendingRestoreData.photos || {};
 
   for (const [k, v] of Object.entries(photos)) {
-    if (typeof v === "string" && v.startsWith("data:image")) {
+    if (typeof v === "string" && /^data:image\/(png|jpe?g|webp);base64,/i.test(v)) {
       photoCache.set(k, v);
       await idbPut("photos", k, v);
     }
@@ -6354,6 +6411,34 @@ document.addEventListener("keydown", e => {
     });
   }
 });
+
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("click", e => {
+    const btn = e && e.target && typeof e.target.closest === "function" ? e.target.closest("[data-action]") : null;
+    if (!btn || !btn.dataset) return;
+    const act = btn.dataset.action;
+    if (act === "select-sug") selectKioskStaffSuggestion(btn.dataset.staffId);
+    else if (act === "roster-status") setRosterStatus(btn.dataset.date, btn.dataset.staffId, btn.dataset.status);
+    else if (act === "edit-log") openEditLogModal(btn.dataset.recId);
+    else if (act === "req-del-log") requestDeleteLog(btn.dataset.recId);
+    else if (act === "confirm-del-log") confirmDeleteLog(btn.dataset.recId);
+    else if (act === "cancel-del-log") cancelDeleteLog();
+    else if (act === "open-bank") openBankDetailsModal(Number(btn.dataset.idx));
+    else if (act === "save-staff") saveStaffRow(Number(btn.dataset.idx));
+    else if (act === "del-staff") requestDeleteStaff(Number(btn.dataset.idx));
+    else if (act === "open-payslip") openPayslipModal(btn.dataset.staffId, btn.dataset.month);
+  });
+  document.addEventListener("change", e => {
+    const el = e && e.target && typeof e.target.closest === "function" ? e.target.closest("[data-action]") : null;
+    if (!el || !el.dataset) return;
+    const act = el.dataset.action;
+    if (act === "roster-shift") setRosterShift(el.dataset.date, el.dataset.staffId, el.value);
+    else if (act === "roster-weekoff") setRosterWeekOff(el.dataset.staffId, el.value);
+    else if (act === "roster-leave") setRosterLeaveAllowance(el.dataset.staffId, el.value);
+    else if (act === "roster-ot") setRosterOT(el.dataset.date, el.dataset.staffId, el.value);
+    else if (act === "pay-adj") setPayrollAdjustment(el.dataset.month, el.dataset.staffId, el.dataset.field, el.value);
+  });
+}
 
 loadState();
 initUI();

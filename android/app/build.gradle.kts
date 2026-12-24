@@ -11,8 +11,8 @@ android {
         applicationId = "com.gnhospitality.attendance"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.1.0-beta"
+        versionCode = 12
+        versionName = "1.1.1-beta"
     }
 
     val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -23,6 +23,7 @@ android {
         !keystorePass.isNullOrBlank() &&
         !keyAliasName.isNullOrBlank() &&
         !keyPass.isNullOrBlank()
+    val isCi = System.getenv("CI") == "true"
 
     signingConfigs {
         if (hasReleaseSigning) {
@@ -41,6 +42,8 @@ android {
             isMinifyEnabled = false
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
+            } else if (isCi) {
+                throw GradleException("Missing release signing environment variables in CI.")
             } else {
                 signingConfigs.getByName("debug")
             }

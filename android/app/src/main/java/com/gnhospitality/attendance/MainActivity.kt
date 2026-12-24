@@ -47,9 +47,12 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val APP_URL = "https://skol04061996.github.io/G.N-Hospitality/index.html?admin=1"
         private const val ALLOWED_HOST = "skol04061996.github.io"
+        private const val MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
+        private val ALLOWED_EXTS = setOf("csv", "json", "png", "jpg", "jpeg", "webp", "pdf", "txt")
     }
 
     private lateinit var webView: WebView
+    private var hasLoadedApp = false
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
@@ -79,9 +82,9 @@ class MainActivity : AppCompatActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         @Suppress("DEPRECATION")
-        window.statusBarColor = Color.parseColor("#0F172A")
+        window.statusBarColor = Color.parseColor("#2B59E8")
         @Suppress("DEPRECATION")
-        window.navigationBarColor = Color.parseColor("#F6F7F9")
+        window.navigationBarColor = Color.parseColor("#F5F6F8")
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = true
@@ -93,12 +96,12 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.parseColor("#F6F7F9"))
+            setBackgroundColor(Color.parseColor("#F5F6F8"))
         }
 
         val statusSpacer = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
-            setBackgroundColor(Color.parseColor("#0F172A"))
+            setBackgroundColor(Color.parseColor("#2B59E8"))
         }
 
         webView = WebView(this).apply {
@@ -107,12 +110,12 @@ class MainActivity : AppCompatActivity() {
                 0,
                 1f
             )
-            setBackgroundColor(Color.parseColor("#F6F7F9"))
+            setBackgroundColor(Color.parseColor("#F5F6F8"))
         }
 
         val bottomSpacer = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
-            setBackgroundColor(Color.parseColor("#F6F7F9"))
+            setBackgroundColor(Color.parseColor("#F5F6F8"))
         }
 
         rootLayout.addView(statusSpacer)
@@ -142,13 +145,11 @@ class MainActivity : AppCompatActivity() {
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
-            setAcceptThirdPartyCookies(webView, true)
         }
 
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             useWideViewPort = true
             loadWithOverviewMode = true
             builtInZoomControls = false
@@ -173,7 +174,8 @@ class MainActivity : AppCompatActivity() {
                 origin: String?,
                 callback: GeolocationPermissions.Callback?
             ) {
-                if (callback == null || origin == null || !origin.startsWith("https://$ALLOWED_HOST")) {
+                val parsedOrigin = origin?.let { Uri.parse(it) }
+                if (callback == null || parsedOrigin == null || parsedOrigin.scheme != "https" || parsedOrigin.host != ALLOWED_HOST) {
                     callback?.invoke(origin, false, false)
                     return
                 }
@@ -229,7 +231,7 @@ class MainActivity : AppCompatActivity() {
                 val url = request?.url ?: return false
                 val host = url.host.orEmpty()
                 val path = url.path.orEmpty()
-                if (url.scheme == "https" && host == ALLOWED_HOST && path.startsWith("/G.N-Hospitality")) {
+                if (url.scheme == "https" && host == ALLOWED_HOST && (path == "/G.N-Hospitality" || path.startsWith("/G.N-Hospitality/"))) {
                     return false
                 }
                 return try {
@@ -242,6 +244,10 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                val parsed = url?.let { Uri.parse(it) }
+                if (parsed?.scheme == "https" && parsed.host == ALLOWED_HOST) {
+                    hasLoadedApp = true
+                }
                 injectAndroidHooks(view)
                 CookieManager.getInstance().flush()
             }
@@ -252,16 +258,21 @@ class MainActivity : AppCompatActivity() {
                 error: WebResourceError?
             ) {
                 super.onReceivedError(view, request, error)
-                if (request?.isForMainFrame == true) {
+                val code = error?.errorCode ?: 0
+                val isConnectErr = code == WebViewClient.ERROR_HOST_LOOKUP ||
+                    code == WebViewClient.ERROR_CONNECT ||
+                    code == WebViewClient.ERROR_TIMEOUT ||
+                    code == WebViewClient.ERROR_FAILED_SSL_HANDSHAKE
+                if (request?.isForMainFrame == true && !hasLoadedApp && !isNetworkAvailable() && isConnectErr) {
                     val html = """
                         <!DOCTYPE html>
                         <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
                         <style>
-                          body{font-family:sans-serif;background:#f4f6f9;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box}
-                          .card{background:#fff;border-radius:14px;padding:24px;max-width:380px;text-align:center;box-shadow:0 6px 20px rgba(15,23,42,.08)}
-                          h2{margin:0 0 8px;color:#1e3a8a}
-                          p{font-size:14px;color:#475569;line-height:1.5;margin:0 0 18px}
-                          button{background:#1e3a8a;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer}
+                          body{font-family:Inter,system-ui,sans-serif;background:#f5f6f8;color:#14171c;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box}
+                          .card{background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:26px;max-width:380px;text-align:center;box-shadow:0 8px 24px rgba(16,24,40,.06)}
+                          h2{margin:0 0 8px;color:#2b59e8}
+                          p{font-size:14px;color:#5d6573;line-height:1.5;margin:0 0 18px}
+                          button{background:#2b59e8;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:15px;font-weight:650;cursor:pointer}
                         </style></head>
                         <body><div class="card">
                           <h2>No Internet Yet</h2>
@@ -406,21 +417,42 @@ class MainActivity : AppCompatActivity() {
             if (commaIdx <= 0) return
             val meta = dataUrl.substring(0, commaIdx)
             val payload = dataUrl.substring(commaIdx + 1)
+            if (payload.length > ((MAX_DOWNLOAD_BYTES * 4L) / 3L) + 1024L) {
+                throw IllegalArgumentException("File exceeds 20 MB limit")
+            }
             val mime = Regex("^data:([^;,]+)").find(meta)?.groupValues?.get(1)
                 ?: fallbackMime
                 ?: "application/octet-stream"
             val bytes = Base64.decode(payload, Base64.DEFAULT)
-            val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            if (bytes.size > MAX_DOWNLOAD_BYTES) {
+                throw IllegalArgumentException("File exceeds 20 MB limit")
+            }
+            val cleaned = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_").trimStart('.', '_')
+            val safeBase = if (cleaned.isBlank()) "GN_Attendance_${System.currentTimeMillis()}.bin" else cleaned
+            val ext = safeBase.substringAfterLast('.', "").lowercase()
+            if (ext !in ALLOWED_EXTS) {
+                throw IllegalArgumentException("Unsupported download file type: .$ext")
+            }
+            val safeName = safeBase
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, safeName)
                     put(MediaStore.Downloads.MIME_TYPE, mime)
                     put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
                 }
                 val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                     ?: throw IllegalStateException("MediaStore insert failed")
-                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                val outStream = contentResolver.openOutputStream(uri)
+                    ?: run {
+                        contentResolver.delete(uri, null, null)
+                        throw IllegalStateException("Could not open output stream")
+                    }
+                outStream.use { it.write(bytes) }
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                contentResolver.update(uri, values, null, null)
             } else {
                 @Suppress("DEPRECATION")
                 val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)

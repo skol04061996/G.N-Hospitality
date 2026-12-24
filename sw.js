@@ -1,4 +1,4 @@
-const CACHE_NAME = "gn-hosp-pwa-v30";
+const CACHE_NAME = "gn-hosp-pwa-v31";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_SHELL = [
   "./live_qr.html",
   "./id_cards.html",
   "./qr_generator.html",
+  "./qrcode.min.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
@@ -30,11 +31,12 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  const hasSecretQr = url.searchParams.has("qr");
 
   event.respondWith(
     fetch(req)
       .then(res => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && !hasSecretQr) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         }

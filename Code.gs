@@ -30,13 +30,13 @@ const MANAGEMENT_NAMES = [
 
 const STAFF_HEADERS = [
   "StaffID", "Name", "Role", "Salary", "PIN", "Active",
-  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff", "DeviceID", "KioskOnly"
+  "BankHolder", "BankName", "AccountNo", "IFSC", "Branch", "UPI", "WeekOff", "DeviceID", "KioskOnly", "Shift", "LeaveAllowance"
 ];
 const ATT_HEADERS = [
   "RecordID", "Date", "StaffID", "StaffName", "Role",
   "Outlet", "Status", "CheckIn", "CheckOut", "WorkMinutes",
   "OvertimeHours", "UpdatedAt", "DeviceID", "ServerTimestamp",
-  "ClockSkewMins", "AuditFlag", "GeoNote"
+  "ClockSkewMins", "AuditFlag", "GeoNote", "Shift"
 ];
 const CONFIG_HEADERS = ["Key", "Value", "UpdatedAt"];
 const AUDIT_HEADERS = [
@@ -182,6 +182,26 @@ function randomCode_(len) {
     out += chars.charAt(byteVal % chars.length);
   }
   return out;
+}
+
+function randomPin4_() {
+  const pool = sha256Hex_(Utilities.getUuid() + ":" + Date.now() + ":" + randomCode_(8));
+  const num = parseInt(pool.slice(0, 8), 16) % 9000;
+  return String(1000 + num);
+}
+
+function cleanCoord_(val, min, max) {
+  const s = String(val === null || val === undefined ? "" : val).trim();
+  if (!s) return "";
+  const n = Number(s);
+  if (!isFinite(n) || n < min || n > max) return "";
+  return String(n);
+}
+
+function sanitizeConfigCell_(val) {
+  const s = String(val === null || val === undefined ? "" : val);
+  if (/^[\{\[\"]/.test(s)) return s; // Preserve JSON payloads
+  return sanitizeFormula_(s);
 }
 
 function generateRecoveryCode_() {
@@ -493,7 +513,8 @@ function sanitizePublicAttendance_(rows, todayStr, yesterdayStr) {
       CheckOut: normalizeTimeCell_(r.CheckOut),
       WorkMinutes: Number(r.WorkMinutes) || 0,
       OvertimeHours: Number(r.OvertimeHours) || 0,
-      UpdatedAt: String(r.UpdatedAt || "")
+      UpdatedAt: String(r.UpdatedAt || ""),
+      Shift: String(r.Shift || "")
     });
   }
   return out;
@@ -787,7 +808,7 @@ function doPost(e) {
     if (action === "upsertAttendance") {
       const sh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
       const records = Array.isArray(payload.records) ? payload.records : [];
-      upsertAttendanceRows_(sh, records);
+      upsertAttendanceRows_(sh, records, true);
       appendAudit_(ss, {
         action: "ADMIN_ATT_UPDATE",
         result: "OK",
@@ -815,6 +836,9 @@ function doPost(e) {
     if (action === "syncAllStaff") {
       const sh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
       const staff = Array.isArray(payload.staff) ? payload.staff : [];
+      if (!staff.length) {
+        return jsonOut_({ ok: false, error: "Refusing to overwrite Staff sheet with an empty list." });
+      }
       replaceStaffRows_(sh, staff);
       appendAudit_(ss, {
         action: "ADMIN_STAFF_SYNC",
@@ -871,22 +895,28 @@ function doPost(e) {
           const prevSec = getSecurityConfig_(ss);
           const incoming = JSON.parse(saveVal) || {};
           const incOutlets = incoming.outlets && typeof incoming.outlets === "object" ? incoming.outlets : {};
+          incoming.authorizedDevices = Array.isArray(incoming.authorizedDevices)
+            ? incoming.authorizedDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x))
+            : prevSec.authorizedDevices;
           incoming.sharedKioskDevices = Array.isArray(incoming.sharedKioskDevices)
             ? incoming.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x))
             : prevSec.sharedKioskDevices;
           incoming.requireLiveQr = incoming.requireLiveQr === true;
           incoming.geofenceRadiusM = Math.max(20, Math.min(2000, Number(incoming.geofenceRadiusM) || 100));
           incoming.standardShiftHours = Math.max(1, Math.min(24, Number(incoming.standardShiftHours) || 9));
+          incoming.lateCutoff = /^\d{2}:\d{2}$/.test(String(incoming.lateCutoff || "").trim())
+            ? String(incoming.lateCutoff).trim()
+            : (prevSec.lateCutoff || "10:15");
           incoming.outlets = {
             "Cloud 9": {
-              lat: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lat) || "").trim(),
-              lng: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lng) || "").trim(),
+              lat: cleanCoord_(incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lat, -90, 90),
+              lng: cleanCoord_(incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lng, -180, 180),
               qrToken: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].qrToken) || (prevSec.outlets["Cloud 9"] && prevSec.outlets["Cloud 9"].qrToken) || "").trim().toUpperCase(),
               liveQrSecret: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].liveQrSecret) || (prevSec.outlets["Cloud 9"] && prevSec.outlets["Cloud 9"].liveQrSecret) || "").trim().toUpperCase()
             },
             "Navras": {
-              lat: String((incOutlets["Navras"] && incOutlets["Navras"].lat) || "").trim(),
-              lng: String((incOutlets["Navras"] && incOutlets["Navras"].lng) || "").trim(),
+              lat: cleanCoord_(incOutlets["Navras"] && incOutlets["Navras"].lat, -90, 90),
+              lng: cleanCoord_(incOutlets["Navras"] && incOutlets["Navras"].lng, -180, 180),
               qrToken: String((incOutlets["Navras"] && incOutlets["Navras"].qrToken) || (prevSec.outlets["Navras"] && prevSec.outlets["Navras"].qrToken) || "").trim().toUpperCase(),
               liveQrSecret: String((incOutlets["Navras"] && incOutlets["Navras"].liveQrSecret) || (prevSec.outlets["Navras"] && prevSec.outlets["Navras"].liveQrSecret) || "").trim().toUpperCase()
             }
@@ -967,8 +997,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
   ));
   const isSharedKioskDevice = Boolean(normDevEarly && (sec.sharedKioskDevices.indexOf(normDevEarly) !== -1 || isMgmtOwnerDevice));
 
-  // Guard 1: Authorized Kiosk Device Lock (server-enforced; Management/Shared Kiosk devices always allowed)
-  if (sec.requireAuthorizedDevice && sec.authorizedDevices.length > 0 && !isSharedKioskDevice) {
+  // Guard 1: Authorized Kiosk Device Lock (fail-closed even if allowlist is empty; Management/Shared Kiosk devices always allowed)
+  if (sec.requireAuthorizedDevice && !isSharedKioskDevice) {
     if (!deviceId || sec.authorizedDevices.indexOf(deviceId) === -1) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_" + type,
@@ -995,8 +1025,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
   // Shared Kiosk punch is ONLY allowed when a Management/Shared Kiosk device punches a "No Smartphone" (KioskOnly) employee
   const isSharedKioskPunch = Boolean(isSharedKioskDevice && isStaffKioskOnly && !isTargetMgmt && normDevEarly !== assignedDeviceId);
 
-  // Guard 1b: Per-staff phone binding (prevents buddy-punching from a coworker's phone!)
-  if (sec.requireAuthorizedDevice && assignedDeviceId && !isSharedKioskPunch && normDevEarly !== assignedDeviceId) {
+  // Guard 1b: Per-staff phone binding (always enforced whenever a staff member has a registered DeviceID!)
+  if (assignedDeviceId && !isSharedKioskPunch && normDevEarly !== assignedDeviceId) {
     const refId = appendAudit_(ss, {
       action: "PUNCH_" + type,
       staffId,
@@ -1434,8 +1464,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
     targetRecId,
     targetDate,
     staffId,
-    staffName,
-    staffRole,
+    sanitizeFormula_(staffName),
+    sanitizeFormula_(staffRole),
     outOutlet,
     outStatus,
     outCheckIn,
@@ -1443,11 +1473,12 @@ function handleKioskPunch_(ss, props, payload, clk) {
     metrics.workMinutes,
     metrics.overtimeHours,
     clk.iso,
-    preservedDeviceId,
+    sanitizeFormula_(preservedDeviceId),
     clk.iso,
     skewMins,
-    auditFlag,
-    geoNote || String((targetMatch && targetMatch.vals[16]) || "")
+    sanitizeFormula_(auditFlag),
+    sanitizeFormula_(geoNote || String((targetMatch && targetMatch.vals[16]) || "")),
+    sanitizeFormula_(String((targetMatch && targetMatch.vals[17]) || ""))
   ];
 
   if (targetMatch) {
@@ -1484,7 +1515,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
     ServerTimestamp: clk.iso,
     ClockSkewMins: skewMins,
     AuditFlag: auditFlag,
-    GeoNote: rowValues[16]
+    GeoNote: rowValues[16],
+    Shift: rowValues[17]
   };
 
   return jsonOut_({
@@ -1500,6 +1532,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
 
 function saveConfigValue_(sh, key, value, updatedAt) {
   if (!key) return;
+  const safeKey = sanitizeFormula_(key);
+  const safeVal = sanitizeConfigCell_(value);
   const lastRow = sh.getLastRow();
   const incomingMs = Date.parse(updatedAt) || 0;
   if (lastRow > 1) {
@@ -1508,16 +1542,16 @@ function saveConfigValue_(sh, key, value, updatedAt) {
       if (String(data[i][0]) === key) {
         const curMs = Date.parse(data[i][2] || "") || 0;
         if (incomingMs === 0 || incomingMs >= curMs) {
-          sh.getRange(i + 2, 1, 1, CONFIG_HEADERS.length).setValues([[key, value, updatedAt]]);
+          sh.getRange(i + 2, 1, 1, CONFIG_HEADERS.length).setValues([[safeKey, safeVal, updatedAt]]);
         }
         return;
       }
     }
   }
-  sh.appendRow([key, value, updatedAt]);
+  sh.appendRow([safeKey, safeVal, updatedAt]);
 }
 
-function upsertAttendanceRows_(sh, records) {
+function upsertAttendanceRows_(sh, records, isAdminEdit) {
   if (!records.length) return;
   sh.getRange(1, 1, 1, ATT_HEADERS.length).setValues([ATT_HEADERS]);
   const lastRow = sh.getLastRow();
@@ -1529,7 +1563,10 @@ function upsertAttendanceRows_(sh, records) {
       if (id) {
         existingMap[id] = {
           rowNum: i + 2,
-          updatedAtMs: Date.parse(data[i][11] || "") || 0
+          updatedAtMs: Date.parse(data[i][11] || "") || 0,
+          skewMins: Number(data[i][14]) || 0,
+          auditFlag: String(data[i][15] || ""),
+          shift: String(data[i][17] || "")
         };
       }
     }
@@ -1540,35 +1577,39 @@ function upsertAttendanceRows_(sh, records) {
   const toAppend = [];
   records.forEach(r => {
     if (!r || !r.RecordID) return;
-    const clientIso = String(r.ClientTimeISO || r.UpdatedAt || serverIso);
-    const clientMs = Date.parse(clientIso) || serverMs;
-    const skewMins = Math.round((serverMs - clientMs) / 60000);
-    const autoFlag = Math.abs(skewMins) > 5 ? "CLOCK_MISMATCH" : "";
-    const existingFlag = String(r.AuditFlag || "");
-    const auditFlag = autoFlag
-      ? (existingFlag && existingFlag.indexOf(autoFlag) === -1 ? existingFlag + "," + autoFlag : autoFlag)
-      : existingFlag;
+    const match = existingMap[String(r.RecordID)];
+    const skipSkew = isAdminEdit === true || r.SkipClockSkew === true;
+    let skewMins = match ? match.skewMins : (Number(r.ClockSkewMins) || 0);
+    let autoFlag = "";
+    if (!skipSkew && r.ClientTimeISO) {
+      const clientMs = Date.parse(String(r.ClientTimeISO)) || serverMs;
+      skewMins = Math.round((serverMs - clientMs) / 60000);
+      if (Math.abs(skewMins) > 5) autoFlag = "CLOCK_MISMATCH";
+    }
+    const existingFlag = r.AuditFlag !== undefined ? String(r.AuditFlag || "") : (match ? match.auditFlag : "");
+    const auditFlag = mergeAuditFlags_(existingFlag, autoFlag ? [autoFlag] : []);
+    const shiftVal = r.Shift !== undefined ? String(r.Shift || "") : (match ? match.shift : "");
     const rowValues = [
-      String(r.RecordID),
-      String(r.Date || ""),
-      String(r.StaffID || ""),
-      String(r.StaffName || ""),
-      String(r.Role || ""),
-      String(r.Outlet || ""),
-      String(r.Status || ""),
-      String(r.CheckIn || ""),
-      String(r.CheckOut || ""),
+      sanitizeFormula_(String(r.RecordID)),
+      sanitizeFormula_(String(r.Date || "")),
+      sanitizeFormula_(String(r.StaffID || "")),
+      sanitizeFormula_(String(r.StaffName || "")),
+      sanitizeFormula_(String(r.Role || "")),
+      sanitizeFormula_(String(r.Outlet || "")),
+      sanitizeFormula_(String(r.Status || "")),
+      sanitizeFormula_(String(r.CheckIn || "")),
+      sanitizeFormula_(String(r.CheckOut || "")),
       Number(r.WorkMinutes) || 0,
       Number(r.OvertimeHours) || 0,
       String(r.UpdatedAt || serverIso),
-      String(r.DeviceID || ""),
+      sanitizeFormula_(String(r.DeviceID || "")),
       serverIso,
       skewMins,
-      auditFlag,
-      String(r.GeoNote || "")
+      sanitizeFormula_(auditFlag),
+      sanitizeFormula_(String(r.GeoNote || "")),
+      sanitizeFormula_(shiftVal)
     ];
     const incomingMs = Date.parse(rowValues[11]) || 0;
-    const match = existingMap[String(r.RecordID)];
     if (match) {
       if (incomingMs === 0 || incomingMs >= match.updatedAtMs) {
         sh.getRange(match.rowNum, 1, 1, ATT_HEADERS.length).setValues([rowValues]);
@@ -1601,32 +1642,34 @@ function randomizeStaffPins_(sh) {
   const used = {};
   const genUnique = () => {
     for (let tries = 0; tries < 500; tries++) {
-      const p = String(1000 + Math.floor(Math.random() * 9000));
+      const p = randomPin4_();
       if (!used[p]) {
         used[p] = true;
         return p;
       }
     }
-    return String(1000 + Math.floor(Math.random() * 9000));
+    return randomPin4_();
   };
   const outValues = rows.map(r => {
     const newPin = genUnique();
     return [
-      String(r.StaffID || ""),
-      String(r.Name || ""),
-      String(r.Role || ""),
-      r.Salary !== undefined && r.Salary !== null ? String(r.Salary) : "",
+      sanitizeFormula_(String(r.StaffID || "")),
+      sanitizeFormula_(String(r.Name || "")),
+      sanitizeFormula_(String(r.Role || "")),
+      r.Salary !== undefined && r.Salary !== null ? sanitizeFormula_(String(r.Salary)) : "",
       newPin,
       r.Active !== false && String(r.Active).toLowerCase() !== "false",
-      String(r.BankHolder || ""),
-      String(r.BankName || ""),
-      String(r.AccountNo || ""),
-      String(r.IFSC || ""),
-      String(r.Branch || ""),
-      String(r.UPI || ""),
-      isExcludedFromRoster_(r.Name) ? "" : String(r.WeekOff || ""),
-      String(r.DeviceID || "").trim().toUpperCase(),
-      isKioskOnlyStaff_(r)
+      sanitizeFormula_(String(r.BankHolder || "")),
+      sanitizeFormula_(String(r.BankName || "")),
+      sanitizeFormula_(String(r.AccountNo || "")),
+      sanitizeFormula_(String(r.IFSC || "")),
+      sanitizeFormula_(String(r.Branch || "")),
+      sanitizeFormula_(String(r.UPI || "")),
+      isExcludedFromRoster_(r.Name) ? "" : sanitizeFormula_(String(r.WeekOff || "")),
+      sanitizeFormula_(String(r.DeviceID || "").trim().toUpperCase()),
+      isKioskOnlyStaff_(r),
+      isExcludedFromRoster_(r.Name) ? "" : sanitizeFormula_(String(r.Shift || "")),
+      isExcludedFromRoster_(r.Name) ? 0 : Math.max(0, Math.min(31, Number(r.LeaveAllowance) || 0))
     ];
   });
   sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
@@ -1637,28 +1680,30 @@ function randomizeStaffPins_(sh) {
 }
 
 function replaceStaffRows_(sh, staff) {
+  if (!Array.isArray(staff) || !staff.length) return;
+  const rows = staff.map(s => [
+    sanitizeFormula_(String(s.id || "")),
+    sanitizeFormula_(String(s.name || "")),
+    sanitizeFormula_(String(s.role || "")),
+    s.salary !== undefined && s.salary !== null ? sanitizeFormula_(String(s.salary)) : "",
+    sanitizeFormula_(String(s.pin || "")),
+    s.active !== false,
+    sanitizeFormula_(String(s.bankHolder || (s.bank && s.bank.holderName) || "")),
+    sanitizeFormula_(String(s.bankName || (s.bank && s.bank.bankName) || "")),
+    sanitizeFormula_(String(s.accountNo || (s.bank && s.bank.accountNo) || "")),
+    sanitizeFormula_(String(s.ifsc || (s.bank && s.bank.ifsc) || "")),
+    sanitizeFormula_(String(s.branch || (s.bank && s.bank.branch) || "")),
+    sanitizeFormula_(String(s.upiId || (s.bank && s.bank.upiId) || "")),
+    isExcludedFromRoster_(s.name) ? "" : sanitizeFormula_(String(s.weekOff || "")),
+    sanitizeFormula_(String(s.deviceId || s.DeviceID || "").trim().toUpperCase()),
+    isKioskOnlyStaff_(s),
+    isExcludedFromRoster_(s.name) ? "" : sanitizeFormula_(String(s.shift || "")),
+    isExcludedFromRoster_(s.name) ? 0 : Math.max(0, Math.min(31, Number(s.leaveAllowance) || 0))
+  ]);
   sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
   if (sh.getLastRow() > 1) {
     sh.getRange(2, 1, sh.getLastRow() - 1, STAFF_HEADERS.length).clearContent();
   }
-  if (!staff.length) return;
-  const rows = staff.map(s => [
-    String(s.id || ""),
-    String(s.name || ""),
-    String(s.role || ""),
-    s.salary !== undefined && s.salary !== null ? String(s.salary) : "",
-    String(s.pin || ""),
-    s.active !== false,
-    String(s.bankHolder || (s.bank && s.bank.holderName) || ""),
-    String(s.bankName || (s.bank && s.bank.bankName) || ""),
-    String(s.accountNo || (s.bank && s.bank.accountNo) || ""),
-    String(s.ifsc || (s.bank && s.bank.ifsc) || ""),
-    String(s.branch || (s.bank && s.bank.branch) || ""),
-    String(s.upiId || (s.bank && s.bank.upiId) || ""),
-    isExcludedFromRoster_(s.name) ? "" : String(s.weekOff || ""),
-    String(s.deviceId || s.DeviceID || "").trim().toUpperCase(),
-    isKioskOnlyStaff_(s)
-  ]);
   sh.getRange(2, 5, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 9, rows.length, 1).setNumberFormat("@");
   sh.getRange(2, 1, rows.length, STAFF_HEADERS.length).setValues(rows);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
 <title>GN Hospitality — Live 60s Counter QR</title>
-<meta name="theme-color" content="#0f172a" />
+<meta name="theme-color" content="#2b59e8" />
 <style>
   * { box-sizing: border-box; }
   body {
@@ -94,7 +94,7 @@
     button.secondary { background: #1e222a; border-color: #2a2f39; color: #e9ecf1; }
   }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="./qrcode.min.js"></script>
 </head>
 <body>
 <div class="panel">
@@ -247,7 +247,7 @@ async function tick() {
   const bucket = Math.floor(now / 60000);
   const secsLeft = 60 - Math.floor((now % 60000) / 1000);
   timerFill.style.width = `${Math.max(0, Math.min(100, (secsLeft / 60) * 100))}%`;
-  timerFill.style.backgroundColor = secsLeft <= 10 ? "#d97706" : "#16a34a";
+  timerFill.style.backgroundColor = secsLeft <= 10 ? "#9a5b00" : "#157a46";
   timerTxt.textContent = `New QR in ${secsLeft}s`;
 
   if (bucket !== currentBucket) {
