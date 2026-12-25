@@ -2,7 +2,7 @@
 
 **Beta `v1.1.1` (Testing ahead of January 2027 Launch)** — Server-hardened QR attendance, Quick Roster, payroll, Mid-Shift Roll Call, and Staff ID Card Studio for **Cloud 9** and **Navras** outlets.
 
-- **Employees (QR-Based Browser):** Scan the live rotating QR code at your outlet counter using your phone camera — **no app install required**.
+- **Employees (QR-Based Browser):** Scan the printed outlet QR code at your outlet counter using your phone camera — **no app install required**.
 - **No-Smartphone Staff:** Employees marked **`No Phone`** (`KioskOnly`) punch via **Sandip Mukherjee's `Management` phone** or an authorized **Shared Counter Kiosk** using their 4-digit PIN (GPS geofence, OFF-day lock, and same-device Check-Out lock still apply).
 - **Admin (`GN Admin` APK / `admin.html`):** Dedicated Android Admin APK (`1.1.1-beta`) and private web portal for Quick Roster, Mid-Shift Roll Call, Attendance Logs, Payroll/Payslips, Staff Directory, Bank Details, Security Rules, and Counter QR management.
 
@@ -24,13 +24,12 @@
 
 | File / Folder | Audience | Purpose |
 | :--- | :--- | :--- |
-| `index.html` | Employees (via Outlet QR) / Admin | PIN Check-In / Check-Out Kiosk & Admin Control Center (`EN` / `বাংলা` / `हिन्दी`, automatic Light & Dark themes) |
+| `index.html` | Employees (via Outlet QR) / Admin | PIN Check-In / Check-Out Kiosk & Admin Control Center (`EN` / `বাংলা` / `हिन्दी`, StaffPay light/dark UI) |
 | `admin.html` | Admin Only | Private launcher redirecting to `index.html?admin=1` |
-| `live_qr.html` | Counter Tablet / Display | Fullscreen 60s rotating counter QR display (opened via `#outlet=...&secret=...` URL hash; responsive down to `360px`; works offline) |
 | `qr_generator.html` | Admin Only | Printable Outlet QR cards (requires `#c9=...&nv=...` secret tokens in URL `#` hash; responsive grid) |
 | `id_cards.html` | Admin Only | Printable vertical portrait Staff ID Card Studio (`54 × 85.6 mm` CR80 PDF/print & `300 DPI` PNG export, automatic Dark Mode) |
 | `qrcode.min.js` | Bundled Asset | Locally vendored `qrcodejs` 1.0.0 library (no external CDN dependency or URL-fragment exposure) |
-| `manifest.json` & `sw.js` | PWA Shell | Web manifest (`start_url: "./"`) and Service Worker (`gn-hosp-pwa-v32`, precached shell, excludes `?qr=` URLs from cache) |
+| `manifest.json` & `sw.js` | PWA Shell | Web manifest (`start_url: "./"`) and Service Worker (`gn-hosp-pwa-v34`, precached shell, excludes `?qr=` URLs from cache) |
 | `Code.gs` | Google Apps Script | Server-enforced backend controlling auth, IST timestamps, QR/GPS/Device checks, roster & audit log |
 | `android/` | Android Studio / CI | Native Android WebView Admin wrapper (`versionCode 12`, `versionName "1.1.1-beta"`) |
 | `.github/workflows/build-apk.yml` | GitHub Actions | SHA-pinned CI workflow building signed `GN-Attendance.apk` + `.sha256` to the `apk-latest` release |
@@ -40,7 +39,7 @@
 ## How Daily Operations Work
 
 ### 1. Daily Staff Check-In & Check-Out
-1. Employee scans the counter's **Live 60s QR** screen with their phone camera (automatically selects & locks **Cloud 9** or **Navras**).
+1. Employee scans the counter QR card at their outlet with their phone camera (automatically selects & locks **Cloud 9** or **Navras**).
 2. Searches/selects their name in the searchable staff picker, enters their 4-digit personal PIN, and taps **Check-In** or **Check-Out**.
 3. If `No Phone` is enabled for that employee, they punch from Sandip Mukherjee's `Management` phone or a counter device listed in `sharedKioskDevices`.
 
@@ -66,11 +65,11 @@ No secrets, PINs, recovery codes, salaries, bank details, or outlet QR tokens/se
 2. **Verified Requests & Privacy:**
    - `postPayloadToSheet()` disables opaque `mode: "no-cors"` fallback whenever `serverSecureMode` is active or when running auth/punch requests (`kioskPunch`, `adminLogin`, `adminSetup`, `adminResetPinWithRecovery`, `adminChangePin`, `rotateQrToken`, etc.), preventing unverified requests from reporting false success.
    - `<meta name="referrer" content="no-referrer" />` and `<meta name="robots" content="noindex,nofollow" />` are set across all HTML pages so `?qr=` tokens are stripped (`history.replaceState`) and never sent in `Referer` headers.
-   - `sw.js` (`gn-hosp-pwa-v32`) skips caching URLs containing `?qr=` tokens, and `qrcode.min.js` is vendored locally.
+   - `sw.js` (`gn-hosp-pwa-v34`) skips caching URLs containing `?qr=` tokens, and `qrcode.min.js` is vendored locally.
 3. **Anti-Spoof & Anti-Buddy-Punching (`kioskPunch`):**
    - Enforces Google IST server time (`Asia/Kolkata`) — changing phone clock does not bypass late/time rules.
    - Blocks Check-In/Out on marked `OFF`/`Absent` and scheduled weekly `Off` days (overnight Check-Out from yesterday allowed up to **16 hours**).
-   - **Live 60s Rotating Counter QR (`requireLiveQr`):** `LQ<bucket>X<sig>` tokens rotate every 60s and expire after ~2 min, rejecting photographed static QR codes.
+   - **Outlet QR Verification & On-Demand Change:** Counter QR tokens stay valid for normal daily printing/scanning until Admin taps **Change QR** (`rotateQrToken`) if a QR is compromised, immediately invalidating old printed cards.
    - **GPS Geofence & Anomaly Flags:** Server-side radius check (`20..2000m`), `REPEAT_GPS` (exact 5-decimal coordinate repeat flag), `CLOCK_MISMATCH`, `LONG_SHIFT` (>12h), `SHORT_SHIFT` (<5h), and immutable `AuditLog` tracking.
    - **Device Binding & Check-Out Lock:** Fail-closed allowlist when `requireAuthorizedDevice` is ON; per-staff `DeviceID` binding always enforced when set; reverse ownership check; 1 phone = 1 employee per shift day; same phone required for Check-Out; no Check-Out without Check-In; no overwriting Check-Out from Kiosk.
    - **Shared Counter Kiosk Mode:** Strictly limited to `No Phone` (`KioskOnly`) staff punching on a `Management` device or registered `sharedKioskDevices` counter tablet (`SHARED_KIOSK`).
@@ -82,13 +81,13 @@ No secrets, PINs, recovery codes, salaries, bank details, or outlet QR tokens/se
 
 ---
 
-## Live 60s Counter QR Setup
+## Outlet Counter QR Setup
 
 1. Open **GN Admin** APK or `admin.html` and log in.
 2. Go to **Settings → Attendance Security & Anti-Spoof → 2. Outlet QR Code Punching**.
-3. Enable **Require scanning outlet QR code to punch** (and **Require 60s Live QR screen** to block static QR photos), then click **Save Security Settings**.
-4. Tap **Copy Link** or **Share** next to **Live 60s** for **Cloud 9** and **Navras**, and open/bookmark that private link once on each counter phone/tablet (no Admin login required on counter screens).
-5. If a QR link or printed card is ever leaked, tap **Rotate** to invalidate both static and live tokens immediately.
+3. Enable **Require scanning outlet QR code to punch**, then click **Save Security Settings**.
+4. Download each outlet's QR PNG or click **Open Printable QR Cards** to print/display the static counter cards for **Cloud 9** and **Navras**.
+5. Whenever you suspect an outlet QR card or link was compromised, tap **Change QR** next to that outlet (`Cloud 9` or `Navras`) — old printed cards stop working immediately so you can print/share the new one.
 
 ---
 

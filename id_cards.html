@@ -13,44 +13,71 @@
   :root {
     --bg: #f5f6f8;
     --card: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f0f2f5;
     --ink: #14171c;
     --muted: #5d6573;
     --line: #e2e5ea;
+    --primary: #2b59e8;
+    --primary-ink: #ffffff;
     --navy-1: #1d44c2;
     --navy-2: #2b59e8;
     --gold: #d97706;
     --gold-light: #fef3c7;
     --ok: #157a46;
+    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--ink);
+    -webkit-font-smoothing: antialiased;
   }
   header.topbar {
-    background: linear-gradient(135deg, var(--navy-1), var(--navy-2));
-    color: #fff;
-    padding: 14px 20px;
+    background: var(--surface);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 25;
+  }
+  .topbar-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 10px 20px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
   }
-  header.topbar h1 { margin: 0; font-size: 18px; }
-  header.topbar p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+  .brand-lockup { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 9px;
+    background: var(--primary);
+    color: var(--primary-ink);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  header.topbar h1 { margin: 0; font-size: 15px; font-weight: 680; letter-spacing: -0.015em; }
+  header.topbar p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
   .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-  .wrap { max-width: 1320px; margin: 18px auto; padding: 0 14px 48px; }
+  .wrap { max-width: 1320px; margin: 18px auto 0; padding: 0 20px 48px; }
   .panel {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 12px;
-    padding: 16px;
+    padding: 16px 18px;
     margin-bottom: 18px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    box-shadow: var(--shadow-card);
   }
   .controls-grid {
     display: grid;
@@ -61,76 +88,93 @@
   label {
     display: block;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--muted);
-    margin-bottom: 4px;
+    margin-bottom: 5px;
   }
   input[type="text"], select {
     width: 100%;
-    padding: 8px 10px;
+    height: 38px;
+    padding: 0 11px;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    font-size: 13px;
-    background: #fff;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13.5px;
+    background: var(--surface);
     color: var(--ink);
   }
+  input[type="text"]:focus, select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+    border-color: transparent;
+  }
   .btn {
-    border: none;
-    border-radius: 8px;
-    padding: 9px 14px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 0 13px;
+    font: inherit;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 580;
     cursor: pointer;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    white-space: nowrap;
   }
-  .btn-primary { background: var(--navy-2); color: #fff; }
-  .btn-ok { background: var(--ok); color: #fff; }
-  .btn-secondary { background: #e2e8f0; color: var(--ink); }
-  .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
-  .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 6px; }
+  .btn svg { width: 15px; height: 15px; flex: none; }
+  .btn:hover { background: var(--surface-2); }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+  .btn-primary:hover { background: var(--primary); filter: brightness(1.06); }
+  .btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn-ok:hover { background: var(--ok); filter: brightness(1.06); }
+  .btn-secondary { background: var(--surface); border-color: var(--line); color: var(--ink); }
+  .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+  .btn-sm { height: 30px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
   .toolbar-row {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
     justify-content: space-between;
-    padding-top: 10px;
-    border-top: 1px solid #e2e8f0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
   .inline-check {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 540;
     color: var(--ink);
     cursor: pointer;
     margin: 0;
   }
-  .inline-check input { width: auto; }
+  .inline-check input { width: 16px; height: 16px; accent-color: var(--primary); }
   .status-line {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--navy-2);
-    margin-top: 8px;
+    color: var(--primary);
+    margin-top: 10px;
   }
 
   /* Staff grid & card pairs */
   .cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 20px;
+    gap: 18px;
     align-items: start;
   }
   .card-unit {
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 12px;
-    padding: 12px;
+    padding: 13px;
+    box-shadow: var(--shadow-card);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -341,15 +385,21 @@
     :root {
       --bg: #0f1115;
       --card: #171a20;
+      --surface: #171a20;
+      --surface-2: #1e222a;
       --ink: #e9ecf1;
       --muted: #a2aab7;
       --line: #2a2f39;
+      --primary: #6d8ff5;
+      --primary-ink: #0b0d12;
+      --ok: #5cc98d;
+      --shadow-card: none;
     }
-    .panel, .card-unit { background: var(--card); border-color: var(--line); box-shadow: none; }
-    input[type="text"], select { background: #1e222a; border-color: var(--line); color: var(--ink); }
-    .btn-secondary { background: #262b36; color: var(--ink); }
+    .panel, .card-unit { background: var(--surface); border-color: var(--line); box-shadow: none; }
+    input[type="text"], select { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+    .btn-secondary, .btn-ghost { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
     .toolbar-row { border-top-color: var(--line); }
-    .status-line { color: #6d8ff5; }
+    .status-line { color: var(--primary); }
   }
 
   /* Print styles: CR80 54mm x 85.6mm on A4 */
@@ -405,15 +455,32 @@
 <body>
 
 <header class="topbar">
-  <div>
-    <h1>GN Hospitality — Staff ID Card Studio</h1>
-    <p>Vertical Portrait Lanyard Cards (54 × 85.6 mm) | Cloud 9 &amp; Navras</p>
-  </div>
-  <div class="top-actions">
-    <a href="index.html" class="btn btn-ghost">← Back to Kiosk</a>
-    <button type="button" class="btn btn-ghost" onclick="syncStaffFromSheet()">Sync Staff from Sheet</button>
-    <button type="button" class="btn btn-ok" onclick="downloadAllSelectedPNGs()">Download Selected PNGs</button>
-    <button type="button" class="btn btn-primary" onclick="window.print()">Print Selected Cards</button>
+  <div class="topbar-inner">
+    <div class="brand-lockup">
+      <div class="brand-mark" aria-hidden="true">GN</div>
+      <div>
+        <h1>Staff ID Card Studio</h1>
+        <p>Vertical Portrait Lanyard Cards (54 × 85.6 mm) · Cloud 9 &amp; Navras</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a href="index.html" class="btn btn-ghost">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Kiosk
+      </a>
+      <button type="button" class="btn btn-secondary" onclick="syncStaffFromSheet()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>
+        Sync Staff
+      </button>
+      <button type="button" class="btn btn-ok" onclick="downloadAllSelectedPNGs()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+        Download PNGs
+      </button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>
+        Print Cards
+      </button>
+    </div>
   </div>
 </header>
 

@@ -273,6 +273,13 @@ class MainActivity : AppCompatActivity() {
                           h2{margin:0 0 8px;color:#2b59e8}
                           p{font-size:14px;color:#5d6573;line-height:1.5;margin:0 0 18px}
                           button{background:#2b59e8;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:15px;font-weight:650;cursor:pointer}
+                          @media (prefers-color-scheme: dark){
+                            body{background:#0f1115;color:#e9ecf1}
+                            .card{background:#171a20;border-color:#2a2f39;box-shadow:none}
+                            h2{color:#6d8ff5}
+                            p{color:#a2aab7}
+                            button{background:#6d8ff5;color:#0b0d12}
+                          }
                         </style></head>
                         <body><div class="card">
                           <h2>No Internet Yet</h2>

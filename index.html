@@ -229,6 +229,10 @@
   .nav-btn.ghost { background: transparent; color: var(--muted); }
   .nav-btn.ghost:hover { color: var(--ink); }
   .nav-util-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     height: 31px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -881,6 +885,300 @@
     color: var(--faint);
   }
 
+  /* StaffPay avatars, page headers, clock card, toasts, dialogs & payslip */
+  .who { display: flex; align-items: center; gap: 10px; min-width: 145px; }
+  .who-text { min-width: 0; }
+  .who b { font-weight: 600; display: block; line-height: 1.25; }
+  .who small { color: var(--muted); font-size: 11.5px; display: block; line-height: 1.25; margin-top: 1px; }
+  .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    font-weight: 650;
+    font-size: 11px;
+    flex: none;
+    letter-spacing: 0.02em;
+  }
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .page-head h3 { margin: 0; font-size: 17px; font-weight: 640; letter-spacing: -0.015em; }
+  .page-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .empty {
+    padding: 36px 16px !important;
+    text-align: center !important;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .badge.live::before {
+    content: "";
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: spPulse 1.6s infinite;
+  }
+  @keyframes spPulse { 50% { opacity: 0.25; } }
+
+  /* Kiosk live digital clock & SVG keypad/search polish */
+  .live-clock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+  }
+  .live-clock-time {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .live-clock-date {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .search-icon svg { width: 15px; height: 15px; display: block; }
+  .key.back { display: grid; place-items: center; }
+  .key.back svg { width: 18px; height: 18px; display: block; }
+  .btn svg, .nav-util-btn svg { width: 15px; height: 15px; flex: none; }
+
+  /* Semantic dark-mode-safe callouts & QR containers */
+  .qr-status-pill {
+    margin-bottom: 10px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    border: 1px solid transparent;
+  }
+  .qr-status-pill svg { width: 15px; height: 15px; flex: none; }
+  .qr-status-pill.ok {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border-color: color-mix(in srgb, var(--ok) 25%, transparent);
+  }
+  .qr-status-pill.warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border-color: color-mix(in srgb, var(--warn) 25%, transparent);
+  }
+  .qr-admin-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+  }
+  .qr-admin-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .qr-code-well {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 116px;
+    padding: 8px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .callout-info-box {
+    background: var(--info-soft);
+    border: 1px solid color-mix(in srgb, var(--info) 24%, transparent);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .callout-info-title { font-size: 13px; font-weight: 700; color: var(--info); margin-bottom: 4px; }
+  .callout-info-sub { font-size: 12px; color: var(--ink-2); margin-bottom: 10px; line-height: 1.45; }
+  .beta-reset-card {
+    margin-top: 14px;
+    border-color: color-mix(in srgb, var(--warn) 36%, var(--line));
+    background: color-mix(in srgb, var(--warn-bg) 42%, var(--surface));
+  }
+
+  /* StaffPay Modal Dialog Chrome (.dlg-head / .dlg-body / .dlg-foot) */
+  .modal-card.dlg-shell {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .dlg-head h3 { margin: 0; font-size: 16.5px; font-weight: 650; }
+  .dlg-head-actions { display: flex; align-items: center; gap: 6px; }
+  .dlg-close {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .dlg-close:hover { background: var(--surface-2); color: var(--ink); }
+  .dlg-close svg { width: 17px; height: 17px; }
+  .dlg-body { padding: 18px 20px; overflow-y: auto; }
+  .dlg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 13px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+  }
+
+  /* StaffPay Floating Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%) translateY(18px);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 580;
+    font-size: 13.5px;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 1200;
+    pointer-events: none;
+    max-width: calc(100vw - 32px);
+    box-shadow: var(--shadow-pop);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { background: var(--bad); color: #fff; }
+
+  /* StaffPay A4 Salary Slip (.slip) */
+  .slip {
+    color: #15181e;
+    background: #ffffff;
+    padding: 24px;
+    font-size: 13px;
+    border-radius: 10px;
+    border: 1px solid #e2e5ea;
+  }
+  .slip h2 {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 3px;
+    color: #15181e;
+    letter-spacing: -0.02em;
+  }
+  .slip .top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 2px solid #15181e;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+  .slip .meta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px 20px;
+    margin-bottom: 14px;
+  }
+  .slip .meta div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px dotted #d0d4da;
+    padding: 3px 0;
+  }
+  .slip .meta span { color: #5d6573; }
+  .slip table { font-size: 13px; margin-bottom: 12px; width: 100%; border-collapse: collapse; }
+  .slip th {
+    position: static;
+    background: #f1f3f6;
+    color: #3b414c;
+    font-size: 11px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .slip td, .slip th { border: 1px solid #dde1e6; padding: 6.5px 9px; color: #15181e; }
+  .slip tbody tr:hover td { background: transparent; }
+  .slip td.r, .slip th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .slip .net {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f1f3f6;
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    color: #15181e;
+  }
+  .slip .net b { font-size: 19px; font-variant-numeric: tabular-nums; }
+  .slip .words { color: #5d6573; margin-top: 6px; font-style: italic; font-size: 12px; }
+  .slip .foot { margin-top: 18px; color: #8a919c; font-size: 11.5px; text-align: center; }
+  @media screen and (max-width: 560px) {
+    .slip { padding: 14px; font-size: 12px; }
+    .slip .meta { grid-template-columns: 1fr; }
+    .slip .top { flex-direction: column; gap: 6px; }
+    .slip .top > div:last-child { text-align: left !important; }
+    .slip .net b { font-size: 17px; }
+  }
+
   /* Responsive Mobile (StaffPay fixed bottom nav for Admin!) */
   @media (max-width: 900px) {
     #viewAdmin > .card {
@@ -935,6 +1233,7 @@
     }
     main { padding-bottom: 88px; }
     .app-footer { padding-bottom: 92px; }
+    body.admin-open .toast { bottom: 84px; }
   }
   @media (min-width: 901px) {
     #viewAdmin .tab-btn span.tab-lbl-short { display: none; }
@@ -965,14 +1264,19 @@
   }
 
   @media print {
-    header, .beta-banner, .app-footer, #viewAdmin .tabs { display: none !important; }
+    @page { size: A4; margin: 12mm; }
+    header, .beta-banner, .app-footer, .toast, #viewAdmin .tabs { display: none !important; }
     body { background: #fff !important; color: #14171c !important; }
     body.printing-payslip #storageAlertBanner,
     body.printing-payslip main,
     body.printing-payslip #editLogModal { display: none !important; }
     body.printing-payslip #payslipModal { position: static; background: #fff; padding: 0; backdrop-filter: none; }
-    body.printing-payslip .no-print { display: none !important; }
-    body.printing-payslip .modal-card { box-shadow: none; border: none; max-width: 100%; }
+    body.printing-payslip .no-print,
+    body.printing-payslip .dlg-head,
+    body.printing-payslip .dlg-foot { display: none !important; }
+    body.printing-payslip .modal-card { box-shadow: none; border: none; max-width: 100%; border-radius: 0; }
+    body.printing-payslip .dlg-body { padding: 0; overflow: visible; }
+    body.printing-payslip .slip { border: none; padding: 0; }
   }
 </style>
 </head>
@@ -993,8 +1297,14 @@
     <div class="header-right">
       <div class="header-utils">
         <span id="syncStatus" class="sync-pill">Ready</span>
-        <button id="btnSyncNow" class="nav-util-btn" type="button" onclick="syncNow()">Sync</button>
-        <button id="btnInstallApp" class="nav-util-btn hidden" type="button" onclick="promptInstallApp()">Install</button>
+        <button id="btnSyncNow" class="nav-util-btn" type="button" onclick="syncNow()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></svg>
+          <span class="i18n-lbl">Sync</span>
+        </button>
+        <button id="btnInstallApp" class="nav-util-btn hidden" type="button" onclick="promptInstallApp()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+          <span class="i18n-lbl">Install</span>
+        </button>
         <select id="langSelect" class="lang-select" aria-label="Language" onchange="setLanguage(this.value)">
           <option value="en">EN</option>
           <option value="bn">বাংলা</option>
@@ -1024,6 +1334,13 @@
   <section id="viewKiosk">
     <div class="grid-2">
       <div class="card kiosk-card">
+        <div class="live-clock-bar">
+          <div>
+            <div id="liveClockTime" class="live-clock-time">--:--</div>
+            <div id="liveClockDate" class="live-clock-date">Staff Kiosk</div>
+          </div>
+          <span class="badge b-P live">Live Kiosk</span>
+        </div>
         <h2 id="kioskHeading">Staff Check-In / Check-Out</h2>
 
         <label id="selectOutletLbl">Select Outlet</label>
@@ -1040,7 +1357,7 @@
           <label for="kioskStaffSearch" id="kioskStaffLabel">Select Staff Member</label>
           <div class="search-combo">
             <div class="search-input-wrap">
-              <span class="search-icon" aria-hidden="true">🔍</span>
+              <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
               <input
                 id="kioskStaffSearch"
                 type="text"
@@ -1088,12 +1405,20 @@
           <button type="button" class="key" onclick="pressPin('9')">9</button>
           <button type="button" class="key clear" onclick="clearPin()">CLR</button>
           <button type="button" class="key" onclick="pressPin('0')">0</button>
-          <button type="button" class="key back" onclick="backPin()">⌫</button>
+          <button type="button" class="key back" aria-label="Backspace" onclick="backPin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m17 9-6 6M11 9l6 6"/></svg>
+          </button>
         </div>
 
         <div class="action-row">
-          <button id="btnCheckIn" type="button" class="btn btn-in" onclick="handlePunch('IN')">CHECK IN</button>
-          <button id="btnCheckOut" type="button" class="btn btn-out" onclick="handlePunch('OUT')">CHECK OUT</button>
+          <button id="btnCheckIn" type="button" class="btn btn-in" onclick="handlePunch('IN')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span class="i18n-lbl">CHECK IN</span>
+          </button>
+          <button id="btnCheckOut" type="button" class="btn btn-out" onclick="handlePunch('OUT')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span class="i18n-lbl">CHECK OUT</span>
+          </button>
         </div>
 
         <div id="kioskMsg" class="status-msg"></div>
@@ -1105,9 +1430,12 @@
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <div class="card-head">
           <h2 id="todaySummaryHeading" style="margin:0;">Today's Live Outlet Summary (<span id="todayLabel"></span>)</h2>
-          <button type="button" id="btnShareDailyWa" class="btn btn-in btn-sm" onclick="shareDailyWhatsApp()">WhatsApp Summary</button>
+          <button type="button" id="btnShareDailyWa" class="btn btn-in btn-sm" onclick="shareDailyWhatsApp()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span class="i18n-lbl">WhatsApp Summary</span>
+          </button>
         </div>
         <div id="todayShareBar" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
         <div class="kpis">
@@ -1146,7 +1474,7 @@
   <!-- ADMIN LOGIN -->
   <section id="viewAdminLogin" class="hidden">
     <div class="card" style="max-width:420px; margin:30px auto;">
-      <h2 id="adminLoginHeading" style="display:flex; align-items:center; gap:10px;"><span class="brand-mark" style="width:32px; height:32px; flex:0 0 32px;">GN</span><span>Admin Portal Login</span></h2>
+      <h2 id="adminLoginHeading" style="display:flex; align-items:center; gap:10px;"><span class="brand-mark" style="width:32px; height:32px; flex:0 0 32px;">GN</span><span class="i18n-lbl">Admin Portal Login</span></h2>
       <p id="adminLoginSub" style="font-size:13px; color:var(--muted);">Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll &amp; Backups.</p>
       <div id="adminLoginFormWrap">
         <div class="field">
@@ -1196,7 +1524,10 @@
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
         <h2 id="adminTitle" style="margin:0;">Admin Control Center</h2>
-        <button id="btnLockAdmin" type="button" class="btn btn-secondary btn-sm" onclick="lockAdmin()">Lock Portal</button>
+        <button id="btnLockAdmin" type="button" class="btn btn-secondary btn-sm" onclick="lockAdmin()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="i18n-lbl">Lock Portal</span>
+        </button>
       </div>
 
       <div id="backupReminderBar" class="reminder-bar hidden">
@@ -1210,32 +1541,35 @@
       <div class="tabs" role="tablist" aria-label="Admin Navigation">
         <button id="tabRoster" class="tab-btn active" type="button" onclick="switchAdminTab('roster')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
-          <span class="tab-lbl-long">Quick Roster</span><span class="tab-lbl-short">Roster</span>
+          <span class="tab-lbl-long i18n-lbl">Quick Roster</span><span class="tab-lbl-short">Roster</span>
         </button>
         <button id="tabLogs" class="tab-btn" type="button" onclick="switchAdminTab('logs')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span class="tab-lbl-long">Attendance Logs</span><span class="tab-lbl-short">Logs</span>
+          <span class="tab-lbl-long i18n-lbl">Attendance Logs</span><span class="tab-lbl-short">Logs</span>
         </button>
         <button id="tabStaff" class="tab-btn" type="button" onclick="switchAdminTab('staff')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span class="tab-lbl-long">Staff Directory</span><span class="tab-lbl-short">Staff</span>
+          <span class="tab-lbl-long i18n-lbl">Staff Directory</span><span class="tab-lbl-short">Staff</span>
         </button>
         <button id="tabPayroll" class="tab-btn" type="button" onclick="switchAdminTab('payroll')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
-          <span class="tab-lbl-long">Monthly Payroll &amp; CSV</span><span class="tab-lbl-short">Payroll</span>
+          <span class="tab-lbl-long i18n-lbl">Monthly Payroll &amp; CSV</span><span class="tab-lbl-short">Payroll</span>
         </button>
         <button id="tabAnalytics" class="tab-btn" type="button" onclick="switchAdminTab('analytics')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-          <span class="tab-lbl-long">Analytics</span><span class="tab-lbl-short">Stats</span>
+          <span class="tab-lbl-long i18n-lbl">Analytics</span><span class="tab-lbl-short">Stats</span>
         </button>
         <button id="tabSettings" class="tab-btn" type="button" onclick="switchAdminTab('settings')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span class="tab-lbl-long">Sync, Rules &amp; Backup</span><span class="tab-lbl-short">Settings</span>
+          <span class="tab-lbl-long i18n-lbl">Sync, Rules &amp; Backup</span><span class="tab-lbl-short">Settings</span>
         </button>
       </div>
 
       <!-- TAB 1: QUICK ROSTER -->
       <div id="panelRoster">
+        <div class="page-head">
+          <div><h3>Quick Roster</h3><p>Daily shift, weekly off, leave allowance &amp; attendance status</p></div>
+        </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
           <div>
             <label for="rosterDate">Roster Date</label>
@@ -1269,6 +1603,9 @@
 
       <!-- TAB 2: LOGS -->
       <div id="panelLogs" class="hidden">
+        <div class="page-head">
+          <div><h3>Attendance Logs</h3><p>Check-in/out history, anomaly flags &amp; manual corrections</p></div>
+        </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:12px;">
           <div>
             <label for="logDateFilter">Filter by Date (blank = all)</label>
@@ -1323,6 +1660,9 @@
 
       <!-- TAB 3: STAFF DIRECTORY -->
       <div id="panelStaff" class="hidden">
+        <div class="page-head">
+          <div><h3>Staff Directory</h3><p>Profiles, device binding, bank details &amp; ID cards</p></div>
+        </div>
         <div class="sub-card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <strong id="staffCountTitle">Registered Staff Members</strong>
@@ -1390,6 +1730,9 @@
 
       <!-- TAB 4: PAYROLL -->
       <div id="panelPayroll" class="hidden">
+        <div class="page-head">
+          <div><h3>Monthly Payroll</h3><p>Payable days, overtime, adjustments &amp; salary slips</p></div>
+        </div>
         <div class="sub-card" style="display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap;">
           <div>
             <label for="payrollMonth">Select Month</label>
@@ -1459,6 +1802,9 @@
 
       <!-- TAB 4B: MONTHLY ANALYTICS -->
       <div id="panelAnalytics" class="hidden">
+        <div class="page-head">
+          <div><h3>Analytics</h3><p>Outlet-wise labour cost, attendance rate &amp; leave summary</p></div>
+        </div>
         <div class="sub-card" style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
           <div>
             <label for="analyticsMonth">Select Month</label>
@@ -1510,6 +1856,9 @@
 
       <!-- TAB 5: SETTINGS, SYNC & BACKUP -->
       <div id="panelSettings" class="hidden">
+        <div class="page-head">
+          <div><h3>Sync, Rules &amp; Backup</h3><p>Google Sheets sync, Outlet QR / GPS security &amp; audit trail</p></div>
+        </div>
         <div class="grid-2">
           <div class="card">
             <h3>Google Sheets Sync &amp; Queue</h3>
@@ -1644,36 +1993,31 @@
                   <input id="secRequireQrScan" type="checkbox" />
                   Require scanning outlet QR code to punch
                 </label>
-                <label class="inline-check" style="margin-top:4px;">
-                  <input id="secRequireLiveQr" type="checkbox" />
-                  Require 60s Live QR screen (blocks static QR photos)
-                </label>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-                <div style="background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:#14171c; margin-bottom:4px;">Cloud 9 QR</div>
-                  <div id="adminQrCloud9" style="display:flex; justify-content:center; align-items:center; min-height:110px;"></div>
+                <div class="qr-admin-card">
+                  <div class="qr-admin-title">Cloud 9 QR</div>
+                  <div id="adminQrCloud9" class="qr-code-well"></div>
                   <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Cloud 9')">PNG</button>
-                    <button type="button" class="btn btn-in btn-sm" style="padding:3px 7px; font-size:10px;" onclick="openLiveQrDisplay('Cloud 9')">Live 60s</button>
-                    <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="copyLiveQrLink('Cloud 9')">Copy Link</button>
-                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="shareLiveQrLink('Cloud 9')">Share</button>
-                    <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Cloud 9')">Rotate</button>
+                    <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="copyOutletQrLink('Cloud 9')">Copy Link</button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="shareOutletQrLink('Cloud 9')">Share</button>
+                    <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="requestRotateOutletQr('Cloud 9')" title="Replace only if Cloud 9 QR was leaked or compromised">Change QR</button>
                   </div>
                 </div>
-                <div style="background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:#14171c; margin-bottom:4px;">Navras QR</div>
-                  <div id="adminQrNavras" style="display:flex; justify-content:center; align-items:center; min-height:110px;"></div>
+                <div class="qr-admin-card">
+                  <div class="qr-admin-title">Navras QR</div>
+                  <div id="adminQrNavras" class="qr-code-well"></div>
                   <div style="display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="downloadAdminQrPng('Navras')">PNG</button>
-                    <button type="button" class="btn btn-in btn-sm" style="padding:3px 7px; font-size:10px;" onclick="openLiveQrDisplay('Navras')">Live 60s</button>
-                    <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="copyLiveQrLink('Navras')">Copy Link</button>
-                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="shareLiveQrLink('Navras')">Share</button>
-                    <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="rotateOutletQr('Navras')">Rotate</button>
+                    <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="copyOutletQrLink('Navras')">Copy Link</button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 7px; font-size:10px;" onclick="shareOutletQrLink('Navras')">Share</button>
+                    <button type="button" class="btn btn-warn btn-sm" style="padding:3px 7px; font-size:10px;" onclick="requestRotateOutletQr('Navras')" title="Replace only if Navras QR was leaked or compromised">Change QR</button>
                   </div>
                 </div>
               </div>
-              <div style="font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.4;">Tip: Bookmark the copied <strong>Live Link</strong> on the counter phone/tablet once — no Admin login needed there. Keep it private (never send to staff group).</div>
+              <div id="qrRotateConfirmRow" class="inline-confirm hidden" style="margin-bottom:8px;"></div>
+              <div style="font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.4;">Print and keep the QR card at the counter. It stays active until you tap <strong>Change QR</strong> (only use if compromised — old printed cards stop working immediately).</div>
               <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="openPrintableQrCards()">Open Printable QR Cards</button>
             </div>
 
@@ -1740,7 +2084,7 @@
           </div>
         </div>
 
-        <div class="card" style="margin-top:14px; border-color:#fde68a; background:#fffdf5;">
+        <div class="card beta-reset-card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
             <h3 style="margin:0;">Beta Testing &amp; January 2027 Go-Live</h3>
             <span class="badge b-L">Testing Stage</span>
@@ -1767,42 +2111,49 @@
 
 <!-- EDIT LOG MODAL -->
 <div id="editLogModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <h3 style="margin:0 0 12px;">Edit Attendance Record</h3>
-    <div id="editLogStaffLabel" style="font-weight:700; margin-bottom:10px; color:var(--primary);"></div>
-    <input id="editLogId" type="hidden" />
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-      <div class="field">
-        <label for="editLogOutlet">Outlet</label>
-        <select id="editLogOutlet">
-          <option value="Cloud 9">Cloud 9</option>
-          <option value="Navras">Navras</option>
-        </select>
+  <div class="modal-card dlg-shell">
+    <div class="dlg-head">
+      <h3>Edit Attendance Record</h3>
+      <button type="button" class="dlg-close" aria-label="Close" onclick="closeEditLogModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <div id="editLogStaffLabel" style="font-weight:700; margin-bottom:10px; color:var(--primary);"></div>
+      <input id="editLogId" type="hidden" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field">
+          <label for="editLogOutlet">Outlet</label>
+          <select id="editLogOutlet">
+            <option value="Cloud 9">Cloud 9</option>
+            <option value="Navras">Navras</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editLogStatus">Status</label>
+          <select id="editLogStatus">
+            <option value="Present">Present</option>
+            <option value="Late">Late</option>
+            <option value="Half-Day">Half-Day</option>
+            <option value="Absent">Absent</option>
+            <option value="OFF">OFF</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editLogIn">Check-In (HH:MM)</label>
+          <input id="editLogIn" type="time" />
+        </div>
+        <div class="field">
+          <label for="editLogOut">Check-Out (HH:MM)</label>
+          <input id="editLogOut" type="time" />
+        </div>
       </div>
-      <div class="field">
-        <label for="editLogStatus">Status</label>
-        <select id="editLogStatus">
-          <option value="Present">Present</option>
-          <option value="Late">Late</option>
-          <option value="Half-Day">Half-Day</option>
-          <option value="Absent">Absent</option>
-          <option value="OFF">OFF</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="editLogIn">Check-In (HH:MM)</label>
-        <input id="editLogIn" type="time" />
-      </div>
-      <div class="field">
-        <label for="editLogOut">Check-Out (HH:MM)</label>
-        <input id="editLogOut" type="time" />
+      <div class="field" style="margin-bottom:0;">
+        <label for="editLogOt">Overtime Hours</label>
+        <input id="editLogOt" type="number" step="0.5" min="0" />
       </div>
     </div>
-    <div class="field">
-      <label for="editLogOt">Overtime Hours</label>
-      <input id="editLogOt" type="number" step="0.5" min="0" />
-    </div>
-    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+    <div class="dlg-foot">
       <button type="button" class="btn btn-secondary" onclick="closeEditLogModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="saveEditedLog()">Save Changes</button>
     </div>
@@ -1811,58 +2162,76 @@
 
 <!-- PAYSLIP MODAL -->
 <div id="payslipModal" class="modal-backdrop hidden" onclick="closePayslipModal()">
-  <div class="modal-card" style="max-width:500px;" onclick="event.stopPropagation()">
-    <div id="payslipContent" class="payslip-box"></div>
-    <div id="payslipShareBar" class="inline-confirm hidden no-print" style="margin-top:8px;"></div>
-    <div class="no-print" style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:12px;">
+  <div class="modal-card dlg-shell" style="max-width:700px;" onclick="event.stopPropagation()">
+    <div class="dlg-head no-print">
+      <h3>Monthly Salary Slip</h3>
+      <button type="button" class="dlg-close" aria-label="Close" onclick="closePayslipModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <div id="payslipContent"></div>
+      <div id="payslipShareBar" class="inline-confirm hidden no-print" style="margin-top:10px;"></div>
+    </div>
+    <div class="dlg-foot no-print">
       <button type="button" class="btn btn-in" onclick="sharePayslipWhatsApp()">Copy / WhatsApp Slip</button>
       <button type="button" class="btn btn-secondary" onclick="closePayslipModal()">Close</button>
-      <button type="button" class="btn btn-primary" onclick="printCurrentPayslip()">Print / Save PDF</button>
+      <button type="button" class="btn btn-primary" onclick="printCurrentPayslip()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>
+        Print / Save PDF
+      </button>
     </div>
   </div>
 </div>
 
 <!-- EMPLOYEE BANK DETAILS MODAL -->
 <div id="bankDetailsModal" class="modal-backdrop hidden" onclick="closeBankDetailsModal()">
-  <div class="modal-card" style="max-width:460px;" onclick="event.stopPropagation()">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-      <h3 id="bankModalTitle" style="margin:0;">Bank Details</h3>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="copyBankDetailsModal()">Copy</button>
-    </div>
-    <p id="bankModalSub" style="font-size:12px; color:var(--muted); margin:0 0 12px;">Stored safely with staff profile, JSON backups, and Google Sheet sync.</p>
-    <div class="field">
-      <label for="bankHolderInput">Account Holder Name</label>
-      <input id="bankHolderInput" type="text" placeholder="As per bank passbook" />
-    </div>
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-      <div class="field">
-        <label for="bankNameInput">Bank Name</label>
-        <input id="bankNameInput" type="text" placeholder="e.g. SBI, HDFC" />
-      </div>
-      <div class="field">
-        <label for="bankIfscInput">IFSC Code</label>
-        <input id="bankIfscInput" type="text" maxlength="11" placeholder="e.g. SBIN0001234" style="text-transform:uppercase;" />
+  <div class="modal-card dlg-shell" style="max-width:480px;" onclick="event.stopPropagation()">
+    <div class="dlg-head">
+      <h3 id="bankModalTitle">Bank Details</h3>
+      <div class="dlg-head-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyBankDetailsModal()">Copy</button>
+        <button type="button" class="dlg-close" aria-label="Close" onclick="closeBankDetailsModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
     </div>
-    <div class="field">
-      <label for="bankAccountInput">Account Number</label>
-      <div style="display:flex; gap:6px;">
-        <input id="bankAccountInput" type="password" inputmode="numeric" placeholder="Enter account number" autocomplete="off" />
-        <button id="bankAccToggleBtn" type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('bankAccountInput', this)">Show</button>
-      </div>
-    </div>
-    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+    <div class="dlg-body">
+      <p id="bankModalSub" style="font-size:12px; color:var(--muted); margin:0 0 12px;">Stored safely with staff profile, JSON backups, and Google Sheet sync.</p>
       <div class="field">
-        <label for="bankBranchInput">Branch (Optional)</label>
-        <input id="bankBranchInput" type="text" placeholder="Branch name" />
+        <label for="bankHolderInput">Account Holder Name</label>
+        <input id="bankHolderInput" type="text" placeholder="As per bank passbook" />
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div class="field">
+          <label for="bankNameInput">Bank Name</label>
+          <input id="bankNameInput" type="text" placeholder="e.g. SBI, HDFC" />
+        </div>
+        <div class="field">
+          <label for="bankIfscInput">IFSC Code</label>
+          <input id="bankIfscInput" type="text" maxlength="11" placeholder="e.g. SBIN0001234" style="text-transform:uppercase;" />
+        </div>
       </div>
       <div class="field">
-        <label for="bankUpiInput">UPI ID (Optional)</label>
-        <input id="bankUpiInput" type="text" placeholder="name@upi" />
+        <label for="bankAccountInput">Account Number</label>
+        <div style="display:flex; gap:6px;">
+          <input id="bankAccountInput" type="password" inputmode="numeric" placeholder="Enter account number" autocomplete="off" />
+          <button id="bankAccToggleBtn" type="button" class="btn btn-secondary btn-sm" onclick="togglePinField('bankAccountInput', this)">Show</button>
+        </div>
       </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div class="field">
+          <label for="bankBranchInput">Branch (Optional)</label>
+          <input id="bankBranchInput" type="text" placeholder="Branch name" />
+        </div>
+        <div class="field">
+          <label for="bankUpiInput">UPI ID (Optional)</label>
+          <input id="bankUpiInput" type="text" placeholder="name@upi" />
+        </div>
+      </div>
+      <div id="bankModalMsg" class="status-msg"></div>
     </div>
-    <div id="bankModalMsg" class="status-msg"></div>
-    <div style="display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-top:12px;">
+    <div class="dlg-foot" style="justify-content:space-between;">
       <button type="button" class="btn btn-secondary btn-sm" onclick="clearBankDetailsModal()">Clear</button>
       <div style="display:flex; gap:8px;">
         <button type="button" class="btn btn-secondary" onclick="closeBankDetailsModal()">Cancel</button>
@@ -1874,12 +2243,19 @@
 
 <!-- MID-SHIFT ROLL CALL MODAL -->
 <div id="rollCallModal" class="modal-backdrop hidden" onclick="closeRollCallModal()">
-  <div class="modal-card" style="max-width:520px; max-height:85vh; overflow:auto;" onclick="event.stopPropagation()">
-    <h3 style="margin:0 0 6px;">Mid-Shift Roll Call</h3>
-    <p id="rollCallDateLbl" style="font-size:12px; color:var(--muted); margin:0 0 12px;">Confirm who is physically on the floor right now to stop punch-and-go-home.</p>
-    <div id="rollCallList" style="display:flex; flex-direction:column; gap:8px;"></div>
-    <div id="rollCallMsg" class="status-msg"></div>
-    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+  <div class="modal-card dlg-shell" style="max-width:520px; max-height:86vh;" onclick="event.stopPropagation()">
+    <div class="dlg-head">
+      <h3>Mid-Shift Roll Call</h3>
+      <button type="button" class="dlg-close" aria-label="Close" onclick="closeRollCallModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <p id="rollCallDateLbl" style="font-size:12px; color:var(--muted); margin:0 0 12px;">Confirm who is physically on the floor right now to stop punch-and-go-home.</p>
+      <div id="rollCallList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div id="rollCallMsg" class="status-msg"></div>
+    </div>
+    <div class="dlg-foot">
       <button type="button" class="btn btn-secondary" onclick="closeRollCallModal()">Close</button>
       <button type="button" class="btn btn-primary" onclick="saveRollCall()">Save Roll Call</button>
     </div>
@@ -1888,26 +2264,35 @@
 
 <!-- INSTALL APP GUIDE MODAL -->
 <div id="installHelpModal" class="modal-backdrop hidden" onclick="closeInstallHelpModal()">
-  <div class="modal-card" style="max-width:440px;" onclick="event.stopPropagation()">
-    <h3 style="margin:0 0 8px;">Install GN Admin App (Admin Only)</h3>
-    <p id="installHelpNote" style="font-size:13px; color:var(--muted); margin-top:0;">This app is dedicated to Admin Portal. Employees simply scan the outlet QR code in their phone camera — no app install needed:</p>
-    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:14px;">
-      <div style="font-size:13px; font-weight:700; color:#1e3a8a; margin-bottom:4px;">Option 1: Direct GN Admin APK (Android)</div>
-      <div style="font-size:12px; color:#334155; margin-bottom:10px;">Opens directly to Admin Portal with offline cache, PDF printing, and CSV/JSON/QR downloads.</div>
-      <a href="https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk" target="_blank" rel="noopener" class="btn btn-primary" style="display:inline-block; text-decoration:none;">Download GN Admin APK</a>
+  <div class="modal-card dlg-shell" style="max-width:450px;" onclick="event.stopPropagation()">
+    <div class="dlg-head">
+      <h3>Install GN Admin App (Admin Only)</h3>
+      <button type="button" class="dlg-close" aria-label="Close" onclick="closeInstallHelpModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </div>
-    <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Option 2: Install via Google Chrome (PWA)</div>
-    <ol style="font-size:13px; line-height:1.55; padding-left:18px; margin:0 0 12px;">
-      <li>Open <strong>https://skol04061996.github.io/G.N-Hospitality/admin.html</strong> in <strong>Google Chrome</strong> (tap ⋮ → <em>Open in Chrome</em> if inside another app).</li>
-      <li>Tap Chrome's <strong>⋮ (3 dots)</strong> menu at the top-right.</li>
-      <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) → <strong>Install</strong>.</li>
-    </ol>
-    <p style="font-size:12px; color:var(--muted); margin:0 0 12px;">On iPhone/iPad (Safari): tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</p>
-    <div style="text-align:right;">
-      <button type="button" class="btn btn-ghost" onclick="closeInstallHelpModal()">Close</button>
+    <div class="dlg-body">
+      <p id="installHelpNote" style="font-size:13px; color:var(--muted); margin-top:0;">This app is dedicated to Admin Portal. Employees simply scan the outlet QR code in their phone camera — no app install needed:</p>
+      <div class="callout-info-box">
+        <div class="callout-info-title">Option 1: Direct GN Admin APK (Android)</div>
+        <div class="callout-info-sub">Opens directly to Admin Portal with offline cache, PDF printing, and CSV/JSON/QR downloads.</div>
+        <a href="https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk" target="_blank" rel="noopener" class="btn btn-primary" style="display:inline-flex; text-decoration:none;">Download GN Admin APK</a>
+      </div>
+      <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Option 2: Install via Google Chrome (PWA)</div>
+      <ol style="font-size:13px; line-height:1.55; padding-left:18px; margin:0 0 12px;">
+        <li>Open <strong>https://skol04061996.github.io/G.N-Hospitality/admin.html</strong> in <strong>Google Chrome</strong> (tap ⋮ → <em>Open in Chrome</em> if inside another app).</li>
+        <li>Tap Chrome's <strong>⋮ (3 dots)</strong> menu at the top-right.</li>
+        <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) → <strong>Install</strong>.</li>
+      </ol>
+      <p style="font-size:12px; color:var(--muted); margin:0;">On iPhone/iPad (Safari): tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-secondary" onclick="closeInstallHelpModal()">Close</button>
     </div>
   </div>
 </div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
 const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyLojs8Us0ua8lXWkNSJVLHjqvaRwOzsRPoz1W_iZLMKqeVXCt5DQNJcUi-qstjQmP7/exec";
@@ -2014,12 +2399,11 @@ function createDefaultSecurityConfig() {
     authorizedDevices: [],
     sharedKioskDevices: [],
     requireQrScan: false,
-    requireLiveQr: false,
     requireGeofence: false,
     geofenceRadiusM: 100,
     outlets: {
-      "Cloud 9": { lat: "", lng: "", qrToken: generateQrToken(), liveQrSecret: generateQrToken() + generateQrToken() },
-      "Navras": { lat: "", lng: "", qrToken: generateQrToken(), liveQrSecret: generateQrToken() + generateQrToken() }
+      "Cloud 9": { lat: "", lng: "", qrToken: generateQrToken() },
+      "Navras": { lat: "", lng: "", qrToken: generateQrToken() }
     },
     updatedAt: ""
   };
@@ -2039,21 +2423,18 @@ function normalizeSecurityConfig(raw) {
       ? [...new Set(src.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(Boolean))]
       : [],
     requireQrScan: src.requireQrScan === true,
-    requireLiveQr: src.requireLiveQr === true,
     requireGeofence: src.requireGeofence === true,
     geofenceRadiusM: Math.max(20, Math.min(2000, Number(src.geofenceRadiusM) || 100)),
     outlets: {
       "Cloud 9": {
         lat: String(c9.lat || "").trim(),
         lng: String(c9.lng || "").trim(),
-        qrToken: String(c9.qrToken || "").trim().toUpperCase(),
-        liveQrSecret: String(c9.liveQrSecret || "").trim().toUpperCase()
+        qrToken: String(c9.qrToken || "").trim().toUpperCase()
       },
       "Navras": {
         lat: String(nv.lat || "").trim(),
         lng: String(nv.lng || "").trim(),
-        qrToken: String(nv.qrToken || "").trim().toUpperCase(),
-        liveQrSecret: String(nv.liveQrSecret || "").trim().toUpperCase()
+        qrToken: String(nv.qrToken || "").trim().toUpperCase()
       }
     },
     updatedAt: String(src.updatedAt || "")
@@ -2287,13 +2668,27 @@ const I18N_PLACEHOLDERS = {
   hi: { kioskStaffSearch: "स्टाफ का नाम खोजें..." }
 };
 
+const I18N_SHORT = {
+  en: { tabRoster: "Roster", tabLogs: "Logs", tabStaff: "Staff", tabPayroll: "Payroll", tabAnalytics: "Stats", tabSettings: "Settings" },
+  bn: { tabRoster: "রোস্টার", tabLogs: "লগ", tabStaff: "স্টাফ", tabPayroll: "বেতন", tabAnalytics: "রিপোর্ট", tabSettings: "সেটিংস" },
+  hi: { tabRoster: "रोस्टर", tabLogs: "लॉग", tabStaff: "स्टाफ", tabPayroll: "वेतन", tabAnalytics: "रिपोर्ट", tabSettings: "सेटिंग्स" }
+};
+
 function applyLanguage() {
   const dict = I18N[state.lang] || I18N.en;
+  const shortDict = I18N_SHORT[state.lang] || I18N_SHORT.en;
   const sel = document.getElementById("langSelect");
   if (sel) sel.value = state.lang || "en";
   Object.entries(dict).forEach(([id, txt]) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = txt;
+    if (!el) return;
+    const lbl = typeof el.querySelector === "function" ? el.querySelector(".i18n-lbl") : null;
+    if (lbl) lbl.textContent = txt;
+    else el.textContent = txt;
+    if (shortDict[id] && typeof el.querySelector === "function") {
+      const sh = el.querySelector(".tab-lbl-short");
+      if (sh) sh.textContent = shortDict[id];
+    }
   });
   const ph = I18N_PLACEHOLDERS[state.lang] || I18N_PLACEHOLDERS.en;
   Object.entries(ph).forEach(([id, txt]) => {
@@ -2570,12 +2965,11 @@ function compactStateForLocalStorage(srcState) {
           authorizedDevices: [],
           sharedKioskDevices: [],
           requireQrScan: secCfg.requireQrScan,
-          requireLiveQr: secCfg.requireLiveQr,
           requireGeofence: secCfg.requireGeofence,
           geofenceRadiusM: secCfg.geofenceRadiusM,
           outlets: {
-            "Cloud 9": { lat: "", lng: "", qrToken: "", liveQrSecret: "" },
-            "Navras": { lat: "", lng: "", qrToken: "", liveQrSecret: "" }
+            "Cloud 9": { lat: "", lng: "", qrToken: "" },
+            "Navras": { lat: "", lng: "", qrToken: "" }
           },
           updatedAt: secCfg.updatedAt
         }
@@ -2789,16 +3183,87 @@ function saveState() {
 }
 
 /* ---------- UI HELPERS ---------- */
-function showMsg(elId, type, text) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  if (!text) {
-    el.className = "status-msg";
-    el.textContent = "";
-    return;
-  }
-  el.className = "status-msg " + type;
+let toastTimer = null;
+function showToast(text, type) {
+  const el = document.getElementById("toast");
+  if (!el || !text) return;
   el.textContent = text;
+  const cls = type === "err" ? "bad" : "";
+  el.className = "toast show" + (cls ? " " + cls : "");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.className = "toast" + (cls ? " " + cls : "");
+  }, type === "err" ? 4200 : 2600);
+}
+
+function showMsg(elId, type, text, silent = false) {
+  const el = document.getElementById(elId);
+  if (el) {
+    if (!text) {
+      el.className = "status-msg";
+      el.textContent = "";
+      return;
+    }
+    el.className = "status-msg " + type;
+    el.textContent = text;
+  }
+  if (text && !silent) showToast(text, type);
+}
+
+function getStaffInitials(name) {
+  const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map(w => w.charAt(0).toUpperCase()).join("") || "?";
+}
+
+function renderStaffIdentityHtml(name, subtext, badgeHtml) {
+  const sub = subtext ? `<small>${escapeHtml(subtext)}</small>` : "";
+  return `<div class="who"><span class="avatar" aria-hidden="true">${escapeHtml(getStaffInitials(name))}</span><div class="who-text"><b>${escapeHtml(name)}${badgeHtml || ""}</b>${sub}</div></div>`;
+}
+
+function amountInWords(n) {
+  let num = Math.round(Number(n) || 0);
+  if (num <= 0) return "Zero";
+  const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const two = x => (x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? " " + a[x % 10] : ""));
+  const three = x => (x >= 100 ? a[Math.floor(x / 100)] + " Hundred" + (x % 100 ? " " : "") : "") + (x % 100 ? two(x % 100) : "");
+  const out = [];
+  const cr = Math.floor(num / 1e7); num %= 1e7;
+  const lk = Math.floor(num / 1e5); num %= 1e5;
+  const th = Math.floor(num / 1e3); num %= 1e3;
+  if (cr) out.push(amountInWords(cr) + " Crore");
+  if (lk) out.push(two(lk) + " Lakh");
+  if (th) out.push(two(th) + " Thousand");
+  if (num) out.push(three(num));
+  return out.join(" ");
+}
+
+let kioskClockTimer = null;
+function updateKioskClock() {
+  const timeEl = document.getElementById("liveClockTime");
+  const dateEl = document.getElementById("liveClockDate");
+  if (!timeEl && !dateEl) return;
+  const d = new Date();
+  if (timeEl) {
+    try {
+      timeEl.textContent = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+    } catch (_) {
+      timeEl.textContent = nowTimeStr();
+    }
+  }
+  if (dateEl) {
+    try {
+      dateEl.textContent = d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+    } catch (_) {
+      dateEl.textContent = todayStr();
+    }
+  }
+}
+function startKioskClock() {
+  updateKioskClock();
+  if (!kioskClockTimer && typeof setInterval === "function") {
+    kioskClockTimer = setInterval(updateKioskClock, 15000);
+  }
 }
 
 function clearKioskConfirm() {
@@ -2939,6 +3404,7 @@ function initUI() {
   document.getElementById("autoLockQrCheck").checked = state.shiftConfig.autoLockQrOutlet !== false;
 
   applyLanguage();
+  startKioskClock();
   updateAdminVisibilityUI();
   updateOutletUI();
   updateHeaderAndCounts();
@@ -3263,8 +3729,6 @@ function updateSecurityUI() {
   if (reqDev) reqDev.checked = cfg.requireAuthorizedDevice;
   const reqQr = document.getElementById("secRequireQrScan");
   if (reqQr) reqQr.checked = cfg.requireQrScan;
-  const reqLiveQr = document.getElementById("secRequireLiveQr");
-  if (reqLiveQr) reqLiveQr.checked = cfg.requireLiveQr;
   const reqGeo = document.getElementById("secRequireGeofence");
   if (reqGeo) reqGeo.checked = cfg.requireGeofence;
   const radEl = document.getElementById("secGeoRadius");
@@ -3288,19 +3752,14 @@ function updateSecurityUI() {
   const qrBadge = document.getElementById("kioskQrStatusBadge");
   if (qrBadge) {
     if (scannedQrToken) {
-      qrBadge.textContent = `✓ ${state.kioskOutlet} Outlet QR verified — ready to punch`;
-      qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;";
-      qrBadge.classList.remove("hidden");
-    } else if (cfg.requireLiveQr) {
-      qrBadge.textContent = `Scan the live 60s QR screen at the ${state.kioskOutlet} counter with your phone camera to punch.`;
-      qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#fffbeb; color:#92400e; border:1px solid #fde68a;";
-      qrBadge.classList.remove("hidden");
+      qrBadge.className = "qr-status-pill ok";
+      qrBadge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>${escapeHtml(state.kioskOutlet)} Outlet QR verified — ready to punch</span>`;
     } else if (cfg.requireQrScan) {
-      qrBadge.textContent = `Scan the ${state.kioskOutlet} QR code at the counter with your phone camera to punch.`;
-      qrBadge.style.cssText = "margin-bottom:10px; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600; text-align:center; background:#fffbeb; color:#92400e; border:1px solid #fde68a;";
-      qrBadge.classList.remove("hidden");
+      qrBadge.className = "qr-status-pill warn";
+      qrBadge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/></svg><span>Scan the ${escapeHtml(state.kioskOutlet)} QR code at counter to punch.</span>`;
     } else {
-      qrBadge.classList.add("hidden");
+      qrBadge.className = "qr-status-pill hidden";
+      qrBadge.innerHTML = "";
     }
   }
   if (adminUnlocked) renderAdminQrCodes();
@@ -3391,19 +3850,14 @@ function saveSecurityConfig() {
   cfg.sharedKioskDevices = cfg.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x));
   cfg.requireAuthorizedDevice = wantDeviceLock;
   cfg.requireQrScan = Boolean(document.getElementById("secRequireQrScan").checked);
-  const liveQrEl = document.getElementById("secRequireLiveQr");
-  cfg.requireLiveQr = Boolean(liveQrEl && liveQrEl.checked);
-  if (cfg.requireLiveQr) cfg.requireQrScan = true;
   cfg.requireGeofence = Boolean(document.getElementById("secRequireGeofence").checked);
   cfg.geofenceRadiusM = Math.max(20, Math.min(2000, Number(document.getElementById("secGeoRadius").value) || 100));
   cfg.outlets["Cloud 9"].lat = document.getElementById("geoC9Lat").value.trim();
   cfg.outlets["Cloud 9"].lng = document.getElementById("geoC9Lng").value.trim();
   if (!cfg.outlets["Cloud 9"].qrToken) cfg.outlets["Cloud 9"].qrToken = generateQrToken();
-  if (!cfg.outlets["Cloud 9"].liveQrSecret) cfg.outlets["Cloud 9"].liveQrSecret = generateQrToken() + generateQrToken();
   cfg.outlets["Navras"].lat = document.getElementById("geoNvLat").value.trim();
   cfg.outlets["Navras"].lng = document.getElementById("geoNvLng").value.trim();
   if (!cfg.outlets["Navras"].qrToken) cfg.outlets["Navras"].qrToken = generateQrToken();
-  if (!cfg.outlets["Navras"].liveQrSecret) cfg.outlets["Navras"].liveQrSecret = generateQrToken() + generateQrToken();
   if (cfg.requireGeofence) {
     const c9Ok = cfg.outlets["Cloud 9"].lat !== "" && cfg.outlets["Cloud 9"].lng !== "";
     const nvOk = cfg.outlets["Navras"].lat !== "" && cfg.outlets["Navras"].lng !== "";
@@ -3511,6 +3965,37 @@ function renderAdminQrCodes() {
   });
 }
 
+function requestRotateOutletQr(outlet) {
+  const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
+  const row = document.getElementById("qrRotateConfirmRow");
+  if (!row) {
+    rotateOutletQr(outName);
+    return;
+  }
+  row.innerHTML = "";
+  const msg = document.createElement("span");
+  msg.style.cssText = "font-size:12px; font-weight:600; color:var(--warn);";
+  msg.textContent = `${outName} QR compromised? Replace with a new QR now (old printed cards stop working).`;
+  const yesBtn = document.createElement("button");
+  yesBtn.type = "button";
+  yesBtn.className = "btn btn-warn btn-sm";
+  yesBtn.textContent = "Yes, Change QR";
+  yesBtn.onclick = () => {
+    row.innerHTML = "";
+    row.classList.add("hidden");
+    rotateOutletQr(outName);
+  };
+  const noBtn = document.createElement("button");
+  noBtn.type = "button";
+  noBtn.className = "btn btn-secondary btn-sm";
+  noBtn.textContent = "Cancel";
+  noBtn.onclick = () => { row.innerHTML = ""; row.classList.add("hidden"); };
+  row.appendChild(msg);
+  row.appendChild(yesBtn);
+  row.appendChild(noBtn);
+  row.classList.remove("hidden");
+}
+
 async function rotateOutletQr(outlet) {
   if (serverSecureMode) {
     if (!adminSessionToken) {
@@ -3519,7 +4004,7 @@ async function rotateOutletQr(outlet) {
     }
     const res = await postPayloadToSheet({ action: "rotateQrToken", adminToken: adminSessionToken, outlet, deviceId: getDeviceId() });
     if (!res.ok) {
-      showMsg("securityConfigMsg", "err", res.reason || "Could not rotate QR code.");
+      showMsg("securityConfigMsg", "err", res.reason || "Could not change QR code.");
       return;
     }
     if (res.data && res.data.securityConfig) {
@@ -3528,16 +4013,15 @@ async function rotateOutletQr(outlet) {
     saveState();
     renderAdminQrCodes();
     refreshAuditLog();
-    showMsg("securityConfigMsg", "ok", `Rotated ${outlet} QR code! Old printed card is now invalid — reprint or download PNG.`);
+    showMsg("securityConfigMsg", "ok", `Changed ${outlet} QR code! Old printed card is now invalid — download PNG or open Printable Cards.`);
     return;
   }
   const cfg = normalizeSecurityConfig(state.securityConfig);
-  if (!cfg.outlets[outlet]) cfg.outlets[outlet] = { lat: "", lng: "", qrToken: "", liveQrSecret: "" };
+  if (!cfg.outlets[outlet]) cfg.outlets[outlet] = { lat: "", lng: "", qrToken: "" };
   cfg.outlets[outlet].qrToken = generateQrToken();
-  cfg.outlets[outlet].liveQrSecret = generateQrToken() + generateQrToken();
   state.securityConfig = cfg;
   pushSecurityConfigToSheet();
-  showMsg("securityConfigMsg", "ok", `Rotated ${outlet} QR code! Old printed card is now invalid — reprint or download PNG.`);
+  showMsg("securityConfigMsg", "ok", `Changed ${outlet} QR code! Old printed card is now invalid — download PNG or open Printable Cards.`);
 }
 
 function downloadAdminQrPng(outlet) {
@@ -3569,53 +4053,36 @@ function openPrintableQrCards() {
   else if (typeof window !== "undefined" && window.location) window.location.href = target;
 }
 
-function buildLiveQrDisplayUrl(outlet, relativeOnly) {
+function getOutletSignedQrUrl(outlet) {
   const cfg = normalizeSecurityConfig(state.securityConfig);
   const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
-  const secret = String((cfg.outlets[outName] && cfg.outlets[outName].liveQrSecret) || "").trim().toUpperCase();
-  if (!secret) return "";
-  const rel = `live_qr.html#outlet=${encodeURIComponent(outName)}&secret=${encodeURIComponent(secret)}`;
-  if (relativeOnly) return rel;
-  const base = (typeof window !== "undefined" && window.location && /^https?:/.test(window.location.origin))
-    ? `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}`
-    : "https://skol04061996.github.io/G.N-Hospitality/";
-  return base + rel;
+  const token = String((cfg.outlets[outName] && cfg.outlets[outName].qrToken) || "").trim().toUpperCase();
+  return token ? buildSignedOutletQrUrl(outName, token) : "";
 }
 
-function openLiveQrDisplay(outlet) {
+function copyOutletQrLink(outlet) {
   const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
-  const target = buildLiveQrDisplayUrl(outName, true);
-  if (!target) {
-    showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
-    return;
-  }
-  if (typeof window !== "undefined" && window.open) window.open(target, "_blank", "noopener");
-  else if (typeof window !== "undefined" && window.location) window.location.href = target;
-}
-
-function copyLiveQrLink(outlet) {
-  const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
-  const url = buildLiveQrDisplayUrl(outName, false);
+  const url = getOutletSignedQrUrl(outName);
   if (!url) {
-    showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
+    showMsg("securityConfigMsg", "warn", "QR token missing — click Save Security Settings first.");
     return;
   }
   copyTextSafe(url);
-  showMsg("securityConfigMsg", "ok", `Copied ${outName} Live 60s QR link! Bookmark it on the counter device (keep private).`);
+  showMsg("securityConfigMsg", "ok", `Copied ${outName} QR check-in link.`);
 }
 
-function shareLiveQrLink(outlet) {
+function shareOutletQrLink(outlet) {
   const outName = outlet === "Navras" ? "Navras" : "Cloud 9";
-  const url = buildLiveQrDisplayUrl(outName, false);
+  const url = getOutletSignedQrUrl(outName);
   if (!url) {
-    showMsg("securityConfigMsg", "warn", "Live QR secret missing — click Save Security Settings or Rotate first.");
+    showMsg("securityConfigMsg", "warn", "QR token missing — click Save Security Settings first.");
     return;
   }
-  const msg = `${outName} Live 60s Counter QR (COUNTER DEVICE ONLY — do NOT share in staff group):\n${url}`;
+  const msg = `${outName} Counter QR Check-In Link (keep at counter — tap Change QR in Admin if compromised):\n${url}`;
   if (typeof navigator !== "undefined" && navigator.share) {
-    navigator.share({ title: `${outName} Live 60s QR`, text: msg }).catch(() => {
+    navigator.share({ title: `${outName} Counter QR`, text: msg }).catch(() => {
       copyTextSafe(url);
-      showMsg("securityConfigMsg", "ok", `Copied ${outName} Live 60s QR link!`);
+      showMsg("securityConfigMsg", "ok", `Copied ${outName} QR link!`);
     });
     return;
   }
@@ -3627,7 +4094,7 @@ function shareLiveQrLink(outlet) {
   document.body.appendChild(wa);
   wa.click();
   document.body.removeChild(wa);
-  showMsg("securityConfigMsg", "ok", `Opened share & copied ${outName} Live 60s QR link (send ONLY to counter device).`);
+  showMsg("securityConfigMsg", "ok", `Opened share & copied ${outName} QR link.`);
 }
 
 function captureOutletGps(outlet) {
@@ -4045,19 +4512,21 @@ function renderTodaySummary() {
   const tbody = document.getElementById("todayTableBody");
   tbody.innerHTML = "";
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No punches recorded yet today.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="empty">No punches recorded yet today.</td></tr>`;
     return;
   }
   rows.forEach(r => {
     const stCode = r.Status === "Half-Day" ? "HD" : (isOffStatus(r.Status) ? "OFF" : (r.Status || "P").charAt(0).toUpperCase());
     const stLabel = isOffStatus(r.Status) ? "OFF" : (r.Status || "Present");
+    const isWorkingNow = Boolean(r.CheckIn && !r.CheckOut && !isOffStatus(r.Status) && r.Status !== "Absent");
+    const badgeCls = `badge b-${escapeHtml(stCode)}${isWorkingNow ? " live" : ""}`;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${escapeHtml(r.StaffName)}</strong></td>
+      <td>${renderStaffIdentityHtml(r.StaffName)}</td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
-      <td>${escapeHtml(r.CheckIn || "-")} / ${escapeHtml(r.CheckOut || "-")}</td>
-      <td><span class="badge b-${escapeHtml(stCode)}">${escapeHtml(stLabel)}</span></td>
+      <td style="white-space:nowrap;">${escapeHtml(r.CheckIn || "—")} / ${escapeHtml(r.CheckOut || (isWorkingNow ? "Working" : "—"))}</td>
+      <td><span class="${badgeCls}">${escapeHtml(stLabel)}</span></td>
     `;
     tbody.appendChild(tr);
   });
@@ -4109,7 +4578,11 @@ function updateAdminLoginModeUI() {
   const needSetup = serverSecureMode && serverSetupRequired;
   if (setupBox) setupBox.classList.toggle("hidden", !needSetup);
   if (formWrap) formWrap.classList.toggle("hidden", needSetup);
-  if (heading) heading.textContent = needSetup ? "Admin Security Setup" : "Admin Portal Login";
+  if (heading) {
+    const hLbl = typeof heading.querySelector === "function" ? heading.querySelector(".i18n-lbl") : null;
+    if (hLbl) hLbl.textContent = needSetup ? "Admin Security Setup" : "Admin Portal Login";
+    else heading.textContent = needSetup ? "Admin Security Setup" : "Admin Portal Login";
+  }
   if (sub) sub.textContent = needSetup
     ? "First-time setup: create a server-verified Admin PIN before anyone can access Admin."
     : "Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll & Backups.";
@@ -4121,6 +4594,9 @@ function showView(view) {
   document.getElementById("viewKiosk").classList.toggle("hidden", view !== "kiosk");
   document.getElementById("navKiosk").classList.toggle("active", view === "kiosk");
   document.getElementById("navKiosk").classList.toggle("ghost", view !== "kiosk");
+  if (typeof document !== "undefined" && document.body && document.body.classList) {
+    document.body.classList.toggle("admin-open", view === "admin" && adminUnlocked);
+  }
 
   if (view === "admin") {
     document.getElementById("navAdmin").classList.add("active");
@@ -4603,7 +5079,7 @@ function renderRosterTable() {
 
     tr.innerHTML = `
       <td>${idx + 1}</td>
-      <td><strong>${escapeHtml(st.name)}</strong>${st.active === false ? ' <span class="badge b-A">Inactive</span>' : ''}</td>
+      <td>${renderStaffIdentityHtml(st.name, "", st.active === false ? ' <span class="badge b-A">Inactive</span>' : "")}</td>
       <td>${escapeHtml(st.role || "-")}</td>
       <td>
         <select data-action="roster-shift" data-date="${escapeHtml(date)}" data-staff-id="${escapeHtml(st.id)}" style="padding:5px 7px; font-size:12px; width:100px;">
@@ -4884,7 +5360,7 @@ function renderLogsTable() {
     .sort((a, b) => (b.Date || "").localeCompare(a.Date || "") || (b.UpdatedAt || "").localeCompare(a.UpdatedAt || ""));
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="color:var(--muted);">No attendance logs match filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">No attendance logs match filter.</td></tr>`;
     return;
   }
 
@@ -4911,7 +5387,7 @@ function renderLogsTable() {
     }
     tr.innerHTML = `
       <td>${escapeHtml(r.Date)}</td>
-      <td><strong>${escapeHtml(r.StaffName)}</strong>${auditHtml}</td>
+      <td>${renderStaffIdentityHtml(r.StaffName)}${auditHtml}</td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
       <td>${escapeHtml(r.CheckIn || "-")}</td>
@@ -5540,7 +6016,7 @@ function renderPayrollTable() {
     totalNetPay += row.netPay;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${escapeHtml(row.staff.name)}</strong>${row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift with Check-In and no Check-Out held until Admin sets out time">${row.incompleteCount} inc</span>` : ""}</td>
+      <td>${renderStaffIdentityHtml(row.staff.name, "", row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift with Check-In and no Check-Out held until Admin sets out time">${row.incompleteCount} inc</span>` : "")}</td>
       <td>${escapeHtml(row.staff.role || "-")}</td>
       <td>${row.salNum > 0 ? "₹" + row.salNum.toLocaleString("en-IN") : "-"}</td>
       <td>${row.c9Days}</td>
@@ -5585,23 +6061,68 @@ function openPayslipModal(staffId, month) {
     `*Net Payable: ₹${r.netPay.toLocaleString("en-IN")}*`
   ].join("\n");
 
+  const fmtINR = val => "₹" + Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const daysBasisNum = state.payrollConfig && state.payrollConfig.daysBasis === "actual"
+    ? (() => {
+        const parts = String(month || "").split("-").map(Number);
+        return parts.length === 2 ? new Date(parts[0], parts[1], 0).getDate() : 30;
+      })()
+    : 30;
+  const earnRows = [["Earned Salary (" + r.paidDays + " paid days)", r.baseEarned]];
+  if (r.otPay > 0) earnRows.push(["Overtime (" + r.ot + " hrs)", r.otPay]);
+  if (r.bonus > 0) earnRows.push(["Bonus / Incentive", r.bonus]);
+  const dedRows = [];
+  if (r.advance > 0) dedRows.push(["Salary Advance", r.advance]);
+  if (r.deduction > 0) dedRows.push(["Other Deduction", r.deduction]);
+  if (dedRows.length === 0) dedRows.push(["No Deductions", 0]);
+  const totalEarn = earnRows.reduce((acc, x) => acc + x[1], 0);
+  const totalDed = dedRows.reduce((acc, x) => acc + x[1], 0);
+  const slipRowsCount = Math.max(earnRows.length, dedRows.length);
+  let slipTbody = "";
+  for (let i = 0; i < slipRowsCount; i++) {
+    slipTbody += `<tr>
+      <td>${escapeHtml(earnRows[i] ? earnRows[i][0] : "")}</td>
+      <td class="r">${earnRows[i] ? fmtINR(earnRows[i][1]) : ""}</td>
+      <td>${escapeHtml(dedRows[i] ? dedRows[i][0] : "")}</td>
+      <td class="r">${dedRows[i] ? fmtINR(dedRows[i][1]) : ""}</td>
+    </tr>`;
+  }
+
   const box = document.getElementById("payslipContent");
-  box.innerHTML = `
-    <div style="text-align:center; border-bottom:2px solid #1e3a8a; padding-bottom:10px; margin-bottom:10px;">
-      <div style="font-size:16px; font-weight:800; color:#1e3a8a;">GN HOSPITALITY — MONTHLY PAYSLIP</div>
-      <div style="font-size:12px; color:#64748b;">Cloud 9 &amp; Navras | Month: ${escapeHtml(month)}</div>
+  box.innerHTML = `<div class="slip">
+    <div class="top">
+      <div>
+        <h2>GN HOSPITALITY</h2>
+        <div style="color:#5d6573;">Cloud 9 &amp; Navras</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:700; font-size:15px;">Salary Slip</div>
+        <div style="color:#5d6573;">${escapeHtml(month)}</div>
+      </div>
     </div>
-    <div class="payslip-row"><span>Staff Name</span><strong>${escapeHtml(r.staff.name)} (${escapeHtml(r.staff.id)})</strong></div>
-    <div class="payslip-row"><span>Designation</span><strong>${escapeHtml(r.staff.role || "-")}</strong></div>
-    <div class="payslip-row"><span>Monthly Base Salary</span><span>₹${r.salNum.toLocaleString("en-IN")}</span></div>
-    <div class="payslip-row"><span>Attendance (Cloud 9: ${r.c9Days} | Navras: ${r.nvDays})</span><span>P/L: ${r.pOrL}, HD: ${r.hd}, OFF: ${r.wo}, Abs: ${r.abs}</span></div>
-    <div class="payslip-row"><span>Paid Days &amp; OT</span><span>${r.paidDays} days | ${r.ot} OT hrs</span></div>
-    <div class="payslip-row"><span>Base Earned + OT Pay</span><span>₹${r.baseEarned.toLocaleString("en-IN")} + ₹${r.otPay.toLocaleString("en-IN")} = ₹${r.grossPay.toLocaleString("en-IN")}</span></div>
-    <div class="payslip-row"><span>Bonus (+)</span><span>₹${r.bonus.toLocaleString("en-IN")}</span></div>
-    <div class="payslip-row"><span>Advance (-)</span><span>₹${r.advance.toLocaleString("en-IN")}</span></div>
-    <div class="payslip-row"><span>Other Deduction (-)</span><span>₹${r.deduction.toLocaleString("en-IN")}</span></div>
-    <div class="payslip-row total"><span>NET PAYABLE</span><span>₹${r.netPay.toLocaleString("en-IN")}</span></div>
-  `;
+    <div class="meta">
+      <div><span>Employee</span><b>${escapeHtml(r.staff.name)}</b></div>
+      <div><span>Designation</span>${escapeHtml(r.staff.role || "—")}</div>
+      <div><span>Employee ID</span>${escapeHtml(r.staff.id)}</div>
+      <div><span>Monthly Base</span>₹${r.salNum.toLocaleString("en-IN")}</div>
+      <div><span>Days in Basis</span>${daysBasisNum}</div>
+      <div><span>Paid Days</span><b>${r.paidDays}</b></div>
+      <div><span>Cloud 9 Days</span>${r.c9Days}</div>
+      <div><span>Navras Days</span>${r.nvDays}</div>
+      <div><span>Present / Late</span>${r.pOrL}${r.hd ? ` (+${r.hd} half)` : ""}</div>
+      <div><span>OFF / Absent</span>${r.wo} / ${r.abs}</div>
+    </div>
+    <table>
+      <thead><tr><th>Earnings</th><th class="r">Amount</th><th>Deductions</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        ${slipTbody}
+        <tr><td><b>Total Earnings</b></td><td class="r"><b>${fmtINR(totalEarn)}</b></td><td><b>Total Deductions</b></td><td class="r"><b>${fmtINR(totalDed)}</b></td></tr>
+      </tbody>
+    </table>
+    <div class="net"><span>NET PAYABLE</span><b>${fmtINR(r.netPay)}</b></div>
+    <div class="words">Rupees ${escapeHtml(amountInWords(r.netPay))} only</div>
+    <div class="foot">This is a computer-generated salary slip for GN Hospitality and does not require a signature.</div>
+  </div>`;
   document.getElementById("payslipModal").classList.remove("hidden");
 }
 
@@ -5631,7 +6152,7 @@ function renderAnalyticsPanel() {
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${escapeHtml(r.staff.name)}</strong></td>
+      <td>${renderStaffIdentityHtml(r.staff.name, r.staff.role || "")}</td>
       <td>${escapeHtml(getStaffShiftValue(r.staff) || "—")}</td>
       <td>${r.c9Days} / ${r.nvDays}</td>
       <td>${r.pCount}</td>
@@ -6055,7 +6576,6 @@ function mergeSheetData(data) {
       state.securityConfig = Object.assign({}, cur, {
         requireAuthorizedDevice: data.publicSecurity.requireAuthorizedDevice === true,
         requireQrScan: data.publicSecurity.requireQrScan === true,
-        requireLiveQr: data.publicSecurity.requireLiveQr === true,
         requireGeofence: data.publicSecurity.requireGeofence === true,
         geofenceRadiusM: Number(data.publicSecurity.geofenceRadiusM) || cur.geofenceRadiusM
       });
@@ -6220,13 +6740,13 @@ function mergeSheetData(data) {
 
 async function pullFromSheet() {
   if (!state.sheetUrl) {
-    showMsg("sheetSyncMsg", "err", "Please enter a valid Google Sheets Web App URL.");
+    showMsg("sheetSyncMsg", "err", "Please enter a valid Google Sheets Web App URL.", true);
     return;
   }
   if (serverSecureMode && adminUnlocked && adminSessionToken) {
     await pullAdminState();
     updateSyncBadge("Sync: Connected", "ok");
-    showMsg("sheetSyncMsg", "ok", "Admin data synced safely from Google Sheet.");
+    showMsg("sheetSyncMsg", "ok", "Admin data synced safely from Google Sheet.", true);
     return;
   }
   try {
@@ -6239,10 +6759,10 @@ async function pullFromSheet() {
     initUI();
     if (isAdminEntryMode && !adminUnlocked) updateAdminLoginModeUI();
     updateSyncBadge("Sync: Connected", "ok");
-    showMsg("sheetSyncMsg", "ok", "Synced safely from Google Sheet (newer local edits preserved).");
+    showMsg("sheetSyncMsg", "ok", "Synced safely from Google Sheet (newer local edits preserved).", true);
   } catch (err) {
     updateSyncBadge(navigator.onLine ? "Sync: Local" : "Sync: Offline", "warn");
-    showMsg("sheetSyncMsg", "warn", "Could not read JSON from Sheet (check Web App access). Local data remains safe.");
+    showMsg("sheetSyncMsg", "warn", "Could not read JSON from Sheet (check Web App access). Local data remains safe.", true);
   }
 }
 

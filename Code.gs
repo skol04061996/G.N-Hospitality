@@ -379,35 +379,17 @@ function issueAdminToken_() {
 function ensureQrTokens_(sec) {
   let changed = false;
   ["Cloud 9", "Navras"].forEach(name => {
-    if (!sec.outlets[name]) sec.outlets[name] = { lat: "", lng: "", qrToken: "", liveQrSecret: "" };
+    if (!sec.outlets[name]) sec.outlets[name] = { lat: "", lng: "", qrToken: "" };
     if (!sec.outlets[name].qrToken) {
       sec.outlets[name].qrToken = randomCode_(10);
       changed = true;
     }
-    if (!sec.outlets[name].liveQrSecret) {
-      sec.outlets[name].liveQrSecret = randomCode_(24);
+    if ("liveQrSecret" in sec.outlets[name]) {
+      delete sec.outlets[name].liveQrSecret;
       changed = true;
     }
   });
   return changed;
-}
-
-function buildLiveQrToken_(secret, outlet, bucket) {
-  const sig = sha256Hex_(String(secret) + ":" + String(outlet) + ":" + String(bucket)).slice(0, 10).toUpperCase();
-  return "LQ" + Number(bucket).toString(36).toUpperCase() + "X" + sig;
-}
-
-function verifyLiveQrToken_(secret, outlet, token, nowMs) {
-  const secStr = String(secret || "").trim().toUpperCase();
-  const tokStr = String(token || "").trim().toUpperCase();
-  if (!secStr || !tokStr) return false;
-  const m = tokStr.match(/^LQ([0-9A-Z]+)X([0-9A-F]{10})$/);
-  if (!m) return false;
-  const providedBucket = parseInt(m[1], 36);
-  const currentBucket = Math.floor((Number(nowMs) || Date.now()) / 60000);
-  if (!isFinite(providedBucket) || Math.abs(currentBucket - providedBucket) > 1) return false;
-  const expected = buildLiveQrToken_(secStr, outlet, providedBucket);
-  return safeEqual_(tokStr, expected);
 }
 
 function mergeAuditFlags_(existing, additions) {
@@ -442,21 +424,18 @@ function getSecurityConfig_(ss) {
       ? raw.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(Boolean)
       : [],
     requireQrScan: raw.requireQrScan === true,
-    requireLiveQr: raw.requireLiveQr === true,
     requireGeofence: raw.requireGeofence === true,
     geofenceRadiusM: Math.max(20, Math.min(2000, Number(raw.geofenceRadiusM) || 100)),
     outlets: {
       "Cloud 9": {
         lat: String(c9.lat || "").trim(),
         lng: String(c9.lng || "").trim(),
-        qrToken: String(c9.qrToken || "").trim().toUpperCase(),
-        liveQrSecret: String(c9.liveQrSecret || "").trim().toUpperCase()
+        qrToken: String(c9.qrToken || "").trim().toUpperCase()
       },
       "Navras": {
         lat: String(nv.lat || "").trim(),
         lng: String(nv.lng || "").trim(),
-        qrToken: String(nv.qrToken || "").trim().toUpperCase(),
-        liveQrSecret: String(nv.liveQrSecret || "").trim().toUpperCase()
+        qrToken: String(nv.qrToken || "").trim().toUpperCase()
       }
     },
     lateCutoff: String(raw.lateCutoff || "10:15").trim(),
@@ -474,7 +453,6 @@ function getPublicSecurity_(sec) {
   return {
     requireAuthorizedDevice: sec.requireAuthorizedDevice === true,
     requireQrScan: sec.requireQrScan === true,
-    requireLiveQr: sec.requireLiveQr === true,
     requireGeofence: sec.requireGeofence === true,
     geofenceRadiusM: sec.geofenceRadiusM
   };
@@ -866,9 +844,8 @@ function doPost(e) {
       const sec = getSecurityConfig_(ss);
       const list = (targetOutlet === "Cloud 9" || targetOutlet === "Navras") ? [targetOutlet] : ["Cloud 9", "Navras"];
       list.forEach(name => {
-        if (!sec.outlets[name]) sec.outlets[name] = { lat: "", lng: "", qrToken: "", liveQrSecret: "" };
+        if (!sec.outlets[name]) sec.outlets[name] = { lat: "", lng: "", qrToken: "" };
         sec.outlets[name].qrToken = randomCode_(10);
-        sec.outlets[name].liveQrSecret = randomCode_(24);
       });
       sec.updatedAt = new Date(Math.max(Date.now(), Date.parse(sec.updatedAt) || 0) + 1).toISOString();
       const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
@@ -877,7 +854,7 @@ function doPost(e) {
         action: "ADMIN_QR_ROTATED",
         outlet: list.join(", "),
         result: "OK",
-        details: "Rotated static & live QR secret(s) for " + list.join(", "),
+        details: "Changed outlet QR code(s) for " + list.join(", ") + " (previous QR invalidated)",
         deviceId: payload.deviceId || ""
       });
       return jsonOut_({ ok: true, securityConfig: sec });
@@ -901,7 +878,7 @@ function doPost(e) {
           incoming.sharedKioskDevices = Array.isArray(incoming.sharedKioskDevices)
             ? incoming.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x))
             : prevSec.sharedKioskDevices;
-          incoming.requireLiveQr = incoming.requireLiveQr === true;
+          delete incoming.requireLiveQr;
           incoming.geofenceRadiusM = Math.max(20, Math.min(2000, Number(incoming.geofenceRadiusM) || 100));
           incoming.standardShiftHours = Math.max(1, Math.min(24, Number(incoming.standardShiftHours) || 9));
           incoming.lateCutoff = /^\d{2}:\d{2}$/.test(String(incoming.lateCutoff || "").trim())
@@ -911,14 +888,12 @@ function doPost(e) {
             "Cloud 9": {
               lat: cleanCoord_(incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lat, -90, 90),
               lng: cleanCoord_(incOutlets["Cloud 9"] && incOutlets["Cloud 9"].lng, -180, 180),
-              qrToken: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].qrToken) || (prevSec.outlets["Cloud 9"] && prevSec.outlets["Cloud 9"].qrToken) || "").trim().toUpperCase(),
-              liveQrSecret: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].liveQrSecret) || (prevSec.outlets["Cloud 9"] && prevSec.outlets["Cloud 9"].liveQrSecret) || "").trim().toUpperCase()
+              qrToken: String((incOutlets["Cloud 9"] && incOutlets["Cloud 9"].qrToken) || (prevSec.outlets["Cloud 9"] && prevSec.outlets["Cloud 9"].qrToken) || "").trim().toUpperCase()
             },
             "Navras": {
               lat: cleanCoord_(incOutlets["Navras"] && incOutlets["Navras"].lat, -90, 90),
               lng: cleanCoord_(incOutlets["Navras"] && incOutlets["Navras"].lng, -180, 180),
-              qrToken: String((incOutlets["Navras"] && incOutlets["Navras"].qrToken) || (prevSec.outlets["Navras"] && prevSec.outlets["Navras"].qrToken) || "").trim().toUpperCase(),
-              liveQrSecret: String((incOutlets["Navras"] && incOutlets["Navras"].liveQrSecret) || (prevSec.outlets["Navras"] && prevSec.outlets["Navras"].liveQrSecret) || "").trim().toUpperCase()
+              qrToken: String((incOutlets["Navras"] && incOutlets["Navras"].qrToken) || (prevSec.outlets["Navras"] && prevSec.outlets["Navras"].qrToken) || "").trim().toUpperCase()
             }
           };
           ensureQrTokens_(incoming);
@@ -1112,10 +1087,9 @@ function handleKioskPunch_(ss, props, payload, clk) {
   props.deleteProperty(lockKey);
 
   // Guard 4: Outlet QR Code verification (bypassed ONLY for Shared Kiosk / Management punching KioskOnly staff)
-  if ((sec.requireQrScan || sec.requireLiveQr) && !isSharedKioskPunch) {
+  if (sec.requireQrScan && !isSharedKioskPunch) {
     const outObj = (sec.outlets && sec.outlets[outlet]) || {};
     const expectedStatic = String(outObj.qrToken || "").trim().toUpperCase();
-    const liveSecret = String(outObj.liveQrSecret || "").trim().toUpperCase();
     if (!qrToken) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_" + type,
@@ -1129,40 +1103,18 @@ function handleKioskPunch_(ss, props, payload, clk) {
       return jsonOut_({
         ok: false,
         refId,
-        error: sec.requireLiveQr
-          ? "Please scan the live 60-second QR screen at " + outlet + " to punch."
-          : "Please scan the " + outlet + " QR code at the counter to punch."
+        error: "Please scan the " + outlet + " QR code at the counter to punch."
       });
     }
-    const isLiveValid = verifyLiveQrToken_(liveSecret, outlet, qrToken, clk.now.getTime());
     const isStaticValid = Boolean(expectedStatic && safeEqual_(qrToken, expectedStatic));
-    if (sec.requireLiveQr && !isLiveValid) {
-      const isOldStatic = isStaticValid;
-      const refId = appendAudit_(ss, {
-        action: "PUNCH_" + type,
-        staffId,
-        staffName,
-        outlet,
-        result: isOldStatic ? "BLOCKED_STATIC_QR_EXPIRED" : "BLOCKED_BAD_QR",
-        details: isOldStatic ? "Static QR rejected while 60s Live QR mode is ON." : "Invalid or expired live QR token for " + outlet + ".",
-        deviceId
-      });
-      return jsonOut_({
-        ok: false,
-        refId,
-        error: isOldStatic
-          ? "Static QR cards are disabled. Scan the live 60-second QR screen at " + outlet + "."
-          : "QR code expired or invalid for " + outlet + ". Scan the fresh QR on the counter screen."
-      });
-    }
-    if (!sec.requireLiveQr && !isLiveValid && !isStaticValid) {
+    if (!isStaticValid) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_" + type,
         staffId,
         staffName,
         outlet,
         result: "BLOCKED_BAD_QR",
-        details: "Invalid or expired QR token for " + outlet + ".",
+        details: "Invalid or replaced QR token for " + outlet + ".",
         deviceId
       });
       return jsonOut_({ ok: false, refId, error: "Invalid or outdated QR code for " + outlet + ". Scan the latest counter QR card." });
