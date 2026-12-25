@@ -995,13 +995,13 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const staffRole = String(staffRow.Role || "");
   const weekOff = isExcludedFromRoster_(staffName) ? "" : String(staffRow.WeekOff || "").trim();
   const assignedDeviceId = String(staffRow.DeviceID || "").trim().toUpperCase();
-  const isStaffKioskOnly = isKioskOnlyStaff_(staffRow);
-  const isTargetMgmt = isManagementStaff_(staffRow);
-  // Shared Kiosk punch is ONLY allowed when a Management/Shared Kiosk device punches a "No Smartphone" (KioskOnly) employee
-  const isSharedKioskPunch = Boolean(isSharedKioskDevice && isStaffKioskOnly && !isTargetMgmt && normDevEarly !== assignedDeviceId);
+  // Universal Rule: any Management / Counter Kiosk device can punch ANY active staff
+  // using their 4-digit PIN (without QR scan, and cross-device Check-Out is allowed).
+  // Note: GPS Geofence, 4-digit PIN, and OFF-day / Absent locks remain strictly enforced.
+  const isSharedKioskPunch = Boolean(isSharedKioskDevice && normDevEarly !== assignedDeviceId);
 
-  // Guard 1b: Per-staff phone binding (always enforced whenever a staff member has a registered DeviceID!)
-  if (assignedDeviceId && !isSharedKioskPunch && normDevEarly !== assignedDeviceId) {
+  // Guard 1b: Per-staff phone binding (bypassed when punching on a Management / Counter Kiosk device)
+  if (assignedDeviceId && !isSharedKioskDevice && normDevEarly !== assignedDeviceId) {
     const refId = appendAudit_(ss, {
       action: "PUNCH_" + type,
       staffId,
@@ -1019,8 +1019,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
   }
 
   // Guard 1c: Reverse device ownership — a phone registered to Staff A cannot punch IN/OUT for Staff B
-  // (Exception: Management/Shared Kiosk device punching an explicitly marked No-Smartphone/KioskOnly employee)
-  if (deviceId && !isSharedKioskPunch) {
+  // (Universal exception: any Management / Counter Kiosk device can punch all active staff)
+  if (deviceId && !isSharedKioskDevice) {
     const normDev = normDevEarly;
     const otherOwner = staffRows.find(r =>
       String(r.StaffID || "").trim() !== staffId &&
@@ -1086,8 +1086,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
   props.deleteProperty(failKey);
   props.deleteProperty(lockKey);
 
-  // Guard 4: Outlet QR Code verification (bypassed ONLY for Shared Kiosk / Management punching KioskOnly staff)
-  if (sec.requireQrScan && !isSharedKioskPunch) {
+  // Guard 4: Outlet QR Code verification (bypassed for Management / Counter Kiosk devices)
+  if (sec.requireQrScan && !isSharedKioskDevice) {
     const outObj = (sec.outlets && sec.outlets[outlet]) || {};
     const expectedStatic = String(outObj.qrToken || "").trim().toUpperCase();
     if (!qrToken) {
@@ -1186,9 +1186,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
       if (id === todayRecId) todayMatch = { rowNum: i + 2, vals: data[i] };
       if (id === yesterdayRecId) yesterdayMatch = { rowNum: i + 2, vals: data[i] };
       // Guard 6b: 1 phone = 1 employee per shift day (blocks marking another staff's IN/OUT)
-      // Exception: Management/Shared Kiosk device punching No-Smartphone staff (and ignores SHARED_KIOSK rows for Mgmt's own punch)
-      const rowFlags = String(data[i][15] || "").toUpperCase();
-      const skipForMgmtShared = isSharedKioskPunch || (isSharedKioskDevice && isTargetMgmt && rowFlags.indexOf("SHARED_KIOSK") !== -1);
+      // Exception: Management / Counter Kiosk devices can punch multiple active employees
+      const skipForMgmtShared = isSharedKioskDevice;
       if (!skipForMgmtShared && normDeviceId && rowDev === normDeviceId && rowStaffId && rowStaffId !== staffId) {
         const isTodayRow = rowDate === clk.dateStr && (normalizeTimeCell_(data[i][7]) || normalizeTimeCell_(data[i][8]));
         const isOpenYestRow = rowDate === clk.yesterdayStr && normalizeTimeCell_(data[i][7]) && !normalizeTimeCell_(data[i][8]);
@@ -1310,7 +1309,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
     const activeTargetMatch = (!todayCheckIn && isYesterdayOpen) ? yesterdayMatch : todayMatch;
     const inDeviceId = activeTargetMatch ? String(activeTargetMatch.vals[12] || "").trim().toUpperCase() : "";
     // Guard 6c: CHECK OUT must come from the exact same phone that checked IN
-    if (inDeviceId && normDeviceId !== inDeviceId) {
+    // (Universal exception: any Management / Counter Kiosk device can Check-Out across phones/counters)
+    if (inDeviceId && normDeviceId !== inDeviceId && !isSharedKioskDevice) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_OUT",
         staffId,
@@ -1324,7 +1324,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
       return jsonOut_({
         ok: false,
         refId,
-        error: "CHECK OUT blocked: " + staffName + " checked IN from a different phone (" + inDeviceId + "). Use the same phone or ask Admin."
+        error: "CHECK OUT blocked: " + staffName + " checked IN from a different phone (" + inDeviceId + "). Use the same phone or a Counter/Management device."
       });
     }
     const targetCheckOut = (!todayCheckIn && isYesterdayOpen) ? "" : todayCheckOut;
@@ -1405,7 +1405,8 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const clientIso = String(payload.clientTimeISO || clk.iso);
   const skewMins = Math.round((clk.now.getTime() - (Date.parse(clientIso) || clk.now.getTime())) / 60000);
   const newFlags = [];
-  if (isSharedKioskPunch) newFlags.push("SHARED_KIOSK");
+  const isCrossDeviceKioskOut = Boolean(type === "OUT" && isSharedKioskDevice && preservedDeviceId && preservedDeviceId !== normDeviceId);
+  if (isSharedKioskPunch || isCrossDeviceKioskOut) newFlags.push("SHARED_KIOSK");
   if (Math.abs(skewMins) > 5) newFlags.push("CLOCK_MISMATCH");
   if (repeatGpsFlag) newFlags.push("REPEAT_GPS");
   if (outCheckIn && outCheckOut && metrics.workMinutes > 720) newFlags.push("LONG_SHIFT");

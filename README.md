@@ -3,7 +3,7 @@
 **Beta `v1.1.1` (Testing ahead of January 2027 Launch)** — Server-hardened QR attendance, Quick Roster, payroll, Mid-Shift Roll Call, and Staff ID Card Studio for **Cloud 9** and **Navras** outlets.
 
 - **Employees (QR-Based Browser):** Scan the printed outlet QR code at your outlet counter using your phone camera — **no app install required**.
-- **No-Smartphone Staff:** Employees marked **`No Phone`** (`KioskOnly`) punch via **Sandip Mukherjee's `Management` phone** or an authorized **Shared Counter Kiosk** using their 4-digit PIN (GPS geofence, OFF-day lock, and same-device Check-Out lock still apply).
+- **Management / Counter Kiosk Devices (Universal Rule):** **Sandip Mukherjee's `Management` phone**, any active staff with `Management` role, or any counter tablet in `sharedKioskDevices` can punch **all active staff** (both `No Phone` and smartphone staff whose phone is unavailable) using their 4-digit PIN — skipping QR scan and allowing cross-device Check-Out across Counter/Management devices (GPS geofence and OFF-day lock remain strictly enforced).
 - **Admin (`GN Admin` APK / `admin.html`):** Dedicated Android Admin APK (`1.1.1-beta`) and private web portal for Quick Roster, Mid-Shift Roll Call, Attendance Logs, Payroll/Payslips, Staff Directory, Bank Details, Security Rules, and Counter QR management.
 
 ---
@@ -41,7 +41,7 @@
 ### 1. Daily Staff Check-In & Check-Out
 1. Employee scans the counter QR card at their outlet with their phone camera (automatically selects & locks **Cloud 9** or **Navras**).
 2. Searches/selects their name in the searchable staff picker, enters their 4-digit personal PIN, and taps **Check-In** or **Check-Out**.
-3. If `No Phone` is enabled for that employee, they punch from Sandip Mukherjee's `Management` phone or a counter device listed in `sharedKioskDevices`.
+3. Employees without a smartphone (`No Phone`), or any smartphone employee whose phone is unavailable, can punch using their 4-digit PIN on Sandip Mukherjee's `Management` phone, any `Management`-role phone, or a counter device listed in `sharedKioskDevices` (QR skipped; GPS & OFF-day lock still enforced; Check-Out allowed across Counter/Management devices).
 
 ### 2. Admin Workflow & Controls
 - **Quick Roster:** Daily `Break` / `Afternoon` shift selection per date (`Past` / `Present` / `Half Day` / `Late` / `Leave` / `OFF`), optional per-staff weekly `Off` and monthly `Leave/Mo` allowance, and `OT` hours (`Sukhendu Naskar`, `Sandip Mukherjee`, and `Ashim Sarkar` are exempt from fixed roster, shifts, and weekly OFF).
@@ -72,7 +72,7 @@ No secrets, PINs, recovery codes, salaries, bank details, or outlet QR tokens/se
    - **Outlet QR Verification & On-Demand Change:** Counter QR tokens stay valid for normal daily printing/scanning until Admin taps **Change QR** (`rotateQrToken`) if a QR is compromised, immediately invalidating old printed cards.
    - **GPS Geofence & Anomaly Flags:** Server-side radius check (`20..2000m`), `REPEAT_GPS` (exact 5-decimal coordinate repeat flag), `CLOCK_MISMATCH`, `LONG_SHIFT` (>12h), `SHORT_SHIFT` (<5h), and immutable `AuditLog` tracking.
    - **Device Binding & Check-Out Lock:** Fail-closed allowlist when `requireAuthorizedDevice` is ON; per-staff `DeviceID` binding always enforced when set; reverse ownership check; 1 phone = 1 employee per shift day; same phone required for Check-Out; no Check-Out without Check-In; no overwriting Check-Out from Kiosk.
-   - **Shared Counter Kiosk Mode:** Strictly limited to `No Phone` (`KioskOnly`) staff punching on a `Management` device or registered `sharedKioskDevices` counter tablet (`SHARED_KIOSK`).
+   - **Management / Shared Counter Kiosk Mode (Universal):** Any registered `Management` device or `sharedKioskDevices` counter tablet can punch all active staff (`SHARED_KIOSK` flag) using their 4-digit PIN without QR scan, and can complete Check-Out across Counter/Management devices (`GPS` geofence and `OFF`-day locks remain strictly enforced).
 4. **Input, UI & Android Safety:**
    - Formula-injection sanitization (`= + - @`) applied across `AuditLog`, `Staff` (cols 16–17 `Shift` & `LeaveAllowance`), `Attendance` (col 18 `Shift`), and non-JSON `Config` writes.
    - Dynamic tables in `index.html` and cards in `id_cards.html` use `data-action` event delegation rather than interpolating IDs into inline JS handler strings, and `id_cards.html` validates `sheetUrl` + raster image `data:image/(png|jpeg|webp);base64,` payloads.

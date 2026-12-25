@@ -1977,13 +1977,16 @@
               </div>
               <div id="authorizedDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Authorized: None yet</div>
               <hr style="border:none; border-top:1px dashed var(--line); margin:10px 0;" />
-              <strong style="font-size:12px;">Management / Counter Kiosk Devices</strong>
-              <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">Sandip Mukherjee (Management) &amp; any device added below can punch <strong>No Phone</strong> staff using their 4-digit PIN (GPS + OFF-day lock still enforced).</div>
+              <strong style="font-size:12px;">Management / Counter Kiosk Devices (Universal Rule)</strong>
+              <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">Sandip Mukherjee (Management), any staff with <strong>Management</strong> role, &amp; counter devices below can punch <strong>ALL active staff</strong> (smartphone or No Phone) using their 4-digit PIN — skips QR scan &amp; allows Check-Out across Counter/Management devices (GPS + OFF-day lock still enforced).</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="addCurrentSharedKioskDevice()">Set This Device as Counter Kiosk</button>
+              </div>
               <div style="display:flex; gap:6px; margin-bottom:6px;">
                 <input id="sharedKioskDeviceInput" type="text" placeholder="Counter ID e.g. DEV-CNTR01" style="font-size:12px; padding:6px; text-transform:uppercase;" />
                 <button type="button" class="btn btn-primary btn-sm" onclick="addSharedKioskDevice()">Add</button>
               </div>
-              <div id="sharedKioskDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Auto-included: Sandip Mukherjee (Management)</div>
+              <div id="sharedKioskDevicesList" style="font-size:11px; color:var(--muted); line-height:1.6;">Auto-included: Sandip Mukherjee (Management)</div>
             </div>
 
             <div class="sub-card" style="margin:0;">
@@ -2456,12 +2459,29 @@ function buildSignedOutletQrUrl(outlet, qrToken) {
   }
 }
 
+function isSharedKioskDeviceId(devId, cfgArg) {
+  const norm = String(devId || "").trim().toUpperCase();
+  if (!norm) return false;
+  const cfg = normalizeSecurityConfig(cfgArg || (state && state.securityConfig));
+  if (cfg.sharedKioskDevices.includes(norm)) return true;
+  const staffList = (state && Array.isArray(state.staff)) ? state.staff : [];
+  return staffList.some(s =>
+    s && s.active !== false && isManagementStaff(s) &&
+    String(s.deviceId || "").trim().toUpperCase() === norm
+  );
+}
+
+function isCurrentDeviceSharedKiosk() {
+  return isSharedKioskDeviceId(getDeviceId());
+}
+
 function isCurrentDeviceAuthorized() {
   const cfg = normalizeSecurityConfig(state && state.securityConfig);
   if (!cfg.requireAuthorizedDevice) return true;
-  // In server-secured employee mode, authorizedDevices is hidden from public doGet(),
+  // In server-secured employee mode, authorizedDevices / sharedKioskDevices are hidden from public doGet(),
   // so let the server (kioskPunch) enforce the real allowlist instead of falsely blocking locally.
   if (serverSecureMode && !adminUnlocked) return true;
+  if (isCurrentDeviceSharedKiosk()) return true;
   return cfg.authorizedDevices.includes(getDeviceId());
 }
 
@@ -3722,7 +3742,41 @@ function updateSecurityUI() {
     const parts = [];
     if (mgmtNames.length) parts.push(`Management: ${mgmtNames.join(", ")}`);
     if (cfg.sharedKioskDevices.length) parts.push(`Counter IDs: ${cfg.sharedKioskDevices.join(", ")}`);
-    skListEl.textContent = parts.length ? parts.join(" · ") : "None yet";
+    if (typeof document.createElement === "function") {
+      skListEl.innerHTML = "";
+      if (mgmtNames.length) {
+        const mgmtSpan = document.createElement("div");
+        mgmtSpan.textContent = `Management: ${mgmtNames.join(", ")}`;
+        skListEl.appendChild(mgmtSpan);
+      }
+      if (cfg.sharedKioskDevices.length) {
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:4px;";
+        const lbl = document.createElement("span");
+        lbl.textContent = "Counter IDs:";
+        wrap.appendChild(lbl);
+        cfg.sharedKioskDevices.forEach(counterDev => {
+          const chip = document.createElement("span");
+          chip.style.cssText = "display:inline-flex; align-items:center; gap:4px; padding:1px 6px; border-radius:999px; background:var(--surface-2); border:1px solid var(--line); font-family:monospace; font-size:10.5px; color:var(--ink);";
+          const txt = document.createElement("span");
+          txt.textContent = counterDev;
+          const rem = document.createElement("button");
+          rem.type = "button";
+          rem.textContent = "×";
+          rem.title = `Remove ${counterDev} from Counter Kiosk Devices`;
+          rem.style.cssText = "border:none; background:transparent; color:var(--bad); font-weight:800; cursor:pointer; padding:0 2px; line-height:1; font-size:12px;";
+          rem.onclick = () => removeSharedKioskDevice(counterDev);
+          chip.appendChild(txt);
+          chip.appendChild(rem);
+          wrap.appendChild(chip);
+        });
+        skListEl.appendChild(wrap);
+      } else if (!mgmtNames.length) {
+        skListEl.textContent = "None yet";
+      }
+    } else {
+      skListEl.textContent = parts.length ? parts.join(" · ") : "None yet";
+    }
   }
 
   const reqDev = document.getElementById("secRequireDevice");
@@ -3754,6 +3808,9 @@ function updateSecurityUI() {
     if (scannedQrToken) {
       qrBadge.className = "qr-status-pill ok";
       qrBadge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>${escapeHtml(state.kioskOutlet)} Outlet QR verified — ready to punch</span>`;
+    } else if ((!serverSecureMode || adminUnlocked) && isCurrentDeviceSharedKiosk()) {
+      qrBadge.className = "qr-status-pill ok";
+      qrBadge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Management / Counter Kiosk — QR scan optional for all staff</span>`;
     } else if (cfg.requireQrScan) {
       qrBadge.className = "qr-status-pill warn";
       qrBadge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/></svg><span>Scan the ${escapeHtml(state.kioskOutlet)} QR code at counter to punch.</span>`;
@@ -3908,7 +3965,27 @@ function addSharedKioskDevice() {
   state.securityConfig = cfg;
   if (input) input.value = "";
   pushSecurityConfigToSheet();
-  showMsg("securityConfigMsg", "ok", `Added ${raw} as a Management / Counter Kiosk device for No-Phone staff.`);
+  showMsg("securityConfigMsg", "ok", `Added ${raw} as a universal Management / Counter Kiosk device for all active staff.`);
+}
+
+function addCurrentSharedKioskDevice() {
+  const id = getDeviceId();
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  if (!cfg.sharedKioskDevices.includes(id)) cfg.sharedKioskDevices.push(id);
+  if (!cfg.authorizedDevices.includes(id)) cfg.authorizedDevices.push(id);
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "ok", `Set this device (${id}) as a universal Counter Kiosk for all active staff.`);
+}
+
+function removeSharedKioskDevice(devId) {
+  const norm = String(devId || "").trim().toUpperCase();
+  if (!norm) return;
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  cfg.sharedKioskDevices = cfg.sharedKioskDevices.filter(x => x !== norm);
+  state.securityConfig = cfg;
+  pushSecurityConfigToSheet();
+  showMsg("securityConfigMsg", "warn", `Removed ${norm} from Counter Kiosk Devices.`);
 }
 
 function copyKioskDeviceId() {
@@ -4154,8 +4231,8 @@ function handlePunch(type, forceConfirm, geoInfo) {
   const outlet = state.kioskOutlet;
 
   // Guard 0b: Outlet QR Code verification
-  // In server-secured employee mode, let the server verify QR so No-Phone staff punching via Management/Counter Kiosk aren't falsely blocked locally.
-  if (cfg.requireQrScan && !serverSecureMode) {
+  // In server-secured employee mode, let the server verify QR so Management/Counter Kiosk devices aren't falsely blocked locally.
+  if (cfg.requireQrScan && !serverSecureMode && !isCurrentDeviceSharedKiosk()) {
     if (!scannedQrToken) {
       showMsg("kioskMsg", "err", `Please scan the ${outlet} QR code at the counter to punch.`);
       return;
@@ -4282,9 +4359,12 @@ function handlePunch(type, forceConfirm, geoInfo) {
   const nowIso = new Date().toISOString();
   const deviceId = getDeviceId();
   const normDevId = String(deviceId || "").trim().toUpperCase();
+  const isSharedKioskDev = isCurrentDeviceSharedKiosk();
+  const stAssignedDev = String(st.deviceId || "").trim().toUpperCase();
 
   // Guard 0e: Reverse device ownership & 1 phone = 1 employee per day (blocks marking another staff's IN/OUT)
-  if (normDevId) {
+  // Universal exception: Management / Counter Kiosk devices can punch any active employee
+  if (normDevId && !isSharedKioskDev) {
     const otherOwner = state.staff.find(s =>
       s.id !== st.id && s.active !== false && String(s.deviceId || "").trim().toUpperCase() === normDevId
     );
@@ -4338,10 +4418,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
   }
 
   // Guard 2b: Check-Out must come from the exact same phone used for Check-In
-  if (type === "OUT" && targetRec) {
+  // (Universal exception: any Management / Counter Kiosk device can Check-Out across phones/counters)
+  if (type === "OUT" && targetRec && !isSharedKioskDev) {
     const inDevId = String(targetRec.DeviceID || "").trim().toUpperCase();
     if (inDevId && normDevId !== inDevId) {
-      showMsg("kioskMsg", "err", `CHECK OUT blocked: ${st.name} checked IN from a different phone (${inDevId}). Use the same phone or ask Admin.`);
+      showMsg("kioskMsg", "err", `CHECK OUT blocked: ${st.name} checked IN from a different phone (${inDevId}). Use the same phone or a Counter/Management device.`);
       clearPin();
       return;
     }
@@ -4354,6 +4435,12 @@ function handlePunch(type, forceConfirm, geoInfo) {
     return;
   }
 
+  const isSharedKioskTag = Boolean(
+    isSharedKioskDev && (
+      (normDevId && normDevId !== stAssignedDev) ||
+      (type === "OUT" && targetRec && targetRec.DeviceID && String(targetRec.DeviceID).trim().toUpperCase() !== normDevId)
+    )
+  );
   const lateCutoff = getLateCutoff(st);
   if (!targetRec) {
     const status = type === "IN"
@@ -4374,7 +4461,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
       DeviceID: deviceId,
       ClientTimeISO: nowIso,
       GeoNote: geoNote,
-      AuditFlag: "",
+      AuditFlag: isSharedKioskTag ? "SHARED_KIOSK" : "",
       UpdatedAt: nowIso
     };
     state.attendance.unshift(targetRec);
@@ -4385,6 +4472,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
     targetRec.DeviceID = (type === "OUT" && targetRec.DeviceID) ? String(targetRec.DeviceID).trim().toUpperCase() : deviceId;
     targetRec.ClientTimeISO = nowIso;
     if (geoNote) targetRec.GeoNote = geoNote;
+    if (isSharedKioskTag) {
+      const existingFlags = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+      if (!existingFlags.includes("SHARED_KIOSK")) existingFlags.push("SHARED_KIOSK");
+      targetRec.AuditFlag = existingFlags.join(",");
+    }
     targetRec.UpdatedAt = nowIso;
 
     if (type === "IN") {
@@ -5630,7 +5722,7 @@ function renderStaffTable() {
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" data-action="open-bank" data-idx="${i}" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
-      <td style="text-align:center;"><input id="skiosk_${i}" type="checkbox" ${st.kioskOnly ? "checked" : ""} title="No smartphone — allowed to punch via Management / Counter Kiosk" /></td>
+      <td style="text-align:center;"><input id="skiosk_${i}" type="checkbox" ${st.kioskOnly ? "checked" : ""} title="No smartphone — always punches via Management / Counter Kiosk (all active staff can also use Counter Kiosk with their PIN)" /></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td style="white-space:nowrap;">
         <button type="button" class="btn btn-primary btn-sm" data-action="save-staff" data-idx="${i}">Save</button>
