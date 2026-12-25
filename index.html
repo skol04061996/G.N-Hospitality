@@ -2041,16 +2041,17 @@
               </div>
               <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Cloud 9 GPS</div>
               <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin-bottom:8px;">
-                <input id="geoC9Lat" type="text" placeholder="Lat" style="font-size:12px; padding:6px;" />
-                <input id="geoC9Lng" type="text" placeholder="Lng" style="font-size:12px; padding:6px;" />
+                <input id="geoC9Lat" type="text" placeholder="Lat (or paste Lat, Lng)" style="font-size:12px; padding:6px;" oninput="autofillOutletCoords('Cloud 9', this)" />
+                <input id="geoC9Lng" type="text" placeholder="Lng" style="font-size:12px; padding:6px;" oninput="autofillOutletCoords('Cloud 9', this)" />
                 <button type="button" class="btn btn-secondary btn-sm" onclick="captureOutletGps('Cloud 9')">Use GPS</button>
               </div>
               <div style="font-size:11px; font-weight:700; margin-bottom:4px;">Navras GPS</div>
               <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px;">
-                <input id="geoNvLat" type="text" placeholder="Lat" style="font-size:12px; padding:6px;" />
-                <input id="geoNvLng" type="text" placeholder="Lng" style="font-size:12px; padding:6px;" />
+                <input id="geoNvLat" type="text" placeholder="Lat (or paste Lat, Lng)" style="font-size:12px; padding:6px;" oninput="autofillOutletCoords('Navras', this)" />
+                <input id="geoNvLng" type="text" placeholder="Lng" style="font-size:12px; padding:6px;" oninput="autofillOutletCoords('Navras', this)" />
                 <button type="button" class="btn btn-secondary btn-sm" onclick="captureOutletGps('Navras')">Use GPS</button>
               </div>
+              <div style="font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4;">Tip: Tap <strong>Use GPS</strong> (auto-uses Wi-Fi/Network indoors) or paste Google Maps coordinates / link into Lat.</div>
             </div>
           </div>
 
@@ -3899,6 +3900,40 @@ function pushSecurityConfigToSheet() {
   });
 }
 
+function parseLatLngPair(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  let m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) ||
+    s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/) ||
+    s.match(/[?&](?:q|ll|query|center)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i) ||
+    s.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;|/\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat: lat.toFixed(6), lng: lng.toFixed(6) };
+}
+
+function autofillOutletCoords(outlet, sourceEl) {
+  const latEl = document.getElementById(outlet === "Cloud 9" ? "geoC9Lat" : "geoNvLat");
+  const lngEl = document.getElementById(outlet === "Cloud 9" ? "geoC9Lng" : "geoNvLng");
+  if (!latEl || !lngEl) return;
+  const raw = sourceEl ? sourceEl.value : (latEl.value || lngEl.value);
+  const pair = parseLatLngPair(raw);
+  if (pair) {
+    latEl.value = pair.lat;
+    lngEl.value = pair.lng;
+  }
+}
+
+function cleanSingleCoord(raw, min, max) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const n = Number(s);
+  if (!isFinite(n) || n < min || n > max) return null;
+  return String(n);
+}
+
 function saveSecurityConfig() {
   const cfg = normalizeSecurityConfig(state.securityConfig);
   const wantDeviceLock = Boolean(document.getElementById("secRequireDevice").checked);
@@ -3906,25 +3941,50 @@ function saveSecurityConfig() {
     showMsg("securityConfigMsg", "err", "Click 'Authorize This Device' first before turning on Device Lock, so you don't lock yourself out.");
     return;
   }
+  autofillOutletCoords("Cloud 9");
+  autofillOutletCoords("Navras");
+
+  const c9Lat = cleanSingleCoord(document.getElementById("geoC9Lat").value, -90, 90);
+  const c9Lng = cleanSingleCoord(document.getElementById("geoC9Lng").value, -180, 180);
+  const nvLat = cleanSingleCoord(document.getElementById("geoNvLat").value, -90, 90);
+  const nvLng = cleanSingleCoord(document.getElementById("geoNvLng").value, -180, 180);
+  if (c9Lat === null || c9Lng === null || (Boolean(c9Lat) !== Boolean(c9Lng))) {
+    showMsg("securityConfigMsg", "err", "Invalid Cloud 9 GPS coordinates. Enter valid Latitude (-90..90) and Longitude (-180..180), or leave both blank.");
+    return;
+  }
+  if (nvLat === null || nvLng === null || (Boolean(nvLat) !== Boolean(nvLng))) {
+    showMsg("securityConfigMsg", "err", "Invalid Navras GPS coordinates. Enter valid Latitude (-90..90) and Longitude (-180..180), or leave both blank.");
+    return;
+  }
+
   cfg.authorizedDevices = cfg.authorizedDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x));
   cfg.sharedKioskDevices = cfg.sharedKioskDevices.map(x => String(x || "").trim().toUpperCase()).filter(x => /^DEV-[A-Z0-9]{3,20}$/.test(x));
   cfg.requireAuthorizedDevice = wantDeviceLock;
   cfg.requireQrScan = Boolean(document.getElementById("secRequireQrScan").checked);
   cfg.requireGeofence = Boolean(document.getElementById("secRequireGeofence").checked);
   cfg.geofenceRadiusM = Math.max(20, Math.min(2000, Number(document.getElementById("secGeoRadius").value) || 100));
-  cfg.outlets["Cloud 9"].lat = document.getElementById("geoC9Lat").value.trim();
-  cfg.outlets["Cloud 9"].lng = document.getElementById("geoC9Lng").value.trim();
+  cfg.outlets["Cloud 9"].lat = c9Lat;
+  cfg.outlets["Cloud 9"].lng = c9Lng;
   if (!cfg.outlets["Cloud 9"].qrToken) cfg.outlets["Cloud 9"].qrToken = generateQrToken();
-  cfg.outlets["Navras"].lat = document.getElementById("geoNvLat").value.trim();
-  cfg.outlets["Navras"].lng = document.getElementById("geoNvLng").value.trim();
+  cfg.outlets["Navras"].lat = nvLat;
+  cfg.outlets["Navras"].lng = nvLng;
   if (!cfg.outlets["Navras"].qrToken) cfg.outlets["Navras"].qrToken = generateQrToken();
   if (cfg.requireGeofence) {
-    const c9Ok = cfg.outlets["Cloud 9"].lat !== "" && cfg.outlets["Cloud 9"].lng !== "";
-    const nvOk = cfg.outlets["Navras"].lat !== "" && cfg.outlets["Navras"].lng !== "";
+    const c9Ok = c9Lat !== "" && c9Lng !== "";
+    const nvOk = nvLat !== "" && nvLng !== "";
     if (!c9Ok && !nvOk) {
       showMsg("securityConfigMsg", "err", "Save GPS coordinates for Cloud 9 or Navras before enabling Geofencing.");
       return;
     }
+    state.securityConfig = cfg;
+    pushSecurityConfigToSheet();
+    if (!c9Ok || !nvOk) {
+      const missingOut = !c9Ok ? "Cloud 9" : "Navras";
+      showMsg("securityConfigMsg", "warn", `Security settings saved! Note: ${missingOut} GPS is still blank, so Geofencing is not enforced for ${missingOut}.`);
+      return;
+    }
+    showMsg("securityConfigMsg", "ok", "Security settings saved and queued for sync.");
+    return;
   }
   state.securityConfig = cfg;
   pushSecurityConfigToSheet();
@@ -4177,30 +4237,87 @@ function shareOutletQrLink(outlet) {
   showMsg("securityConfigMsg", "ok", `Opened share & copied ${outName} QR link.`);
 }
 
-function captureOutletGps(outlet) {
+function requestGeolocationOnce(options) {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      reject(new Error("GPS is not available on this device/browser."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+  });
+}
+
+async function getSmartCurrentPosition(onStatus, freshMaxAgeMs) {
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    throw new Error("GPS is not available on this device/browser.");
+  }
+  const pass1Age = typeof freshMaxAgeMs === "number" ? freshMaxAgeMs : 15000;
+  try {
+    return await requestGeolocationOnce({ enableHighAccuracy: true, timeout: 7000, maximumAge: pass1Age });
+  } catch (err1) {
+    if (err1 && err1.code === 1) {
+      throw new Error("Location permission denied. Allow Location in browser/app Settings and enable phone GPS.");
+    }
+    if (typeof onStatus === "function") {
+      onStatus("Satellite GPS slow indoors — using Wi-Fi / Network location...");
+    }
+    try {
+      return await requestGeolocationOnce({ enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 });
+    } catch (err2) {
+      if (err2 && err2.code === 1) {
+        throw new Error("Location permission denied. Allow Location in browser/app Settings and enable phone GPS.");
+      }
+      if (typeof onStatus === "function") {
+        onStatus("Checking last known phone location...");
+      }
+      try {
+        return await requestGeolocationOnce({ enableHighAccuracy: false, timeout: 7000, maximumAge: 180000 });
+      } catch (err3) {
+        if (err3 && err3.code === 1) {
+          throw new Error("Location permission denied. Allow Location in browser/app Settings and enable phone GPS.");
+        }
+        const reason = (err3 && err3.message) || (err2 && err2.message) || "GPS unavailable";
+        throw new Error(`${reason}. Turn ON Phone Location & Google Location Accuracy and try again.`);
+      }
+    }
+  }
+}
+
+async function captureOutletGps(outlet) {
   if (typeof navigator === "undefined" || !navigator.geolocation) {
     showMsg("securityConfigMsg", "err", "GPS is not available on this device/browser.");
     return;
   }
-  showMsg("securityConfigMsg", "warn", `Getting current GPS location for ${outlet}...`);
-  navigator.geolocation.getCurrentPosition(
-    pos => {
-      const lat = pos.coords.latitude.toFixed(6);
-      const lng = pos.coords.longitude.toFixed(6);
-      if (outlet === "Cloud 9") {
-        document.getElementById("geoC9Lat").value = lat;
-        document.getElementById("geoC9Lng").value = lng;
-      } else {
-        document.getElementById("geoNvLat").value = lat;
-        document.getElementById("geoNvLng").value = lng;
-      }
-      showMsg("securityConfigMsg", "ok", `${outlet} GPS captured (${lat}, ${lng}). Tap Save Security Settings.`);
-    },
-    err => {
-      showMsg("securityConfigMsg", "err", `Could not get GPS (${err.message || "permission denied"}). Allow Location permission and retry.`);
-    },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-  );
+  showMsg("securityConfigMsg", "warn", `Getting GPS location for ${outlet}...`);
+  try {
+    const pos = await getSmartCurrentPosition(msg => showMsg("securityConfigMsg", "warn", `${outlet}: ${msg}`), 0);
+    const lat = pos.coords.latitude.toFixed(6);
+    const lng = pos.coords.longitude.toFixed(6);
+    const acc = Math.round(Number(pos.coords.accuracy) || 0);
+    if (outlet === "Cloud 9") {
+      document.getElementById("geoC9Lat").value = lat;
+      document.getElementById("geoC9Lng").value = lng;
+    } else {
+      document.getElementById("geoNvLat").value = lat;
+      document.getElementById("geoNvLng").value = lng;
+    }
+    if (acc > 150) {
+      showMsg("securityConfigMsg", "warn", `Captured ${outlet} GPS (${lat}, ${lng}, accuracy ±${acc}m). For best accuracy, stand near doorway or paste Google Maps pin — then tap Save Security Settings.`);
+    } else {
+      showMsg("securityConfigMsg", "ok", `${outlet} GPS captured (${lat}, ${lng}${acc ? `, ±${acc}m` : ""}). Tap Save Security Settings.`);
+    }
+  } catch (err) {
+    showMsg("securityConfigMsg", "err", `Could not get GPS (${(err && err.message) || "permission denied"}).`);
+  }
+}
+
+let kioskGeoInFlight = false;
+function setKioskPunchButtonsBusy(busy) {
+  const locked = !isCurrentDeviceAuthorized();
+  const btnIn = document.getElementById("btnCheckIn");
+  const btnOut = document.getElementById("btnCheckOut");
+  if (btnIn) btnIn.disabled = Boolean(busy || locked);
+  if (btnOut) btnOut.disabled = Boolean(busy || locked);
 }
 
 function handlePunch(type, forceConfirm, geoInfo) {
@@ -4266,35 +4383,46 @@ function handlePunch(type, forceConfirm, geoInfo) {
     }
   }
 
-  // Guard 0d: GPS Geofencing check (async when enabled)
+  // Guard 0d: GPS Geofencing check (async with indoor Wi-Fi/Network fallback)
   const outletGeo = cfg.outlets && cfg.outlets[outlet];
   const needServerGeo = serverSecureMode && cfg.requireGeofence;
   const hasOutletGeo = needServerGeo || (cfg.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "");
   if (hasOutletGeo && !geoInfo) {
+    if (kioskGeoInFlight) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       showMsg("kioskMsg", "err", "GPS location is required to punch, but this device does not support location.");
       return;
     }
-    showMsg("kioskMsg", "warn", `Checking your GPS distance from ${outlet}...`);
-    navigator.geolocation.getCurrentPosition(
+    kioskGeoInFlight = true;
+    setKioskPunchButtonsBusy(true);
+    showMsg("kioskMsg", "warn", `Checking your location near ${outlet}...`);
+    getSmartCurrentPosition(
+      msg => showMsg("kioskMsg", "warn", msg),
+      15000
+    ).then(
       pos => {
+        kioskGeoInFlight = false;
+        setKioskPunchButtonsBusy(false);
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
+        const acc = Math.round(Number(pos.coords.accuracy) || 0);
         if (!serverSecureMode && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "") {
           const distM = calcDistanceMeters(lat, lng, Number(outletGeo.lat), Number(outletGeo.lng));
           if (distM > cfg.geofenceRadiusM) {
-            showMsg("kioskMsg", "err", `Too far from ${outlet}: ${distM}m away (allowed: ${cfg.geofenceRadiusM}m). Move closer to punch.`);
+            const accHint = acc > cfg.geofenceRadiusM ? ` (Phone GPS accuracy ±${acc}m — enable Google Location Accuracy or retry near a window)` : "";
+            showMsg("kioskMsg", "err", `Too far from ${outlet}: ${distM}m away (allowed: ${cfg.geofenceRadiusM}m). Move closer to punch.${accHint}`);
             return;
           }
-          handlePunch(type, forceConfirm, { distM, lat, lng });
+          handlePunch(type, forceConfirm, { distM, lat, lng, acc });
           return;
         }
-        handlePunch(type, forceConfirm, { lat, lng });
+        handlePunch(type, forceConfirm, { lat, lng, acc });
       },
       err => {
-        showMsg("kioskMsg", "err", `Location required for punch (${err.message || "permission denied"}). Enable GPS and try again.`);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+        kioskGeoInFlight = false;
+        setKioskPunchButtonsBusy(false);
+        showMsg("kioskMsg", "err", `Location required for punch (${(err && err.message) || "permission denied"}).`);
+      }
     );
     return;
   }
@@ -4324,7 +4452,12 @@ function handlePunch(type, forceConfirm, geoInfo) {
         clearKioskConfirm();
         clearPin();
         const refTag = data.refId ? ` (Ref: #${data.refId})` : "";
-        const errText = (data.error || res.reason || "Punch rejected by server.") + refTag;
+        const accVal = geoInfo && typeof geoInfo.acc === "number" ? geoInfo.acc : 0;
+        const rawErr = data.error || res.reason || "Punch rejected by server.";
+        const accHint = (/Too far/i.test(rawErr) && accVal > (cfg.geofenceRadiusM || 200))
+          ? ` (Phone GPS accuracy ±${accVal}m — enable Google Location Accuracy or retry near a window)`
+          : "";
+        const errText = rawErr + refTag + accHint;
         showMsg("kioskMsg", "err", errText);
         if (/not authorized/i.test(errText)) {
           const lb = document.getElementById("kioskDeviceLockBanner");
