@@ -313,9 +313,10 @@
     gap: 16px;
     align-items: start;
   }
+  .grid-2 > * { min-width: 0; }
   .kiosk-card { position: sticky; top: 72px; }
   @media (max-width: 960px) {
-    .grid-2 { grid-template-columns: 1fr; }
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
     .kiosk-card { position: static; }
   }
 
@@ -326,6 +327,7 @@
     border-radius: var(--radius-md);
     padding: 18px 20px;
     box-shadow: var(--shadow-card);
+    min-width: 0;
   }
   .card h2 {
     margin: 0 0 12px;
@@ -546,6 +548,7 @@
 
   /* Tables (clean StaffPay look) */
   .table-wrap {
+    max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
@@ -1182,7 +1185,7 @@
   /* Responsive Mobile (StaffPay fixed bottom nav for Admin!) */
   @media (max-width: 900px) {
     #viewAdmin > .card {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       min-height: 0;
     }
     #viewAdmin > .card > div:first-child {
@@ -2326,20 +2329,20 @@ const STANDARD_SHIFT_MINS = 540;
 const INITIAL_STAFF = [
   { id: "GNH-01", name: "Sukhendu Naskar", role: "HEAD CHEF", salary: "", pin: "", active: true },
   { id: "GNH-02", name: "Sandip Mukherjee", role: "Management", salary: "", pin: "", active: true },
-  { id: "GNH-03", name: "Susanta Majumder", role: "CHI CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-04", name: "Goutam Mirdya", role: "TAN CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-05", name: "Pradip Das", role: "IND COMMI", salary: "", pin: "", active: true },
-  { id: "GNH-06", name: "Somnath Soren", role: "TAN CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-07", name: "Rajeep Gurung", role: "CHI CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-08", name: "Nirmal Bar", role: "IND CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-09", name: "Shambhu Mahesh", role: "Tan Chef", salary: "", pin: "", active: true },
-  { id: "GNH-10", name: "Sohan Rai", role: "CHI HELPER", salary: "", pin: "", active: true },
-  { id: "GNH-11", name: "Pintu Mondal", role: "IND COMMI", salary: "", pin: "", active: true },
-  { id: "GNH-12", name: "Ranjit Chaudhury", role: "IND CHEF", salary: "", pin: "", active: true },
-  { id: "GNH-13", name: "Niher", role: "Ind Chef", salary: "", pin: "", active: true },
-  { id: "GNH-14", name: "Ujjal Majhi", role: "CAPTAIN", salary: "", pin: "", active: true },
-  { id: "GNH-15", name: "Ashim Sarkar", role: "CAPTAIN", salary: "", pin: "", active: true },
-  { id: "GNH-16", name: "Amit Ghosh", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-03", name: "Ranjit Chaudhury", role: "IND CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-04", name: "Ashim Sarkar", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-05", name: "Ujjal Majhi", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-06", name: "Amit Ghosh", role: "CAPTAIN", salary: "", pin: "", active: true },
+  { id: "GNH-07", name: "Molin Saikh", role: "SERVICE", salary: "", pin: "", active: true },
+  { id: "GNH-08", name: "Goutam Mirdya", role: "TAN CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-09", name: "Pradip Das", role: "IND COMMI", salary: "", pin: "", active: true },
+  { id: "GNH-10", name: "Somnath Soren", role: "TAN CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-11", name: "Rajeep Gurung", role: "CHI CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-12", name: "Nirmal Bar", role: "IND CHEF", salary: "", pin: "", active: true },
+  { id: "GNH-13", name: "Shambhu Mahesh", role: "Tan Chef", salary: "", pin: "", active: true },
+  { id: "GNH-14", name: "Sohan Rai", role: "CHI HELPER", salary: "", pin: "", active: true },
+  { id: "GNH-15", name: "Pintu Mondal", role: "IND COMMI", salary: "", pin: "", active: true },
+  { id: "GNH-16", name: "Niher", role: "Ind Chef", salary: "", pin: "", active: true },
   { id: "GNH-17", name: "Prittis Paul", role: "SERVICE", salary: "", pin: "", active: true },
   { id: "GNH-18", name: "Rubel Dutta", role: "SERVICE", salary: "", pin: "", active: true },
   { id: "GNH-19", name: "Sandip Munda", role: "RUNNAR", salary: "", pin: "", active: true },
