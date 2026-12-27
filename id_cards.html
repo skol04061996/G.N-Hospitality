@@ -9,6 +9,8 @@
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
 <link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <style>
   :root {
     --bg: #f5f6f8;
@@ -55,16 +57,22 @@
   }
   .brand-lockup { display: flex; align-items: center; gap: 10px; }
   .brand-mark {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
     border-radius: 9px;
-    background: var(--primary);
-    color: var(--primary-ink);
+    background: #fbf9f4;
+    border: 1.5px solid rgba(11, 90, 22, 0.25);
+    padding: 3px;
     display: grid;
     place-items: center;
-    font-size: 13px;
-    font-weight: 700;
+    overflow: hidden;
+  }
+  .brand-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
   header.topbar h1 { margin: 0; font-size: 15px; font-weight: 680; letter-spacing: -0.015em; }
   header.topbar p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
@@ -237,14 +245,39 @@
   .id-header {
     background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 100%);
     color: #fff;
-    padding: 24px 14px 14px;
+    padding: 22px 14px 13px;
     text-align: center;
     border-bottom: 4px solid #f59e0b;
+  }
+  .id-brand-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    max-width: 100%;
+  }
+  .id-logo-badge {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 7px;
+    background: #fbf9f4;
+    border: 1px solid rgba(253, 230, 138, 0.75);
+    padding: 2px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .id-logo-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
   .id-brand {
     font-size: 13px;
     font-weight: 800;
-    letter-spacing: 1.4px;
+    letter-spacing: 1.2px;
     text-transform: uppercase;
     color: #fde68a;
   }
@@ -434,7 +467,8 @@
       border: 0.25mm dashed #94a3b8;
       box-shadow: none;
     }
-    .id-header { padding: 5.5mm 3mm 3mm; border-bottom-width: 1mm; }
+    .id-header { padding: 5mm 3mm 3mm; border-bottom-width: 1mm; }
+    .id-logo-badge { width: 5.5mm; height: 5.5mm; flex: 0 0 5.5mm; border-radius: 1.5mm; padding: 0.4mm; }
     .id-brand { font-size: 8.5pt; }
     .id-outlet-pill { font-size: 6.5pt; padding: 0.8mm 2.5mm; margin-top: 1.5mm; }
     .id-body { padding: 3.5mm 3mm 2mm; }
@@ -457,7 +491,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand-lockup">
-      <div class="brand-mark" aria-hidden="true">GN</div>
+      <div class="brand-mark" aria-hidden="true"><img src="assets/logo-mark.png" alt="" /></div>
       <div>
         <h1>Staff ID Card Studio</h1>
         <p>Vertical Portrait Lanyard Cards (54 × 85.6 mm) · Cloud 9 &amp; Navras</p>
@@ -921,7 +955,10 @@ function renderCards() {
       <div class="id-card">
         ${showSlot ? '<div class="slot-punch"></div>' : ""}
         <div class="id-header">
-          <div class="id-brand">${escapeHtml(brand)}</div>
+          <div class="id-brand-row">
+            <span class="id-logo-badge"><img src="assets/logo-mark.png" alt="" /></span>
+            <div class="id-brand">${escapeHtml(brand)}</div>
+          </div>
           <div class="id-outlet-pill">STAFF IDENTITY CARD</div>
         </div>
         <div class="id-back-body">
@@ -975,7 +1012,10 @@ function renderCards() {
         <div class="id-card">
           ${showSlot ? '<div class="slot-punch"></div>' : ""}
           <div class="id-header">
-            <div class="id-brand">${escapeHtml(brand)}</div>
+            <div class="id-brand-row">
+              <span class="id-logo-badge"><img src="assets/logo-mark.png" alt="" /></span>
+              <div class="id-brand">${escapeHtml(brand)}</div>
+            </div>
             <div class="id-outlet-pill">${escapeHtml(outlet)}</div>
           </div>
           <div class="id-body">
@@ -1039,6 +1079,73 @@ function loadImgAsync(src) {
   });
 }
 
+let cachedLogoMarkPromise = null;
+function loadBrandLogoMark() {
+  if (!cachedLogoMarkPromise) cachedLogoMarkPromise = loadImgAsync("assets/logo-mark.png");
+  return cachedLogoMarkPromise;
+}
+
+async function drawCardHeader(ctx, W, brand, subtitle, usePill) {
+  const grad = ctx.createLinearGradient(0, 0, W, 220);
+  grad.addColorStop(0, "#0f172a");
+  grad.addColorStop(1, "#1e3a8a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, 210);
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(0, 210, W, 10);
+
+  if (cardCfg.showSlot !== false) {
+    drawRoundedRect(ctx, W / 2 - 52, 20, 104, 18, 9);
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  const logoImg = await loadBrandLogoMark();
+  ctx.font = "800 30px Arial, sans-serif";
+  const brandUpper = brand.toUpperCase();
+  const textW = Math.min(ctx.measureText(brandUpper).width, W - 136);
+  const badgeSize = logoImg ? 54 : 0;
+  const gap = logoImg ? 16 : 0;
+  const totalW = badgeSize + gap + textW;
+  const startX = (W - totalW) / 2;
+
+  if (logoImg) {
+    drawRoundedRect(ctx, startX, 52, badgeSize, badgeSize, 13);
+    ctx.fillStyle = "#fbf9f4";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(253, 230, 138, 0.8)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.drawImage(logoImg, startX + 5, 57, badgeSize - 10, badgeSize - 10);
+  }
+
+  ctx.textAlign = logoImg ? "left" : "center";
+  ctx.fillStyle = "#fde68a";
+  ctx.fillText(brandUpper, logoImg ? startX + badgeSize + gap : W / 2, 90, W - 136);
+  ctx.textAlign = "center";
+
+  const subUpper = String(subtitle || "").toUpperCase();
+  ctx.font = "800 22px Arial, sans-serif";
+  if (usePill) {
+    const pillW = Math.min(W - 80, ctx.measureText(subUpper).width + 54);
+    drawRoundedRect(ctx, (W - pillW) / 2, 122, pillW, 48, 24);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(subUpper, W / 2, 154, pillW - 24);
+  } else {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(subUpper, W / 2, 154, W - 48);
+  }
+}
+
 async function renderFrontCanvas(s) {
   const W = 648, H = 1027; // 54x85.6mm @ ~300 DPI
   const c = document.createElement("canvas");
@@ -1057,44 +1164,7 @@ async function renderFrontCanvas(s) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
-  // Header gradient
-  const grad = ctx.createLinearGradient(0, 0, W, 220);
-  grad.addColorStop(0, "#0f172a");
-  grad.addColorStop(1, "#1e3a8a");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, 210);
-
-  // Gold accent bar
-  ctx.fillStyle = "#f59e0b";
-  ctx.fillRect(0, 210, W, 10);
-
-  // Lanyard slot guide
-  if (cardCfg.showSlot !== false) {
-    drawRoundedRect(ctx, W / 2 - 52, 20, 104, 18, 9);
-    ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.5)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // Brand title
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#fde68a";
-  ctx.font = "800 31px Arial, sans-serif";
-  ctx.fillText(brand.toUpperCase(), W / 2, 92, W - 48);
-
-  // Outlet pill
-  ctx.font = "800 22px Arial, sans-serif";
-  const pillW = Math.min(W - 80, ctx.measureText(outlet.toUpperCase()).width + 54);
-  drawRoundedRect(ctx, (W - pillW) / 2, 122, pillW, 48, 24);
-  ctx.fillStyle = "rgba(255,255,255,0.16)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(outlet.toUpperCase(), W / 2, 154, pillW - 24);
+  await drawCardHeader(ctx, W, brand, outlet, true);
 
   // Photo box
   const pw = 280, ph = 314;
@@ -1188,7 +1258,7 @@ async function renderFrontCanvas(s) {
   return c;
 }
 
-function renderBackCanvas(s) {
+async function renderBackCanvas(s) {
   const W = 648, H = 1027;
   const c = document.createElement("canvas");
   c.width = W;
@@ -1203,28 +1273,7 @@ function renderBackCanvas(s) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
-  const grad = ctx.createLinearGradient(0, 0, W, 210);
-  grad.addColorStop(0, "#0f172a");
-  grad.addColorStop(1, "#1e3a8a");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, 210);
-  ctx.fillStyle = "#f59e0b";
-  ctx.fillRect(0, 210, W, 10);
-
-  if (cardCfg.showSlot !== false) {
-    drawRoundedRect(ctx, W / 2 - 52, 20, 104, 18, 9);
-    ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fill();
-  }
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#fde68a";
-  ctx.font = "800 31px Arial, sans-serif";
-  ctx.fillText(brand.toUpperCase(), W / 2, 92, W - 48);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 22px Arial, sans-serif";
-  ctx.fillText("STAFF IDENTITY CARD", W / 2, 152, W - 48);
+  await drawCardHeader(ctx, W, brand, "STAFF IDENTITY CARD", false);
 
   // Box 1: Cardholder
   drawRoundedRect(ctx, 44, 268, W - 88, 150, 18);
@@ -1303,7 +1352,7 @@ async function downloadCardPNG(staffId) {
   downloadCanvas(front, `ID_${s.id}_${safeName}_Front.png`);
   if (cardCfg.showBack !== false) {
     await new Promise(r => setTimeout(r, 450));
-    const back = renderBackCanvas(s);
+    const back = await renderBackCanvas(s);
     downloadCanvas(back, `ID_${s.id}_${safeName}_Back.png`);
   }
 }

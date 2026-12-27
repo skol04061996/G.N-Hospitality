@@ -9,6 +9,8 @@
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
 <link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <style>
   :root {
     --bg: #f5f6f8;
@@ -47,7 +49,10 @@
   header.sp-header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
   .sp-header-inner { max-width: 980px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 9px; background: #fbf9f4; border: 1.5px solid rgba(11, 90, 22, 0.25); padding: 3px; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .card-brand { display: inline-block; background: #fbf9f4; border: 1px solid rgba(200, 154, 75, 0.45); border-radius: 10px; padding: 8px 14px; margin-bottom: 12px; }
+  .card-brand img { height: 68px; width: auto; display: block; }
   .brand h1 { margin: 0; font-size: 15px; font-weight: 680; letter-spacing: -0.015em; }
   .brand p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
   .wrap { max-width: 980px; margin: 20px auto 0; padding: 0 20px 44px; }
@@ -79,7 +84,7 @@
 <header class="sp-header">
   <div class="sp-header-inner">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">GN</div>
+      <div class="brand-mark" aria-hidden="true"><img src="assets/logo-mark.png" alt="" /></div>
       <div>
         <h1>Outlet QR Codes</h1>
         <p>Print or display at Cloud 9 and Navras counters</p>
@@ -108,6 +113,7 @@
   </div>
   <div class="cards">
     <div class="card">
+      <div class="card-brand"><img src="assets/logo.png" alt="GN Hospitality — Restaurant &amp; Catering" /></div>
       <div class="outlet">CLOUD 9</div>
       <div class="hint">Scan to Check-In / Check-Out at Cloud 9</div>
       <div id="qrCloud9" class="qr-box"></div>
@@ -121,6 +127,7 @@
       <div id="urlLabel1" class="url-txt"></div>
     </div>
     <div class="card">
+      <div class="card-brand"><img src="assets/logo.png" alt="GN Hospitality — Restaurant &amp; Catering" /></div>
       <div class="outlet">NAVRAS</div>
       <div class="hint">Scan to Check-In / Check-Out at Navras</div>
       <div id="qrNavras" class="qr-box"></div>

@@ -9,6 +9,8 @@
 <link rel="manifest" href="attendance-manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
 <link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <style>
   /* StaffPay-inspired clean SaaS design system (Light + Automatic Dark Mode) */
   :root {
@@ -113,18 +115,23 @@
     flex: 0 1 auto;
   }
   .brand-mark {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
     border-radius: 9px;
-    background: var(--primary);
-    color: var(--primary-ink);
+    background: #fbf9f4;
+    border: 1.5px solid rgba(11, 90, 22, 0.25);
+    padding: 3px;
     display: grid;
     place-items: center;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
+    overflow: hidden;
     user-select: none;
+  }
+  .brand-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
   .brand-text { min-width: 0; }
   .brand-title-row {
@@ -1245,7 +1252,7 @@
   @media (max-width: 720px) {
     .header-inner { padding: 8px 12px; flex-wrap: wrap; gap: 6px; }
     .brand { flex: 1 1 auto; }
-    .brand-mark { width: 30px; height: 30px; flex: 0 0 30px; font-size: 11px; }
+    .brand-mark { width: 32px; height: 32px; flex: 0 0 32px; padding: 2px; }
     .brand h1 { font-size: 14px; }
     .brand p { font-size: 10.5px; }
     .header-right { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
@@ -1288,7 +1295,7 @@
 <header>
   <div class="header-inner">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true" onclick="onBrandMarkTap()" style="cursor:pointer;">GN</div>
+      <div class="brand-mark" aria-hidden="true" onclick="onBrandMarkTap()" style="cursor:pointer;"><img src="assets/logo-mark.png" alt="" /></div>
       <div class="brand-text">
         <div class="brand-title-row">
           <h1 id="brandTitle">GN Attendance</h1>
@@ -1477,7 +1484,7 @@
   <!-- ADMIN LOGIN -->
   <section id="viewAdminLogin" class="hidden">
     <div class="card" style="max-width:420px; margin:30px auto;">
-      <h2 id="adminLoginHeading" style="display:flex; align-items:center; gap:10px;"><span class="brand-mark" style="width:32px; height:32px; flex:0 0 32px;">GN</span><span class="i18n-lbl">Admin Portal Login</span></h2>
+      <h2 id="adminLoginHeading" style="display:flex; align-items:center; gap:10px;"><span class="brand-mark" style="width:32px; height:32px; flex:0 0 32px;"><img src="assets/logo-mark.png" alt="" /></span><span class="i18n-lbl">Admin Portal Login</span></h2>
       <p id="adminLoginSub" style="font-size:13px; color:var(--muted);">Enter Admin PIN to access Quick Roster, Logs, Staff Directory, Payroll &amp; Backups.</p>
       <div id="adminLoginFormWrap">
         <div class="field">
@@ -6319,9 +6326,12 @@ function openPayslipModal(staffId, month) {
   const box = document.getElementById("payslipContent");
   box.innerHTML = `<div class="slip">
     <div class="top">
-      <div>
-        <h2>GN HOSPITALITY</h2>
-        <div style="color:#5d6573;">Cloud 9 &amp; Navras</div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <img src="assets/logo-mark.png" alt="" style="width:44px; height:44px; object-fit:contain; flex:none;" />
+        <div>
+          <h2>GN HOSPITALITY</h2>
+          <div style="color:#5d6573;">Restaurant &amp; Catering · Cloud 9 &amp; Navras</div>
+        </div>
       </div>
       <div style="text-align:right;">
         <div style="font-weight:700; font-size:15px;">Salary Slip</div>
