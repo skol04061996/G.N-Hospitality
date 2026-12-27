@@ -104,17 +104,17 @@ const NOTICE_BOARD_ITEMS = [
   {
     id: "ntc-offer-roti-packing",
     type: "offer",
-    badge: "ZERO PACKING FEE",
+    badge: "NO EXTRA PACKING",
     outlet: "Both Kitchens",
     dateLabel: "Always On",
-    title: "No Packaging Charge on Roti & Naan",
+    title: "No Extra Packing Charge for Roti & Naan",
     description:
-      "Fresh Tandoori Roti, Naan & Naan Puri carry ₹0 packaging charges. Standard eco-pack rates apply only on other items: ₹7/item at Navras and ₹10/item at Cloud IX.",
+      "There is no extra packing charge for fresh Tandoori Roti, Naan & Naan Puri. Standard eco-pack rates apply only on other items: ₹7/item at Navras and ₹10/item at Cloud IX.",
     ctaLabel: "Browse Breads",
     ctaAction: "breads",
     ctaOutlet: "navras",
     shareText:
-      "Zero packaging fee on all Roti, Naan & Naan Puri at Cloud IX & Navras! Other items: ₹7 packing at Navras, ₹10 at Cloud IX. Order direct: https://gnhost.qd.je/#menu"
+      "No extra packing charge for Roti, Naan & Naan Puri at Cloud IX & Navras! Other items: ₹7 packing at Navras, ₹10 at Cloud IX. Order direct: https://gnhost.qd.je/#menu"
   },
   {
     id: "ntc-offer-qr-only",

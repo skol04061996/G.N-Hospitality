@@ -497,13 +497,45 @@ function calcOrderTotals(outletKey) {
   };
 }
 
+function getCategoryIconSvg(catId) {
+  const id = String(catId || "").toLowerCase();
+  if (id === "all") {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+  }
+  if (id.includes("tandoor")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.5 4.2-3 5.5-3 9.2a4.5 4.5 0 0 0 9 0c0-2.4-1.3-4.3-2.4-5.7-.3 1.7-1.1 2.7-2.2 3-.1-2.5-.5-4.7-1.4-6.5z"/><path d="M8.5 19.5a5 5 0 0 0 7 0"/></svg>';
+  }
+  if (id.includes("soup")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 5c0 1.5 1 2 1 3.5M14 4c0 1.5 1 2 1 3.5M6 20h12"/></svg>';
+  }
+  if (id.includes("bread") || id.includes("naan")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6"/><path d="M8 10.5h.01M12 13.5h.01M15.5 11h.01"/></svg>';
+  }
+  if (id.includes("salad")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
+  }
+  if (id.includes("mocktail") || id.includes("cocktail")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14l-7 9-7-9z"/><path d="M12 12v8M8 20h8"/></svg>';
+  }
+  if (id.includes("momo")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c0-5 4-9 9-9s9 4 9 9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 8c.6 1.5 1.8 2.5 3 2.5S14.4 9.5 15 8"/></svg>';
+  }
+  if (id.includes("breakfast")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v3M10 2v3M14 2v3"/></svg>';
+  }
+  if (id.includes("dessert")) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M12 7v4"/><path d="M12 4a1.5 1.5 0 0 1 0 3"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18M5 11a7 7 0 0 0 14 0"/><path d="M12 4v3M8 20h8"/></svg>';
+}
+
 function renderDeliveryProgressHtml(outletKey) {
   const t = calcOrderTotals(outletKey);
   const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
   if (deliveryState.mode !== "delivery") {
     const modeNote =
       deliveryState.mode === "pickup"
-        ? `Self-Pickup · ₹0 delivery fee · Packing ₹${packRate}/item (Roti & Naan FREE)`
+        ? `Self-Pickup · ₹0 delivery fee · Packing ₹${packRate}/item (No extra charge for Roti & Naan)`
         : "Dine-In Prebook · ₹0 delivery & ₹0 packing charges · Cocktails unlocked";
     return `<div class="delivery-meter unlocked"><strong>${modeNote}</strong><span>QR / UPI Payment Only</span></div>`;
   }
@@ -516,7 +548,7 @@ function renderDeliveryProgressHtml(outletKey) {
           <span>${fmtPrice(t.subtotal)} / ${fmtPrice(FREE_DELIVERY_THRESHOLD)}</span>
         </div>
         <div class="meter-track"><div class="meter-fill" style="width:100%;"></div></div>
-        <span class="meter-sub">Packing ₹${packRate}/item (Roti &amp; Naan FREE) · QR Payment Only</span>
+        <span class="meter-sub">Packing ₹${packRate}/item (No extra charge for Roti &amp; Naan) · QR Payment Only</span>
       </div>`;
   }
   return `
@@ -526,7 +558,7 @@ function renderDeliveryProgressHtml(outletKey) {
         <span>₹${FREE_DELIVERY_THRESHOLD} min for free</span>
       </div>
       <div class="meter-track"><div class="meter-fill" style="width:${pct}%;"></div></div>
-      <span class="meter-sub">Under ₹350: ₹50 delivery · Packing ₹${packRate}/item (Roti &amp; Naan FREE) · QR Payment Only</span>
+      <span class="meter-sub">Under ₹350: ₹50 delivery · Packing ₹${packRate}/item (No extra charge for Roti &amp; Naan) · QR Payment Only</span>
     </div>`;
 }
 
@@ -588,11 +620,16 @@ function setOrderMode(mode) {
 function setMenuCategory(catId) {
   deliveryState.activeCategory = catId || "all";
   renderMenuItems();
-  document.querySelectorAll("#menuCatPills .pill-btn").forEach(btn => {
+  document.querySelectorAll("#menuCatPills .cat-chip").forEach(btn => {
     const match = btn.dataset.cat === deliveryState.activeCategory;
     btn.classList.toggle("active", match);
     btn.setAttribute("aria-pressed", String(match));
+    if (match && typeof btn.scrollIntoView === "function") {
+      try { btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (_) {}
+    }
   });
+  const showAllBtn = document.getElementById("btnResetCat");
+  if (showAllBtn) showAllBtn.classList.toggle("hidden", deliveryState.activeCategory === "all");
 }
 
 function toggleVegOnlyFilter(val) {
@@ -722,7 +759,7 @@ function renderMenuSection() {
       <div class="menu-outlet-meta">
         <div>
           <strong>${escapeHtml(catObj.brandTitle)}</strong>
-          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item (Roti &amp; Naan FREE)</strong></span>
+          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item (No extra charge for Roti &amp; Naan)</strong></span>
         </div>
         <div class="menu-contact-links">
           <a href="tel:${escapeHtml("+" + contact.whatsappE164)}" class="btn btn-outline btn-sm">${escapeHtml(contact.phoneDisplay)}</a>
@@ -733,20 +770,31 @@ function renderMenuSection() {
     `;
   }
 
-  // Category filter pills
+  // Category icon-card rail
   const pillsWrap = document.getElementById("menuCatPills");
   if (pillsWrap && catObj) {
+    const totalDishes = catObj.categories.reduce((s, c) => s + c.items.length, 0);
     const pills = [
-      `<button type="button" class="pill-btn ${deliveryState.activeCategory === "all" ? "active" : ""}" data-cat="all" aria-pressed="${deliveryState.activeCategory === "all"}">All Categories</button>`
+      `<button type="button" class="cat-chip ${deliveryState.activeCategory === "all" ? "active" : ""}" data-cat="all" aria-pressed="${deliveryState.activeCategory === "all"}">
+         <span class="cat-ico">${getCategoryIconSvg("all")}</span>
+         <span class="cat-name">All Dishes</span>
+         <span class="cat-cnt">${totalDishes}</span>
+       </button>`
     ];
     catObj.categories.forEach(cat => {
       const act = deliveryState.activeCategory === cat.id;
       pills.push(
-        `<button type="button" class="pill-btn ${act ? "active" : ""}" data-cat="${escapeHtml(cat.id)}" aria-pressed="${act}">${escapeHtml(cat.name)} (${cat.items.length})</button>`
+        `<button type="button" class="cat-chip ${act ? "active" : ""}" data-cat="${escapeHtml(cat.id)}" aria-pressed="${act}">
+           <span class="cat-ico">${getCategoryIconSvg(cat.id)}</span>
+           <span class="cat-name">${escapeHtml(cat.name)}</span>
+           <span class="cat-cnt">${cat.items.length}</span>
+         </button>`
       );
     });
     pillsWrap.innerHTML = pills.join("");
   }
+  const showAllBtn = document.getElementById("btnResetCat");
+  if (showAllBtn) showAllBtn.classList.toggle("hidden", deliveryState.activeCategory === "all");
 
   renderMenuItems();
   updateCartFloatingBar();
@@ -811,7 +859,7 @@ function renderMenuItems() {
 
       const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
       const packBadge = cat.noPacking
-        ? `<span class="nopack-tag">No Packing Fee</span>`
+        ? `<span class="nopack-tag">No extra packing charge</span>`
         : !item.barOnly && deliveryState.mode !== "prebook"
         ? `<span class="pack-fee-txt">+₹${packRate} pack</span>`
         : "";
@@ -842,8 +890,17 @@ function renderMenuItems() {
     blocks.push(`
       <div class="menu-cat-group">
         <div class="menu-cat-head">
-          <h3>${escapeHtml(cat.name)}</h3>
-          <span>${matched.length} item${matched.length === 1 ? "" : "s"}</span>
+          <div class="menu-cat-title-row">
+            <span class="cat-head-ico">${getCategoryIconSvg(cat.id)}</span>
+            <div>
+              <h3>${escapeHtml(cat.name)}</h3>
+              ${cat.noPacking ? `<small class="cat-head-note">No extra packing charge for this category</small>` : ""}
+            </div>
+          </div>
+          <div class="menu-cat-meta">
+            <span class="cat-head-count">${matched.length} item${matched.length === 1 ? "" : "s"}</span>
+            ${activeCat !== "all" ? `<button type="button" class="btn btn-outline btn-sm" onclick="setMenuCategory('all')">All Sections</button>` : ""}
+          </div>
         </div>
         <div class="menu-items-grid">${cards.join("")}</div>
       </div>
@@ -981,7 +1038,7 @@ function renderCartModal() {
           deliveryState.mode === "prebook"
             ? ""
             : noPack
-            ? " · No packing fee"
+            ? " · No extra packing charge"
             : ` · +₹${totals.packRate} packing`;
         return `
           <div class="cart-line">
@@ -1017,7 +1074,7 @@ function renderCartModal() {
       deliveryState.mode === "prebook"
         ? "₹0 (Dine-In)"
         : totals.packagingCharge === 0
-        ? "FREE (Roti & Naan)"
+        ? "₹0 (No extra charge for Roti & Naan)"
         : fmtPrice(totals.packagingCharge);
     const delLabel =
       deliveryState.mode !== "delivery"
@@ -1030,7 +1087,7 @@ function renderCartModal() {
       <div class="bill-row"><span>Fulfillment Mode</span><strong>${modeLabel}</strong></div>
       <div class="bill-row"><span>Payment Method</span><strong>${PAYMENT_METHOD_LABEL}</strong></div>
       <div class="bill-row"><span>Items Subtotal (${totals.itemCount})</span><span>${fmtPrice(totals.subtotal)}</span></div>
-      <div class="bill-row"><span>Packaging (${escapeHtml(contact.name)} ₹${totals.packRate}/item, Roti &amp; Naan Free)</span><span>${packLabel}</span></div>
+      <div class="bill-row"><span>Packaging (${escapeHtml(contact.name)} ₹${totals.packRate}/item · no extra charge for Roti &amp; Naan)</span><span>${packLabel}</span></div>
       <div class="bill-row"><span>Delivery Charge (₹50 under ₹350)</span><span>${delLabel}</span></div>
       <div class="bill-row"><span>GST (5% on Food + Packing)</span><span>${fmtPrice(totals.gst)}</span></div>
       <div class="bill-row total"><span>Total Payable (QR Payment)</span><strong>${fmtPrice(totals.total)}</strong></div>
@@ -1089,7 +1146,7 @@ function buildOrderTicketText(orderRef, outletKey, p, totals) {
   });
   lines.push("-------------------");
   lines.push(`Subtotal: ${fmtPrice(totals.subtotal)}`);
-  lines.push(`Packaging Charge (${contact.name} ₹${totals.packRate}/item, Roti & Naan Free): ${fmtPrice(totals.packagingCharge)}`);
+  lines.push(`Packaging Charge (${contact.name} ₹${totals.packRate}/item · no extra charge for Roti & Naan): ${fmtPrice(totals.packagingCharge)}`);
   if (deliveryState.mode === "delivery") {
     lines.push(`Delivery Charge: ${totals.deliveryCharge === 0 ? "FREE (Order ₹350+)" : fmtPrice(totals.deliveryCharge)}`);
   }
