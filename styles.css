@@ -1206,6 +1206,161 @@ section.section-alt {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
+.nye-spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 22px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 86% 14%, rgba(228, 185, 108, 0.24), transparent 40%),
+    linear-gradient(145deg, #071915 0%, #0d2236 56%, #132c1d 100%);
+  border: 1.5px solid rgba(228, 185, 108, 0.58);
+  box-shadow: var(--shadow-lg);
+  color: #f7f2e7;
+  align-items: start;
+}
+.nye-poster-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1.5px solid rgba(228, 185, 108, 0.65);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #08131f;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+.nye-poster-btn img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.25s ease;
+}
+.nye-poster-btn:hover img { transform: scale(1.025); }
+.nye-zoom-chip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(7, 19, 31, 0.88);
+  color: #ffe5a8;
+  border: 1px solid rgba(228, 185, 108, 0.55);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.nye-info-col { min-width: 0; display: grid; gap: 12px; }
+.nye-badges-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nye-badge-gold {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c89a4b, #e7c076);
+  color: #161108;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.nye-countdown {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(228, 185, 108, 0.45);
+  color: #ffe5a8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.nye-info-col h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.8vw, 31px);
+  line-height: 1.16;
+  color: #fff6dc;
+}
+.nye-sub { margin: 0; font-size: 14.5px; color: #d5e2dc; }
+.nye-sub strong { color: #ffe5a8; }
+.nye-highlights { display: flex; flex-wrap: wrap; gap: 7px; }
+.nye-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #eef5f1;
+}
+.nye-menu-details {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(228, 185, 108, 0.32);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.nye-menu-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #ffe5a8;
+  list-style-position: inside;
+}
+.nye-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 10px 0 8px;
+  font-size: 12px;
+  color: #cedbd5;
+}
+.nye-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.nye-sec-box {
+  background: rgba(7, 18, 28, 0.65);
+  border: 1px solid rgba(228, 185, 108, 0.25);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+}
+.nye-sec-box h4 {
+  margin: 0 0 6px;
+  color: #f3ce83;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.nye-dish-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+  color: #eef5f1;
+}
+.nye-dish-row:last-child { border-bottom: none; }
+.nye-prices { white-space: nowrap; display: inline-flex; gap: 6px; font-variant-numeric: tabular-nums; }
+.nye-prices b { color: #8af0ab; }
+.nye-prices s { color: #9db0a8; font-size: 11px; }
+.nye-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
+.nye-btn-ghost {
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+.nye-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
+@media (max-width: 980px) {
+  .nye-spotlight { grid-template-columns: minmax(0, 1fr); }
+  .nye-poster-btn { max-width: 300px; margin: 0 auto; }
+  .nye-sections-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .nye-spotlight { padding: 15px; }
+  .nye-sections-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .notice-board-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

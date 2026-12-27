@@ -35,7 +35,7 @@
 | `qr_generator.html` | Admin Only | Printable Outlet QR cards (requires `#c9=...&nv=...` secret tokens in URL `#` hash; responsive grid) |
 | `id_cards.html` | Admin Only | Printable vertical portrait Staff ID Card Studio (`54 × 85.6 mm` CR80 PDF/print & `300 DPI` PNG export, automatic Dark Mode) |
 | `qrcode.min.js` | Bundled Asset | Locally vendored `qrcodejs` 1.0.0 library (no external CDN dependency or URL-fragment exposure) |
-| `manifest.json`, `attendance-manifest.json` & `sw.js` | PWA Shell | Website & Attendance PWA manifests plus Service Worker (`gn-hosp-pwa-v44`, precached shell, excludes `?qr=` URLs from cache) |
+| `manifest.json`, `attendance-manifest.json` & `sw.js` | PWA Shell | Website & Attendance PWA manifests plus Service Worker (`gn-hosp-pwa-v45`, precached shell, excludes `?qr=` URLs from cache) |
 | `Code.gs` | Google Apps Script | Server-enforced backend controlling auth, IST timestamps, QR/GPS/Device checks, roster & audit log |
 | `android/` | Android Studio / CI | Native Android WebView Admin wrapper (`versionCode 12`, `versionName "1.1.1-beta"`) |
 | `.github/workflows/build-apk.yml` | GitHub Actions | SHA-pinned CI workflow building signed `GN-Attendance.apk` + `.sha256` to the `apk-latest` release |

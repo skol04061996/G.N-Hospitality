@@ -1,5 +1,90 @@
 /* Special Notice Board — Upcoming Events, Live Offers & Marketing Campaigns (G.N Hospitality Services) */
 
+const NYE_POSTER_EVENT = {
+  id: "ntc-spotlight-nye-2026",
+  posterSrc: "assets/nye-2026-poster.jpg",
+  posterAlt: "The Grand Countdown — New Year Eve @POI Midnight Celebration Menu poster with 15% Early Bird Discount until 29 Dec 2026 at 20:00 HRS",
+  deadlineIso: "2026-12-29T20:00:00+05:30",
+  badge: "FEATURED EVENT · 15% OFF",
+  title: "The Grand Countdown — New Year Eve @POI",
+  subtitle: "Midnight Celebration Menu · Early Bird Special Offer (15% Discount!)",
+  deadlineText: "Book by 29 Dec 2026 @ 20:00 HRS",
+  phoneDisplay: "+91 75968 27576",
+  whatsappE164: "917596827576",
+  shareText:
+    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE @POI! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full poster & menu: https://gnhost.qd.je/#notices",
+  sections: [
+    {
+      name: "1. Chaat GPT",
+      items: [{ name: "Papdi Chaat", eb: 69, spot: 79 }]
+    },
+    {
+      name: "2. Pahadon Se",
+      items: [
+        { name: "Veg Momo (5 Pcs)", eb: 79, spot: 91 },
+        { name: "Chicken Momo (5 Pcs)", eb: 89, spot: 102 },
+        { name: "Veg Noodles with Chilli Paneer (2 Pc)", eb: 139, spot: 160 },
+        { name: "Veg Noodles with Chilli Chicken (2 Pc)", eb: 149, spot: 171 }
+      ]
+    },
+    {
+      name: "3. Park Street Ke Kathi Roll",
+      items: [
+        { name: "Paneer Kathi Roll", eb: 99, spot: 114 },
+        { name: "Chicken Kathi Roll", eb: 99, spot: 114 }
+      ]
+    },
+    {
+      name: "4. Amritsari Chole Kulche",
+      items: [
+        { name: "Amritsari Chole Kulcha", eb: 109, spot: 125 },
+        { name: "Paneer Hariyali Kebab (4 Pcs)", eb: 129, spot: 148 }
+      ]
+    },
+    {
+      name: "5. Purane Dilli Ke Kebab & CFC",
+      items: [
+        { name: "Pyare Kebab (Chicken) (4 Pcs)", eb: 129, spot: 148 },
+        { name: "Hariyali Kebab (Chicken) (4 Pcs)", eb: 129, spot: 148 },
+        { name: "Crispy Fried Chicken (3 Pcs)", eb: 99, spot: 114 }
+      ]
+    },
+    {
+      name: "6. Kuch Meetha Ho Jaye",
+      items: [
+        { name: "Gulab Jamun (2 Pcs)", eb: 40, spot: 46 },
+        { name: "Gajar Ka Halwa", eb: 59, spot: 68 },
+        { name: "Ice Cream", eb: 39, spot: 45 },
+        { name: "Brownie with Hot Chocolate", eb: 69, spot: 79 }
+      ]
+    },
+    {
+      name: "7. Garam Chuski",
+      items: [
+        { name: "Tea", eb: 35, spot: 40 },
+        { name: "Coffee", eb: 45, spot: 52 },
+        { name: "Hot & Sour Soup", eb: 89, spot: 102 },
+        { name: "Chicken Lemon Coriander Soup", eb: 99, spot: 114 }
+      ]
+    },
+    {
+      name: "8. Rang-E-Sherbat",
+      items: [
+        { name: "Virgin Mojito", eb: 89, spot: 102 },
+        { name: "Mango Passion Cooler", eb: 89, spot: 102 },
+        { name: "Kala Khatta", eb: 89, spot: 102 }
+      ]
+    },
+    {
+      name: "9. Kolkata Dum Biryani",
+      items: [
+        { name: "Veg Biryani", eb: 99, spot: 114 },
+        { name: "Chicken Biryani", eb: 110, spot: 127 }
+      ]
+    }
+  ]
+};
+
 const NOTICE_BOARD_ITEMS = [
   {
     id: "ntc-offer-free-delivery",
@@ -191,7 +276,130 @@ async function copyNoticeCaption(noticeId) {
   }
 }
 
+function formatNyeCountdown() {
+  const diff = new Date(NYE_POSTER_EVENT.deadlineIso).getTime() - Date.now();
+  if (diff <= 0) return "On-The-Spot Menu Active";
+  const mins = Math.floor(diff / 60000);
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const remMins = mins % 60;
+  return days > 0
+    ? `Early Bird ends in ${days}d ${hours}h ${remMins}m`
+    : `Early Bird ends in ${hours}h ${remMins}m`;
+}
+
+function updateNyeCountdown() {
+  const el = document.getElementById("nyeCountdownPill");
+  if (el) el.textContent = formatNyeCountdown();
+}
+
+function openPosterLightbox(src, caption) {
+  const modal = document.getElementById("lightboxModal");
+  const lbImg = document.getElementById("lightboxImg");
+  const lbCap = document.getElementById("lightboxCaption");
+  if (!modal || !lbImg) return;
+  if (typeof lightboxItems !== "undefined") lightboxItems = [];
+  lbImg.src = src;
+  lbImg.alt = caption || "";
+  if (lbCap) lbCap.textContent = caption || "";
+  modal.classList.add("open");
+}
+
+function bookNyeEarlyBird() {
+  const msg = [
+    "*NEW YEAR EVE @POI — Early Bird Booking Request*",
+    "Offer: 15% Early Bird Discount (Book by 29 Dec 2026 @ 20:00 HRS)",
+    "Guest Name: ",
+    "Number of Guests: ",
+    "Preferred Items / Notes: "
+  ].join("\n");
+  const waUrl = `https://wa.me/${NYE_POSTER_EVENT.whatsappE164}?text=${encodeURIComponent(msg)}`;
+  if (typeof window !== "undefined" && window.open) {
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
+}
+
+function shareNyePoster() {
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(NYE_POSTER_EVENT.shareText)}`;
+  if (typeof window !== "undefined" && window.open) {
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
+}
+
+async function copyNyeCaption() {
+  const ok = typeof copyTextSafe === "function" ? await copyTextSafe(NYE_POSTER_EVENT.shareText) : false;
+  if (typeof showToast === "function") {
+    showToast(ok ? "New Year Eve campaign copied!" : "Copy blocked by browser");
+  }
+}
+
+function renderNoticeSpotlight() {
+  const spotWrap = document.getElementById("noticeSpotlight");
+  if (!spotWrap) return;
+  const shouldShow = activeNoticeFilter === "all" || activeNoticeFilter === "event" || activeNoticeFilter === "offer";
+  spotWrap.classList.toggle("hidden", !shouldShow);
+  if (!shouldShow) {
+    spotWrap.innerHTML = "";
+    return;
+  }
+
+  const sectionsHtml = NYE_POSTER_EVENT.sections
+    .map(sec => {
+      const rows = sec.items
+        .map(
+          it =>
+            `<div class="nye-dish-row"><span>${escapeHtml(it.name)}</span><span class="nye-prices"><b>₹${it.eb}</b><s>₹${it.spot}</s></span></div>`
+        )
+        .join("");
+      return `<div class="nye-sec-box"><h4>${escapeHtml(sec.name)}</h4>${rows}</div>`;
+    })
+    .join("");
+
+  spotWrap.innerHTML = `
+    <article class="nye-spotlight">
+      <div class="nye-poster-col">
+        <button type="button" class="nye-poster-btn" data-nye-action="view-poster" aria-label="View full New Year Eve @POI menu poster">
+          <img src="${escapeHtml(NYE_POSTER_EVENT.posterSrc)}" alt="${escapeHtml(NYE_POSTER_EVENT.posterAlt)}" width="900" height="1600" loading="lazy" />
+          <span class="nye-zoom-chip">Tap to Enlarge Poster</span>
+        </button>
+      </div>
+      <div class="nye-info-col">
+        <div class="nye-badges-row">
+          <span class="nye-badge-gold">${escapeHtml(NYE_POSTER_EVENT.badge)}</span>
+          <span id="nyeCountdownPill" class="nye-countdown">${escapeHtml(formatNyeCountdown())}</span>
+        </div>
+        <h3>${escapeHtml(NYE_POSTER_EVENT.title)}</h3>
+        <p class="nye-sub">${escapeHtml(NYE_POSTER_EVENT.subtitle)} · <strong>${escapeHtml(NYE_POSTER_EVENT.deadlineText)}</strong></p>
+
+        <div class="nye-highlights">
+          <span class="nye-chip">Chaat GPT</span>
+          <span class="nye-chip">Pahadon Se</span>
+          <span class="nye-chip">Park Street Kathi Rolls</span>
+          <span class="nye-chip">Amritsari Chole Kulche</span>
+          <span class="nye-chip">Purane Dilli Kebabs</span>
+          <span class="nye-chip">Kolkata Dum Biryani</span>
+        </div>
+
+        <details class="nye-menu-details">
+          <summary>View Full 9-Section Midnight Menu (Early Bird vs On The Spot)</summary>
+          <div class="nye-legend"><span><b>Bold</b> = Early Bird (-15%)</span><span><s>Struck</s> = On The Spot</span></div>
+          <div class="nye-sections-grid">${sectionsHtml}</div>
+        </details>
+
+        <div class="nye-actions">
+          <button type="button" class="btn btn-gold" data-nye-action="book">Book Early Bird (WhatsApp)</button>
+          <a href="tel:+${escapeHtml(NYE_POSTER_EVENT.whatsappE164)}" class="btn nye-btn-ghost">Call ${escapeHtml(NYE_POSTER_EVENT.phoneDisplay)}</a>
+          <button type="button" class="btn nye-btn-ghost" data-nye-action="view-poster">Full Poster</button>
+          <button type="button" class="btn nye-btn-ghost" data-nye-action="share">Share</button>
+          <button type="button" class="btn nye-btn-ghost" data-nye-action="copy">Copy</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
 function renderNoticeBoard() {
+  renderNoticeSpotlight();
   const grid = document.getElementById("noticeBoardGrid");
   if (!grid) return;
 
@@ -227,6 +435,26 @@ function renderNoticeBoard() {
 
 function initNoticeBoard() {
   renderNoticeBoard();
+  if (typeof setInterval === "function") {
+    setInterval(updateNyeCountdown, 60000);
+  }
+  const spotWrap = document.getElementById("noticeSpotlight");
+  if (spotWrap && spotWrap.addEventListener) {
+    spotWrap.addEventListener("click", e => {
+      const btn = e.target && typeof e.target.closest === "function" ? e.target.closest("[data-nye-action]") : null;
+      if (!btn) return;
+      const act = btn.dataset.nyeAction;
+      if (act === "view-poster") {
+        openPosterLightbox(NYE_POSTER_EVENT.posterSrc, `${NYE_POSTER_EVENT.title} — ${NYE_POSTER_EVENT.deadlineText}`);
+      } else if (act === "book") {
+        bookNyeEarlyBird();
+      } else if (act === "share") {
+        shareNyePoster();
+      } else if (act === "copy") {
+        copyNyeCaption();
+      }
+    });
+  }
   const grid = document.getElementById("noticeBoardGrid");
   if (grid && grid.addEventListener) {
     grid.addEventListener("click", e => {
