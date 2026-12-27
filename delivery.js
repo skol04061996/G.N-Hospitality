@@ -2,6 +2,10 @@
 
 const ORDER_STORAGE_KEY = "gnh_site_orders_v1";
 const CART_STORAGE_KEY = "gnh_site_cart_v1";
+const FREE_DELIVERY_THRESHOLD = 350;
+const DELIVERY_FEE_UNDER_THRESHOLD = 50;
+const PACKAGING_RATE_BY_OUTLET = { cloud9: 10, navras: 7 };
+const PAYMENT_METHOD_LABEL = "QR / UPI Payment Only";
 
 const OUTLET_CATALOGS = {
   cloud9: {
@@ -130,6 +134,7 @@ const OUTLET_CATALOGS = {
       {
         id: "c9-breads",
         name: "Breads",
+        noPacking: true,
         items: [
           { id: "c9-br1", name: "Plain Tandoori Roti", price: 25, diet: "veg" },
           { id: "c9-br2", name: "Butter Tandoori Roti", price: 35, diet: "veg" }
@@ -138,6 +143,7 @@ const OUTLET_CATALOGS = {
       {
         id: "c9-naan",
         name: "Naan",
+        noPacking: true,
         items: [
           { id: "c9-na1", name: "Plain Naan", price: 35, diet: "veg" },
           { id: "c9-na2", name: "Butter Naan", price: 45, diet: "veg" },
@@ -282,6 +288,7 @@ const OUTLET_CATALOGS = {
       {
         id: "nv-breads",
         name: "Breads / Roti / Naan",
+        noPacking: true,
         items: [
           { id: "nv-br1", name: "Butter Naan", price: 45, diet: "veg" },
           { id: "nv-br2", name: "Garlic Naan", price: 70, diet: "veg" },
@@ -425,7 +432,7 @@ function findMenuItem(outletKey, itemId) {
   if (!catObj) return null;
   for (const cat of catObj.categories) {
     const found = cat.items.find(it => it.id === itemId);
-    if (found) return { item: found, categoryName: cat.name };
+    if (found) return { item: found, categoryName: cat.name, noPacking: Boolean(cat.noPacking) };
   }
   return null;
 }
@@ -449,14 +456,78 @@ function getCartItemsList(outletKey) {
     .filter(row => row.qty > 0);
 }
 
+function isCartLineNoPacking(outletKey, row) {
+  if (typeof row.noPacking === "boolean") return row.noPacking;
+  const found = findMenuItem(outletKey, row.itemId);
+  return Boolean(found && found.noPacking);
+}
+
 function calcOrderTotals(outletKey) {
   const items = getCartItemsList(outletKey);
   const itemCount = items.reduce((sum, x) => sum + x.qty, 0);
   const subtotal = Math.round(items.reduce((sum, x) => sum + x.qty * x.price, 0) * 100) / 100;
-  const gst = Math.round(subtotal * 0.05 * 100) / 100;
-  const total = Math.round((subtotal + gst) * 100) / 100;
+  const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
+  const packingQty = deliveryState.mode === "prebook"
+    ? 0
+    : items.reduce((sum, x) => sum + (isCartLineNoPacking(outletKey, x) ? 0 : x.qty), 0);
+  const packagingCharge = Math.round(packingQty * packRate * 100) / 100;
+  const deliveryCharge =
+    deliveryState.mode === "delivery" && items.length > 0 && subtotal < FREE_DELIVERY_THRESHOLD
+      ? DELIVERY_FEE_UNDER_THRESHOLD
+      : 0;
+  const freeDeliveryRemaining =
+    deliveryState.mode === "delivery" && subtotal < FREE_DELIVERY_THRESHOLD
+      ? Math.round((FREE_DELIVERY_THRESHOLD - subtotal) * 100) / 100
+      : 0;
+  const gst = Math.round((subtotal + packagingCharge) * 0.05 * 100) / 100;
+  const total = Math.round((subtotal + packagingCharge + deliveryCharge + gst) * 100) / 100;
   const hasBarOnly = items.some(x => x.barOnly);
-  return { items, itemCount, subtotal, gst, total, hasBarOnly };
+  return {
+    items,
+    itemCount,
+    subtotal,
+    packRate,
+    packingQty,
+    packagingCharge,
+    deliveryCharge,
+    freeDeliveryRemaining,
+    gst,
+    total,
+    hasBarOnly
+  };
+}
+
+function renderDeliveryProgressHtml(outletKey) {
+  const t = calcOrderTotals(outletKey);
+  const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
+  if (deliveryState.mode !== "delivery") {
+    const modeNote =
+      deliveryState.mode === "pickup"
+        ? `Self-Pickup · ₹0 delivery fee · Packing ₹${packRate}/item (Roti & Naan FREE)`
+        : "Dine-In Prebook · ₹0 delivery & ₹0 packing charges · Cocktails unlocked";
+    return `<div class="delivery-meter unlocked"><strong>${modeNote}</strong><span>QR / UPI Payment Only</span></div>`;
+  }
+  const pct = Math.min(100, Math.round((t.subtotal / FREE_DELIVERY_THRESHOLD) * 100));
+  if (t.subtotal >= FREE_DELIVERY_THRESHOLD) {
+    return `
+      <div class="delivery-meter unlocked">
+        <div class="delivery-meter-top">
+          <strong>FREE Home Delivery Unlocked!</strong>
+          <span>${fmtPrice(t.subtotal)} / ${fmtPrice(FREE_DELIVERY_THRESHOLD)}</span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" style="width:100%;"></div></div>
+        <span class="meter-sub">Packing ₹${packRate}/item (Roti &amp; Naan FREE) · QR Payment Only</span>
+      </div>`;
+  }
+  return `
+    <div class="delivery-meter">
+      <div class="delivery-meter-top">
+        <strong>${t.itemCount ? `Add ${fmtPrice(t.freeDeliveryRemaining)} more for FREE Delivery` : `FREE Home Delivery on orders ${fmtPrice(FREE_DELIVERY_THRESHOLD)}+`}</strong>
+        <span>₹${FREE_DELIVERY_THRESHOLD} min for free</span>
+      </div>
+      <div class="meter-track"><div class="meter-fill" style="width:${pct}%;"></div></div>
+      <span class="meter-sub">Under ₹350: ₹50 delivery · Packing ₹${packRate}/item (Roti &amp; Naan FREE) · QR Payment Only</span>
+    </div>`;
 }
 
 function saveCartState() {
@@ -496,6 +567,7 @@ function selectMenuOutlet(outletKey, scrollToSection) {
   deliveryState.activeCategory = "all";
   saveCartState();
   renderMenuSection();
+  if (typeof updateCartFloatingBar === "function") updateCartFloatingBar();
   if (scrollToSection) {
     const sec = document.getElementById("menu");
     if (sec && typeof sec.scrollIntoView === "function") {
@@ -509,6 +581,7 @@ function setOrderMode(mode) {
   deliveryState.mode = mode;
   saveCartState();
   renderMenuSection();
+  if (typeof updateCartFloatingBar === "function") updateCartFloatingBar();
   renderCartModal();
 }
 
@@ -545,7 +618,7 @@ function selectMenuVariant(outletKey, itemId, vIdx) {
 function addItemToCart(outletKey, itemId) {
   const found = findMenuItem(outletKey, itemId);
   if (!found) return;
-  const { item, categoryName } = found;
+  const { item, categoryName, noPacking } = found;
   if (item.barOnly && deliveryState.mode !== "prebook") {
     showToast("Bar cocktails are available for Dine-In Prebook only.");
     return;
@@ -567,6 +640,7 @@ function addItemToCart(outletKey, itemId) {
       diet,
       category: categoryName,
       barOnly: Boolean(item.barOnly),
+      noPacking: Boolean(noPacking),
       qty: 1
     };
   }
@@ -640,20 +714,22 @@ function renderMenuSection() {
     btn.setAttribute("aria-pressed", String(active));
   });
 
-  // Update active outlet info banner
+  // Update active outlet info banner + live free-delivery progress meter
   const banner = document.getElementById("menuOutletBanner");
   if (banner && catObj) {
+    const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
     banner.innerHTML = `
       <div class="menu-outlet-meta">
         <div>
           <strong>${escapeHtml(catObj.brandTitle)}</strong>
-          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em></span>
+          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item (Roti &amp; Naan FREE)</strong></span>
         </div>
         <div class="menu-contact-links">
           <a href="tel:${escapeHtml("+" + contact.whatsappE164)}" class="btn btn-outline btn-sm">${escapeHtml(contact.phoneDisplay)}</a>
           <a href="mailto:${escapeHtml(contact.email)}" class="btn btn-outline btn-sm">${escapeHtml(contact.email)}</a>
         </div>
       </div>
+      ${renderDeliveryProgressHtml(outletKey)}
     `;
   }
 
@@ -733,6 +809,13 @@ function renderMenuItems() {
            </div>`
         : `<button type="button" class="btn btn-primary btn-sm" data-action="add-item" data-outlet="${escapeHtml(outletKey)}" data-item="${escapeHtml(item.id)}">+ Add</button>`;
 
+      const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
+      const packBadge = cat.noPacking
+        ? `<span class="nopack-tag">No Packing Fee</span>`
+        : !item.barOnly && deliveryState.mode !== "prebook"
+        ? `<span class="pack-fee-txt">+₹${packRate} pack</span>`
+        : "";
+
       return `
         <article class="menu-item-card">
           <div class="menu-item-top">
@@ -742,6 +825,7 @@ function renderMenuItems() {
                 <h4>${escapeHtml(item.name)}</h4>
                 ${item.tag ? `<span class="chef-tag">${escapeHtml(item.tag)}</span>` : ""}
                 ${item.barOnly ? `<span class="bar-tag">Silver Lining Bar</span>` : ""}
+                ${packBadge}
               </div>
             </div>
             <div class="menu-item-price">${fmtPrice(dispPrice)}</div>
@@ -892,13 +976,20 @@ function renderCartModal() {
     listWrap.innerHTML = totals.items
       .map(row => {
         const label = row.variant ? `${row.name} (${row.variant})` : row.name;
+        const noPack = isCartLineNoPacking(outletKey, row);
+        const packNote =
+          deliveryState.mode === "prebook"
+            ? ""
+            : noPack
+            ? " · No packing fee"
+            : ` · +₹${totals.packRate} packing`;
         return `
           <div class="cart-line">
             <div class="cart-line-info">
               ${renderDietBadge(row.diet)}
               <div>
                 <strong>${escapeHtml(label)}</strong>
-                <span>${fmtPrice(row.price)} each${row.barOnly ? " · Bar Only" : ""}</span>
+                <span>${fmtPrice(row.price)} each${row.barOnly ? " · Bar Only" : ""}${packNote}</span>
               </div>
             </div>
             <div class="cart-line-actions">
@@ -922,11 +1013,27 @@ function renderCartModal() {
         : deliveryState.mode === "pickup"
         ? "Self-Pickup Counter"
         : "Dine-In Prebook";
+    const packLabel =
+      deliveryState.mode === "prebook"
+        ? "₹0 (Dine-In)"
+        : totals.packagingCharge === 0
+        ? "FREE (Roti & Naan)"
+        : fmtPrice(totals.packagingCharge);
+    const delLabel =
+      deliveryState.mode !== "delivery"
+        ? "₹0 (No delivery)"
+        : totals.deliveryCharge === 0
+        ? "FREE (₹350+)"
+        : fmtPrice(totals.deliveryCharge);
     billWrap.innerHTML = `
+      ${renderDeliveryProgressHtml(outletKey)}
       <div class="bill-row"><span>Fulfillment Mode</span><strong>${modeLabel}</strong></div>
+      <div class="bill-row"><span>Payment Method</span><strong>${PAYMENT_METHOD_LABEL}</strong></div>
       <div class="bill-row"><span>Items Subtotal (${totals.itemCount})</span><span>${fmtPrice(totals.subtotal)}</span></div>
-      <div class="bill-row"><span>GST (+5% GST Applicable)</span><span>${fmtPrice(totals.gst)}</span></div>
-      <div class="bill-row total"><span>Total Payable</span><strong>${fmtPrice(totals.total)}</strong></div>
+      <div class="bill-row"><span>Packaging (${escapeHtml(contact.name)} ₹${totals.packRate}/item, Roti &amp; Naan Free)</span><span>${packLabel}</span></div>
+      <div class="bill-row"><span>Delivery Charge (₹50 under ₹350)</span><span>${delLabel}</span></div>
+      <div class="bill-row"><span>GST (5% on Food + Packing)</span><span>${fmtPrice(totals.gst)}</span></div>
+      <div class="bill-row total"><span>Total Payable (QR Payment)</span><strong>${fmtPrice(totals.total)}</strong></div>
     `;
   }
 }
@@ -936,7 +1043,7 @@ function collectDeliveryPayload() {
   const phone = (document.getElementById("delPhone")?.value || "").trim();
   const address = (document.getElementById("delAddress")?.value || "").trim();
   const landmark = (document.getElementById("delLandmark")?.value || "").trim();
-  const payment = (document.getElementById("delPayment")?.value || "Cash on Delivery").trim();
+  const payment = PAYMENT_METHOD_LABEL;
   const slot = (document.getElementById("delTiming")?.value || "ASAP (35-45 mins)").trim();
   const notes = (document.getElementById("delNotes")?.value || "").trim();
   return { name, phone, address, landmark, payment, slot, notes };
@@ -982,8 +1089,13 @@ function buildOrderTicketText(orderRef, outletKey, p, totals) {
   });
   lines.push("-------------------");
   lines.push(`Subtotal: ${fmtPrice(totals.subtotal)}`);
+  lines.push(`Packaging Charge (${contact.name} ₹${totals.packRate}/item, Roti & Naan Free): ${fmtPrice(totals.packagingCharge)}`);
+  if (deliveryState.mode === "delivery") {
+    lines.push(`Delivery Charge: ${totals.deliveryCharge === 0 ? "FREE (Order ₹350+)" : fmtPrice(totals.deliveryCharge)}`);
+  }
   lines.push(`+5% GST: ${fmtPrice(totals.gst)}`);
-  lines.push(`*Total Payable: ${fmtPrice(totals.total)}*`);
+  lines.push(`*Total Payable (QR Payment): ${fmtPrice(totals.total)}*`);
+  lines.push("Payment Note: Please share official outlet QR code for payment.");
   if (p.notes) lines.push(`Cooking Notes: ${p.notes}`);
   return lines.join("\n");
 }
@@ -1037,6 +1149,8 @@ async function submitDeliveryOrder(channel) {
         ...p,
         items: totals.items,
         subtotal: totals.subtotal,
+        packagingCharge: totals.packagingCharge,
+        deliveryCharge: totals.deliveryCharge,
         gst: totals.gst,
         total: totals.total
       })
@@ -1081,6 +1195,7 @@ async function submitDeliveryOrder(channel) {
 function initDeliverySystem() {
   loadCartState();
   renderMenuSection();
+  if (typeof updateCartFloatingBar === "function") updateCartFloatingBar();
 
   const pillsWrap = document.getElementById("menuCatPills");
   if (pillsWrap && pillsWrap.addEventListener) {

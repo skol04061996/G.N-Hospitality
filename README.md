@@ -29,13 +29,13 @@
 
 | File / Folder | Audience | Purpose |
 | :--- | :--- | :--- |
-| `index.html`, `styles.css`, `app.js`, `delivery.js` | Customers & Visitors | Pure customer-facing **G.N Hospitality Services** website (**Cloud 9**, **Navras**, full digital menus, direct delivery/pickup/prebook ordering with `+5% GST`, banquets, booking & FAQ) with zero visible attendance links; `<head>` silently forwards legacy `?qr=` / `?outlet=` / `?admin=1` links to `attendance.html` |
+| `index.html`, `styles.css`, `app.js`, `delivery.js`, `notices.js` | Customers & Visitors | Pure customer-facing **G.N Hospitality Services** website (**Cloud 9**, **Navras**, emerald-gold promo ticker, Notice Board for Events/Offers/Marketing Campaigns, full digital menus, direct delivery/pickup/prebook ordering with ₹50 delivery under ₹350, ₹0 Roti/Naan packing, ₹7 Navras / ₹10 Cloud 9 packing, `+5% GST`, and QR-only payment) with zero visible attendance links; `<head>` silently forwards legacy `?qr=` / `?outlet=` / `?admin=1` links to `attendance.html` |
 | `attendance.html` | Employees (via Outlet QR) / Admin | PIN Check-In / Check-Out Kiosk & Admin Control Center (`EN` / `বাংলা` / `हिन्दी`, StaffPay light/dark UI) |
 | `admin.html` | Admin Only | Private launcher redirecting to `attendance.html?admin=1` |
 | `qr_generator.html` | Admin Only | Printable Outlet QR cards (requires `#c9=...&nv=...` secret tokens in URL `#` hash; responsive grid) |
 | `id_cards.html` | Admin Only | Printable vertical portrait Staff ID Card Studio (`54 × 85.6 mm` CR80 PDF/print & `300 DPI` PNG export, automatic Dark Mode) |
 | `qrcode.min.js` | Bundled Asset | Locally vendored `qrcodejs` 1.0.0 library (no external CDN dependency or URL-fragment exposure) |
-| `manifest.json`, `attendance-manifest.json` & `sw.js` | PWA Shell | Website & Attendance PWA manifests plus Service Worker (`gn-hosp-pwa-v43`, precached shell, excludes `?qr=` URLs from cache) |
+| `manifest.json`, `attendance-manifest.json` & `sw.js` | PWA Shell | Website & Attendance PWA manifests plus Service Worker (`gn-hosp-pwa-v44`, precached shell, excludes `?qr=` URLs from cache) |
 | `Code.gs` | Google Apps Script | Server-enforced backend controlling auth, IST timestamps, QR/GPS/Device checks, roster & audit log |
 | `android/` | Android Studio / CI | Native Android WebView Admin wrapper (`versionCode 12`, `versionName "1.1.1-beta"`) |
 | `.github/workflows/build-apk.yml` | GitHub Actions | SHA-pinned CI workflow building signed `GN-Attendance.apk` + `.sha256` to the `apk-latest` release |

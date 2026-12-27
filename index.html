@@ -7,7 +7,7 @@
 <title>G.N Hospitality Services — Cloud 9, Navras &amp; Banquets</title>
 <meta name="description" content="G.N Hospitality Services: signature dining at Cloud 9 and Navras, wedding and corporate banquet halls, and bespoke catering." />
 <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#1a335a" />
+<meta name="theme-color" content="#0b5a16" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -28,6 +28,20 @@ try {
 <body>
 <a href="#mainContent" class="skip-link">Skip to main content</a>
 
+<!-- Live Promo & Delivery Highlights Ticker -->
+<div class="promo-ticker" role="region" aria-label="Offers and updates">
+  <div class="promo-ticker-track">
+    <span><span class="ticker-dot">✦</span> FREE Home Delivery on Orders ₹350+ (₹50 under ₹350)</span>
+    <span><span class="ticker-dot">✦</span> Zero Packing Fee on Roti &amp; Naan (Cloud 9 ₹10 · Navras ₹7 others)</span>
+    <span><span class="ticker-dot">✦</span> QR / UPI Payment Only · Instant Direct Dispatch</span>
+    <a href="#notices">View Offers, Events &amp; Campaign Board →</a>
+    <span><span class="ticker-dot">✦</span> FREE Home Delivery on Orders ₹350+ (₹50 under ₹350)</span>
+    <span><span class="ticker-dot">✦</span> Zero Packing Fee on Roti &amp; Naan (Cloud 9 ₹10 · Navras ₹7 others)</span>
+    <span><span class="ticker-dot">✦</span> QR / UPI Payment Only · Instant Direct Dispatch</span>
+    <a href="#notices">View Offers, Events &amp; Campaign Board →</a>
+  </div>
+</div>
+
 <!-- Sticky Navigation Header -->
 <header class="site-header">
   <div class="container header-inner">
@@ -41,10 +55,10 @@ try {
 
     <nav class="desktop-nav" aria-label="Primary Navigation">
       <a href="#outlets">Outlets</a>
+      <a href="#notices">Offers &amp; Events</a>
       <a href="#menu">Menu &amp; Delivery</a>
-      <a href="#banquets">Banquets &amp; Catering</a>
+      <a href="#banquets">Banquets</a>
       <a href="#gallery">Gallery</a>
-      <a href="#reviews">Reviews</a>
       <a href="#faq">FAQ</a>
     </nav>
 
@@ -66,6 +80,7 @@ try {
   <div id="mobileDrawer" class="mobile-drawer hidden">
     <nav aria-label="Mobile Navigation">
       <a href="#outlets" onclick="toggleMobileMenu(false)">Outlets (Cloud 9 &amp; Navras)</a>
+      <a href="#notices" onclick="toggleMobileMenu(false)">Notice Board · Offers &amp; Events</a>
       <a href="#menu" onclick="toggleMobileMenu(false)">Menu &amp; Food Delivery</a>
       <a href="#banquets" onclick="toggleMobileMenu(false)">Banquets &amp; Catering</a>
       <a href="#gallery" onclick="toggleMobileMenu(false)">Gallery</a>
@@ -81,22 +96,28 @@ try {
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <div class="eyebrow">Dining · Venues · Event Hospitality</div>
-        <h2>Warm Hospitality Across Signature Dining &amp; Celebrations.</h2>
+        <div class="eyebrow"><span class="live-pulse" aria-hidden="true"></span>Open for Direct Delivery &amp; 2027 Celebrations</div>
+        <h2>Fresh From Cloud IX &amp; Navras — Straight to Your Door.</h2>
         <p class="hero-lead">
-          Welcome to <strong>G.N Hospitality Services</strong> — crafted dining experiences at
-          <strong>Cloud 9</strong> and <strong>Navras</strong> alongside wedding banquet halls, corporate hospitality, and bespoke outdoor catering.
+          Welcome to <strong>G.N Hospitality Services</strong> — enjoy restaurant-rate home delivery, signature lounge dining at
+          <strong>Cloud 9</strong> and <strong>Navras</strong>, wedding banquet halls, and bespoke catering with zero platform markups.
         </p>
+        <div class="hero-perks">
+          <span class="perk-chip gold">FREE Delivery ₹350+</span>
+          <span class="perk-chip">No Packing Fee: Roti &amp; Naan</span>
+          <span class="perk-chip">QR / UPI Payment Only</span>
+          <span class="perk-chip">Cloud 9 ₹10 · Navras ₹7 Pack</span>
+        </div>
         <div class="hero-ctas">
           <a href="#menu" class="btn btn-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-            Order Delivery / Menu
+            Order Food Delivery
           </a>
+          <a href="#notices" class="btn btn-gold">Offers &amp; Events Board</a>
           <a href="#book" class="btn btn-outline">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             Book Table / Event
           </a>
-          <a href="#banquets" class="btn btn-outline">Banquets &amp; Catering</a>
         </div>
         <div class="hero-metrics">
           <div>
@@ -189,6 +210,27 @@ try {
           </div>
         </article>
       </div>
+    </div>
+  </section>
+
+  <!-- Special Notice Board: Upcoming Events, Live Offers & Marketing Campaigns -->
+  <section id="notices" class="section notice-section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px;">Pinned Bulletin · Live Updates</div>
+          <h2>Events, Offers &amp; Campaign Notice Board</h2>
+          <p>Check active delivery offers, upcoming celebrations across Cloud IX &amp; Navras, and shareable marketing campaigns.</p>
+        </div>
+        <div class="filter-pills" style="margin-bottom:0;" role="group" aria-label="Filter notice board">
+          <button type="button" class="pill-btn active" data-notice-filter="all" aria-pressed="true" onclick="filterNotices('all')">All Notices</button>
+          <button type="button" class="pill-btn" data-notice-filter="offer" aria-pressed="false" onclick="filterNotices('offer')">Live Offers</button>
+          <button type="button" class="pill-btn" data-notice-filter="event" aria-pressed="false" onclick="filterNotices('event')">Upcoming Events</button>
+          <button type="button" class="pill-btn" data-notice-filter="campaign" aria-pressed="false" onclick="filterNotices('campaign')">Marketing Campaigns</button>
+        </div>
+      </div>
+
+      <div id="noticeBoardGrid" class="notice-board-grid"></div>
     </div>
   </section>
 
@@ -512,11 +554,11 @@ try {
 
           <div class="faq-item">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq5" onclick="toggleFaq(this)">
-              <span>How does direct home delivery &amp; pre-order work?</span>
+              <span>What are your delivery charges, packaging fees, and payment options?</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="faq5" class="faq-panel">
-              Select either Cloud 9 (+91 75968 27576) or Navras (+91 75968 37576) in the Menu section, add dishes to your basket, and send the itemized order ticket directly via WhatsApp or email with transparent +5% GST billing and zero third-party app markups.
+              Home delivery is <strong>FREE on orders ₹350+</strong> (flat ₹50 under ₹350). All <strong>Roti, Naan &amp; Naan Puri have ₹0 packaging charges</strong>; standard packing applies to other items (₹7/item at Navras, ₹10/item at Cloud IX), plus 5% GST. We accept <strong>QR / UPI Payment Only</strong> (no Cash on Delivery) — our outlet team shares the official QR code on WhatsApp when confirming your order.
             </div>
           </div>
         </div>
@@ -636,16 +678,21 @@ try {
             <label for="delAddress">Delivery Address (Flat / House / Street)</label>
             <textarea id="delAddress" rows="2" placeholder="Complete delivery address..." required></textarea>
           </div>
-          <div class="form-field">
+          <div class="form-field full">
             <label for="delLandmark">Landmark / Area</label>
             <input id="delLandmark" type="text" placeholder="Near gate / tower / road" />
           </div>
-          <div class="form-field">
-            <label for="delPayment">Payment Method</label>
-            <select id="delPayment">
-              <option value="Cash on Delivery">Cash on Delivery / Counter</option>
-              <option value="UPI on Delivery">UPI on Delivery / QR</option>
-            </select>
+          <div class="form-field full">
+            <input id="delPayment" type="hidden" value="QR / UPI Payment Only" />
+            <div class="qr-pay-box">
+              <div class="qr-pay-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h7"/></svg>
+              </div>
+              <div>
+                <strong>QR / UPI Payment Only (No Cash on Delivery)</strong>
+                <span>Send your order ticket on WhatsApp — the outlet team replies with the official payment QR code for quick confirmation.</span>
+              </div>
+            </div>
           </div>
           <div class="form-field full">
             <label for="delNotes">Cooking / Packing Instructions (Optional)</label>
@@ -682,5 +729,6 @@ try {
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 <script src="delivery.js"></script>
+<script src="notices.js"></script>
 </body>
 </html>
