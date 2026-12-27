@@ -41,6 +41,7 @@ try {
 
     <nav class="desktop-nav" aria-label="Primary Navigation">
       <a href="#outlets">Outlets</a>
+      <a href="#menu">Menu &amp; Delivery</a>
       <a href="#banquets">Banquets &amp; Catering</a>
       <a href="#gallery">Gallery</a>
       <a href="#reviews">Reviews</a>
@@ -52,7 +53,10 @@ try {
         <svg id="iconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
         <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <a href="#book" class="btn btn-primary btn-sm header-cta-desktop">Book Event / Table</a>
+      <button id="btnHeaderCart" type="button" class="btn btn-outline btn-sm" onclick="openCartModal()" aria-label="Open food order cart">
+        Cart (<span id="headerCartCount">0</span>)
+      </button>
+      <a href="#book" class="btn btn-primary btn-sm header-cta-desktop">Book Table</a>
       <button id="btnMobileMenu" type="button" class="icon-btn mobile-menu-btn" onclick="toggleMobileMenu()" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
@@ -62,6 +66,7 @@ try {
   <div id="mobileDrawer" class="mobile-drawer hidden">
     <nav aria-label="Mobile Navigation">
       <a href="#outlets" onclick="toggleMobileMenu(false)">Outlets (Cloud 9 &amp; Navras)</a>
+      <a href="#menu" onclick="toggleMobileMenu(false)">Menu &amp; Food Delivery</a>
       <a href="#banquets" onclick="toggleMobileMenu(false)">Banquets &amp; Catering</a>
       <a href="#gallery" onclick="toggleMobileMenu(false)">Gallery</a>
       <a href="#reviews" onclick="toggleMobileMenu(false)">Guest Reviews</a>
@@ -83,11 +88,14 @@ try {
           <strong>Cloud 9</strong> and <strong>Navras</strong> alongside wedding banquet halls, corporate hospitality, and bespoke outdoor catering.
         </p>
         <div class="hero-ctas">
-          <a href="#book" class="btn btn-primary">
+          <a href="#menu" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            Order Delivery / Menu
+          </a>
+          <a href="#book" class="btn btn-outline">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             Book Table / Event
           </a>
-          <a href="#outlets" class="btn btn-outline">Explore Cloud 9 &amp; Navras</a>
           <a href="#banquets" class="btn btn-outline">Banquets &amp; Catering</a>
         </div>
         <div class="hero-metrics">
@@ -141,12 +149,17 @@ try {
             <p>Vibrant contemporary dining lounge crafted for celebratory evenings, group gatherings, and freshly fired tandoor and oriental signatures.</p>
             <ul class="venue-highlights">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Clay-oven Tandoor, Indian &amp; Oriental kitchen brigades</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lounge seating ideal for family &amp; corporate dinners</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Custom group platter &amp; celebration pre-bookings</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lounge seating &amp; Silver Lining Bar ideal for celebrations</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Direct delivery, counter pickup &amp; group pre-bookings</li>
             </ul>
+            <div class="outlet-contact-row">
+              <a href="tel:+917596827576" class="contact-chip">+91 75968 27576</a>
+              <a href="mailto:cloud9@gnhost.qd.je" class="contact-chip">cloud9@gnhost.qd.je</a>
+            </div>
             <div class="venue-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="prefillBooking('Cloud 9 Dining')">Reserve at Cloud 9</button>
-              <a href="#gallery" class="btn btn-outline btn-sm" onclick="filterGallery('cloud9', document.querySelector('[data-filter=cloud9]'))">View Photos</a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="selectMenuOutlet('cloud9', true)">Order Cloud 9 Delivery</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="prefillBooking('Cloud 9 Dining')">Reserve Table</button>
+              <a href="#gallery" class="btn btn-outline btn-sm" onclick="filterGallery('cloud9', document.querySelector('[data-filter=cloud9]'))">Photos</a>
             </div>
           </div>
         </article>
@@ -160,13 +173,18 @@ try {
             <h3>Navras</h3>
             <p>Thoughtfully paced fine hospitality rooted in rich flavours, attentive floor captain service, and graceful hosting for intimate and formal occasions.</p>
             <ul class="venue-highlights">
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Seasonal Indian classics &amp; curated tasting spreads</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Breakfast, Momos, Tandoor, Indian &amp; Chinese mains</li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Dedicated table captain service &amp; private dining corners</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Seamless banquet spillover &amp; milestone dinner hosting</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Direct delivery, outdoor catering &amp; milestone hosting</li>
             </ul>
+            <div class="outlet-contact-row">
+              <a href="tel:+917596837576" class="contact-chip">+91 75968 37576</a>
+              <a href="mailto:navras@gnhost.qd.je" class="contact-chip">navras@gnhost.qd.je</a>
+            </div>
             <div class="venue-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="prefillBooking('Navras Dining')">Reserve at Navras</button>
-              <a href="#gallery" class="btn btn-outline btn-sm" onclick="filterGallery('navras', document.querySelector('[data-filter=navras]'))">View Photos</a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="selectMenuOutlet('navras', true)">Order Navras Delivery</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="prefillBooking('Navras Dining')">Reserve Table</button>
+              <a href="#gallery" class="btn btn-outline btn-sm" onclick="filterGallery('navras', document.querySelector('[data-filter=navras]'))">Photos</a>
             </div>
           </div>
         </article>
@@ -174,8 +192,56 @@ try {
     </div>
   </section>
 
+  <!-- Interactive Menus & Direct Delivery System -->
+  <section id="menu" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>Menus &amp; Direct Delivery</h2>
+          <p>Browse the complete Cloud IX &amp; Navras menus, customize portions, and order directly with transparent +5% GST billing.</p>
+        </div>
+        <div class="menu-mode-switch" role="group" aria-label="Order fulfillment mode">
+          <button type="button" class="pill-btn active" data-order-mode="delivery" aria-pressed="true" onclick="setOrderMode('delivery')">Home Delivery</button>
+          <button type="button" class="pill-btn" data-order-mode="pickup" aria-pressed="false" onclick="setOrderMode('pickup')">Self-Pickup</button>
+          <button type="button" class="pill-btn" data-order-mode="prebook" aria-pressed="false" onclick="setOrderMode('prebook')">Dine-In Prebook</button>
+        </div>
+      </div>
+
+      <div class="menu-outlet-tabs" role="group" aria-label="Select restaurant menu">
+        <button type="button" class="outlet-tab-btn active" data-menu-outlet="cloud9" aria-pressed="true" onclick="selectMenuOutlet('cloud9')">
+          <div>
+            <strong>Cloud IX · Silver Lining Bar</strong>
+            <span>+91 75968 27576 · cloud9@gnhost.qd.je</span>
+          </div>
+          <span class="tab-badge">11 Sections</span>
+        </button>
+        <button type="button" class="outlet-tab-btn" data-menu-outlet="navras" aria-pressed="false" onclick="selectMenuOutlet('navras')">
+          <div>
+            <strong>Navras Restaurant &amp; Catering</strong>
+            <span>+91 75968 37576 · navras@gnhost.qd.je</span>
+          </div>
+          <span class="tab-badge">14 Sections</span>
+        </button>
+      </div>
+
+      <div id="menuOutletBanner" class="menu-outlet-banner"></div>
+
+      <div class="menu-controls-bar">
+        <div class="menu-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="menuSearchInput" type="search" placeholder="Search dishes (e.g. Paneer, Butter Chicken, Momo, Naan)..." oninput="setMenuSearch(this.value)" />
+        </div>
+        <button id="btnVegFilter" type="button" class="pill-btn" aria-pressed="false" onclick="toggleVegOnlyFilter()">Pure Veg Only</button>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openCartModal()">View Order Basket</button>
+      </div>
+
+      <div id="menuCatPills" class="menu-cat-scroll" role="group" aria-label="Filter menu categories"></div>
+      <div id="menuItemsWrap"></div>
+    </div>
+  </section>
+
   <!-- Banquets, Catering & Hospitality Operations -->
-  <section id="banquets" class="section">
+  <section id="banquets" class="section section-alt">
     <div class="container">
       <div class="section-head">
         <div>
@@ -341,7 +407,11 @@ try {
     <div class="container book-faq-grid">
       <div class="card-box">
         <h2 style="margin:0 0 6px; font-family:var(--serif); font-size:26px;">Reserve a Table or Plan an Event</h2>
-        <p style="margin:0 0 18px; color:var(--muted); font-size:14px;">Share your preferred outlet, date, and approximate guest count — our hospitality desk confirms promptly.</p>
+        <p style="margin:0 0 14px; color:var(--muted); font-size:14px;">Share your preferred outlet, date, and approximate guest count — routed directly to the right hospitality desk.</p>
+        <div class="direct-contact-strip">
+          <div><strong>Cloud 9 Desk:</strong> <a href="tel:+917596827576">+91 75968 27576</a> · <a href="mailto:cloud9@gnhost.qd.je">cloud9@gnhost.qd.je</a></div>
+          <div><strong>Navras &amp; Catering Desk:</strong> <a href="tel:+917596837576">+91 75968 37576</a> · <a href="mailto:navras@gnhost.qd.je">navras@gnhost.qd.je</a></div>
+        </div>
 
         <form onsubmit="event.preventDefault(); handleBookingSubmit('whatsapp');">
           <div class="form-grid">
@@ -442,11 +512,11 @@ try {
 
           <div class="faq-item">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq5" onclick="toggleFaq(this)">
-              <span>How do I confirm menu pricing and per-plate quotes?</span>
+              <span>How does direct home delivery &amp; pre-order work?</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="faq5" class="faq-panel">
-              Submit your date, approximate guest count, and preferences using the inquiry form — our hospitality desk responds quickly with transparent per-plate options tailored to your occasion.
+              Select either Cloud 9 (+91 75968 27576) or Navras (+91 75968 37576) in the Menu section, add dishes to your basket, and send the itemized order ticket directly via WhatsApp or email with transparent +5% GST billing and zero third-party app markups.
             </div>
           </div>
         </div>
@@ -490,10 +560,11 @@ try {
       </div>
 
       <div>
-        <h4>Booking Desk</h4>
+        <h4>Contact &amp; Order Desk</h4>
         <ul class="footer-links">
-          <li id="footerContactPhone">Set business phone in app.js</li>
-          <li><a id="footerContactEmail">Set email in app.js</a></li>
+          <li id="footerContactPhone"><strong>Cloud 9:</strong> <a href="tel:+917596827576">+91 75968 27576</a> · <a href="mailto:cloud9@gnhost.qd.je">cloud9@gnhost.qd.je</a></li>
+          <li id="footerContactEmail"><strong>Navras:</strong> <a href="tel:+917596837576">+91 75968 37576</a> · <a href="mailto:navras@gnhost.qd.je">navras@gnhost.qd.je</a></li>
+          <li><a href="#menu">Order Delivery Online</a></li>
           <li><a href="#book">Send Event Inquiry</a></li>
         </ul>
       </div>
@@ -505,6 +576,93 @@ try {
     </div>
   </div>
 </footer>
+
+<!-- Floating Delivery Cart Bar -->
+<div id="cartFloatingBar" class="cart-floating-bar hidden" role="region" aria-label="Active food order">
+  <div>
+    <strong>Your Food Order Basket</strong>
+    <span id="floatingCartSummary">0 items</span>
+  </div>
+  <button type="button" class="btn btn-gold btn-sm" onclick="openCartModal()">Review &amp; Checkout →</button>
+</div>
+
+<!-- Delivery & Order Checkout Drawer -->
+<div id="cartModal" class="cart-modal" role="dialog" aria-modal="true" aria-label="Food Order Checkout">
+  <div class="cart-drawer">
+    <div class="cart-drawer-head">
+      <div>
+        <h3>Your Order &amp; Delivery</h3>
+        <span style="font-size:12px; color:var(--muted);">Direct kitchen dispatch · +5% GST Applicable</span>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeCartModal()">Close</button>
+    </div>
+
+    <div class="cart-drawer-body">
+      <div id="cartOutletTabs" class="filter-pills" style="margin-bottom:0;" role="group" aria-label="Select kitchen basket"></div>
+      <div id="cartOutletContactNote" class="cart-outlet-note"></div>
+      <div id="cartBarWarning" class="form-status show warn hidden" style="margin-top:0;"></div>
+
+      <div id="cartItemsList"></div>
+      <div id="cartBillSummary" class="bill-box"></div>
+
+      <form id="cartCheckoutForm" onsubmit="event.preventDefault(); submitDeliveryOrder('whatsapp');">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="delMode">Fulfillment Mode</label>
+            <select id="delMode" onchange="setOrderMode(this.value)">
+              <option value="delivery">Home Delivery</option>
+              <option value="pickup">Self-Pickup</option>
+              <option value="prebook">Dine-In Prebook</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="delTiming">Preferred Timing</label>
+            <select id="delTiming">
+              <option value="ASAP (35-45 mins)">ASAP (35–45 mins)</option>
+              <option value="Lunch Slot (1:00 PM - 2:30 PM)">Lunch (1:00 PM – 2:30 PM)</option>
+              <option value="Evening Slot (6:00 PM - 7:30 PM)">Evening (6:00 PM – 7:30 PM)</option>
+              <option value="Dinner Slot (8:00 PM - 10:00 PM)">Dinner (8:00 PM – 10:00 PM)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="delName">Your Name</label>
+            <input id="delName" type="text" placeholder="Full Name" required />
+          </div>
+          <div class="form-field">
+            <label for="delPhone">Phone / WhatsApp</label>
+            <input id="delPhone" type="tel" placeholder="+91 98XXX XXXXX" required />
+          </div>
+          <div id="delAddressFields" class="form-field full">
+            <label for="delAddress">Delivery Address (Flat / House / Street)</label>
+            <textarea id="delAddress" rows="2" placeholder="Complete delivery address..." required></textarea>
+          </div>
+          <div class="form-field">
+            <label for="delLandmark">Landmark / Area</label>
+            <input id="delLandmark" type="text" placeholder="Near gate / tower / road" />
+          </div>
+          <div class="form-field">
+            <label for="delPayment">Payment Method</label>
+            <select id="delPayment">
+              <option value="Cash on Delivery">Cash on Delivery / Counter</option>
+              <option value="UPI on Delivery">UPI on Delivery / QR</option>
+            </select>
+          </div>
+          <div class="form-field full">
+            <label for="delNotes">Cooking / Packing Instructions (Optional)</label>
+            <input id="delNotes" type="text" placeholder="e.g. Less spicy, extra onions, cutlery needed" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Place Order via WhatsApp</button>
+          <button type="button" class="btn btn-gold" onclick="submitDeliveryOrder('email')">Send via Email</button>
+          <button type="button" class="btn btn-outline" onclick="submitDeliveryOrder('copy')">Copy Ticket</button>
+        </div>
+      </form>
+      <div id="cartOrderStatus" class="form-status" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
 
 <!-- Photo Gallery Lightbox Modal -->
 <div id="lightboxModal" class="lightbox" role="dialog" aria-modal="true" aria-label="Gallery Image Preview">
@@ -523,5 +681,6 @@ try {
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
+<script src="delivery.js"></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
-const CACHE_NAME = "gn-hosp-pwa-v42";
+const CACHE_NAME = "gn-hosp-pwa-v43";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./delivery.js",
   "./favicon.svg",
   "./assets/logo.png",
   "./assets/logo-mark.png",

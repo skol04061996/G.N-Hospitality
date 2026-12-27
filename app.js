@@ -1,12 +1,31 @@
-/* Configuration: replace phone, WhatsApp, email, outlet addresses, or optional inquiry Sheet webhook before publishing */
+/* Configuration: official outlet contact routing & optional inquiry/order webhook */
+const OUTLET_CONTACTS = {
+  cloud9: {
+    key: "cloud9",
+    name: "Cloud 9",
+    fullName: "Cloud IX Restaurant & Silver Lining Bar",
+    phoneDisplay: "+91 75968 27576",
+    whatsappE164: "917596827576",
+    email: "cloud9@gnhost.qd.je"
+  },
+  navras: {
+    key: "navras",
+    name: "Navras",
+    fullName: "Navras Restaurant & Catering",
+    phoneDisplay: "+91 75968 37576",
+    whatsappE164: "917596837576",
+    email: "navras@gnhost.qd.je"
+  }
+};
+
 const SITE_CONFIG = {
   brandName: "G.N Hospitality Services",
-  tagline: "Cloud 9 & Navras · Dining, Banquets & Event Management",
+  tagline: "Cloud 9 & Navras · Dining, Delivery, Banquets & Event Management",
   cityRegion: "Kolkata Metro Area",
-  contactPhoneDisplay: "", // e.g. "+91 98XXX XXXXX"
-  whatsappNumberE164: "",  // digits only without +, e.g. "9198XXXXXXXX"
-  contactEmail: "",        // e.g. "events@gnhospitality.example"
-  bookingWebhookUrl: ""    // Optional Google Apps Script / Form endpoint to store booking inquiries
+  contactPhoneDisplay: "+91 75968 27576 (Cloud 9) · +91 75968 37576 (Navras)",
+  whatsappNumberE164: "917596827576",
+  contactEmail: "cloud9@gnhost.qd.je",
+  bookingWebhookUrl: ""    // Optional Google Apps Script / Form endpoint to store booking/delivery inquiries
 };
 
 const THEME_KEY = "gnh_site_theme_v1";
@@ -244,13 +263,19 @@ async function handleBookingSubmit(mode) {
   }
 
   if (mode === "whatsapp") {
-    const digits = String(SITE_CONFIG.whatsappNumberE164 || "").replace(/\D/g, "");
+    const svc = String(p.service || "");
+    const targetOutlet = /cloud\s*9/i.test(svc)
+      ? OUTLET_CONTACTS.cloud9
+      : /navras|catering|banquet|corporate/i.test(svc)
+      ? OUTLET_CONTACTS.navras
+      : OUTLET_CONTACTS.cloud9;
+    const digits = String((targetOutlet && targetOutlet.whatsappE164) || SITE_CONFIG.whatsappNumberE164 || "").replace(/\D/g, "");
     if (digits.length >= 10) {
       const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(summary)}`;
       window.open(waUrl, "_blank", "noopener,noreferrer");
       showBookingStatus(
         "ok",
-        `Opened WhatsApp with Reference <strong>${escapeHtml(refCode)}</strong> for ${escapeHtml(p.service)} (${escapeHtml(p.date)}, ${p.guests} guests).`
+        `Opened WhatsApp (${escapeHtml(targetOutlet.name)}: ${escapeHtml(targetOutlet.phoneDisplay)}) with Reference <strong>${escapeHtml(refCode)}</strong> for ${escapeHtml(p.service)} (${escapeHtml(p.date)}, ${p.guests} guests).`
       );
       return;
     }
@@ -293,17 +318,12 @@ function hydrateConfigBindings() {
   }
   const phoneEl = document.getElementById("footerContactPhone");
   if (phoneEl) {
-    phoneEl.textContent = SITE_CONFIG.contactPhoneDisplay || "Set business phone in app.js (SITE_CONFIG)";
+    phoneEl.innerHTML = `<strong>Cloud 9:</strong> <a href="tel:+${OUTLET_CONTACTS.cloud9.whatsappE164}">${escapeHtml(OUTLET_CONTACTS.cloud9.phoneDisplay)}</a> · <a href="mailto:${escapeHtml(OUTLET_CONTACTS.cloud9.email)}">${escapeHtml(OUTLET_CONTACTS.cloud9.email)}</a>`;
   }
   const emailEl = document.getElementById("footerContactEmail");
   if (emailEl) {
-    if (SITE_CONFIG.contactEmail) {
-      emailEl.textContent = SITE_CONFIG.contactEmail;
-      emailEl.href = `mailto:${SITE_CONFIG.contactEmail}`;
-    } else {
-      emailEl.textContent = "Set email in app.js (SITE_CONFIG)";
-      emailEl.removeAttribute("href");
-    }
+    emailEl.innerHTML = `<strong>Navras:</strong> <a href="tel:+${OUTLET_CONTACTS.navras.whatsappE164}">${escapeHtml(OUTLET_CONTACTS.navras.phoneDisplay)}</a> · <a href="mailto:${escapeHtml(OUTLET_CONTACTS.navras.email)}">${escapeHtml(OUTLET_CONTACTS.navras.email)}</a>`;
+    emailEl.removeAttribute("href");
   }
   const cityEl = document.getElementById("footerCityLabel");
   if (cityEl && SITE_CONFIG.cityRegion) cityEl.textContent = SITE_CONFIG.cityRegion;
