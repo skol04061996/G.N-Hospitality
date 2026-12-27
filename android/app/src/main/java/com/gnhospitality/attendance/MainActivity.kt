@@ -45,8 +45,9 @@ import java.io.FileOutputStream
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val APP_URL = "https://skol04061996.github.io/G.N-Hospitality/index.html?admin=1"
-        private const val ALLOWED_HOST = "skol04061996.github.io"
+        private const val APP_URL = "https://gnhost.qd.je/attendance.html?admin=1"
+        private const val ALLOWED_HOST = "gnhost.qd.je"
+        private val ALLOWED_HOSTS = setOf("gnhost.qd.je", "skol04061996.github.io")
         private const val MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
         private val ALLOWED_EXTS = setOf("csv", "json", "png", "jpg", "jpeg", "webp", "pdf", "txt")
     }
@@ -175,7 +176,7 @@ class MainActivity : AppCompatActivity() {
                 callback: GeolocationPermissions.Callback?
             ) {
                 val parsedOrigin = origin?.let { Uri.parse(it) }
-                if (callback == null || parsedOrigin == null || parsedOrigin.scheme != "https" || parsedOrigin.host != ALLOWED_HOST) {
+                if (callback == null || parsedOrigin == null || parsedOrigin.scheme != "https" || parsedOrigin.host !in ALLOWED_HOSTS) {
                     callback?.invoke(origin, false, false)
                     return
                 }
@@ -231,7 +232,11 @@ class MainActivity : AppCompatActivity() {
                 val url = request?.url ?: return false
                 val host = url.host.orEmpty()
                 val path = url.path.orEmpty()
-                if (url.scheme == "https" && host == ALLOWED_HOST && (path == "/G.N-Hospitality" || path.startsWith("/G.N-Hospitality/"))) {
+                val isAppUrl = url.scheme == "https" && (
+                    host == ALLOWED_HOST ||
+                    (host == "skol04061996.github.io" && (path == "/G.N-Hospitality" || path.startsWith("/G.N-Hospitality/")))
+                )
+                if (isAppUrl) {
                     return false
                 }
                 return try {
@@ -245,7 +250,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 val parsed = url?.let { Uri.parse(it) }
-                if (parsed?.scheme == "https" && parsed.host == ALLOWED_HOST) {
+                if (parsed?.scheme == "https" && parsed.host in ALLOWED_HOSTS) {
                     hasLoadedApp = true
                 }
                 injectAndroidHooks(view)

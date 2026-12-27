@@ -90,7 +90,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>
         Print Cards
       </button>
-      <a href="index.html" class="btn-link secondary">
+      <a href="attendance.html" class="btn-link secondary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         Kiosk
       </a>
@@ -99,7 +99,7 @@
 </header>
 <div class="wrap">
   <div class="bar">
-    <input id="targetUrl" type="text" aria-label="Kiosk Base URL" value="https://skol04061996.github.io/G.N-Hospitality/" />
+    <input id="targetUrl" type="text" aria-label="Kiosk Base URL" value="https://gnhost.qd.je/attendance.html" />
     <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; cursor:pointer;">
       <input id="lockOutletCheck" type="checkbox" checked onchange="renderQRs()" style="min-width:auto; width:auto;" />
       Lock outlet on scan
@@ -166,7 +166,7 @@ function buildOutletUrl(base, outlet, lockOutlet, qrToken) {
 
 let lastBuiltUrls = { "Cloud 9": "", "Navras": "" };
 function sanitizeBaseUrl(raw) {
-  const fallback = "https://skol04061996.github.io/G.N-Hospitality/";
+  const fallback = "https://gnhost.qd.je/attendance.html";
   try {
     const parsed = new URL(String(raw || "").trim() || fallback);
     if (parsed.protocol !== "https:") return fallback;
@@ -257,6 +257,12 @@ function copyOutletUrl(outlet) {
     }).catch(() => {});
   }
 }
+try {
+  if (typeof window !== "undefined" && window.location && /^https?:/.test(window.location.origin)) {
+    const inp = document.getElementById("targetUrl");
+    if (inp) inp.value = window.location.origin + window.location.pathname.replace(/[^/]*$/, "") + "attendance.html";
+  }
+} catch (_) {}
 renderQRs();
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});

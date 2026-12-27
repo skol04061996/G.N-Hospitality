@@ -1,12 +1,21 @@
-const CACHE_NAME = "gn-hosp-pwa-v37";
+const CACHE_NAME = "gn-hosp-pwa-v38";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./favicon.svg",
+  "./assets/hero.jpg",
+  "./assets/cloud9.jpg",
+  "./assets/navras.jpg",
+  "./assets/banquet.jpg",
+  "./attendance.html",
   "./admin.html",
   "./id_cards.html",
   "./qr_generator.html",
   "./qrcode.min.js",
   "./manifest.json",
+  "./attendance-manifest.json",
   "./icon-192.png",
   "./icon-512.png"
 ];
@@ -45,7 +54,9 @@ self.addEventListener("fetch", event => {
         const cached = await caches.match(req, { ignoreSearch: true });
         if (cached) return cached;
         if (req.mode === "navigate") {
-          return caches.match("./index.html");
+          const isAtt = /\/(attendance|admin)\.html$/.test(url.pathname) ||
+            url.searchParams.has("admin") || url.searchParams.has("outlet") || hasSecretQr;
+          return caches.match(isAtt ? "./attendance.html" : "./index.html");
         }
         return Response.error();
       })

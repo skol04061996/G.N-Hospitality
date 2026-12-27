@@ -12,9 +12,10 @@
 
 | Target | URL |
 | :--- | :--- |
-| **Employee Kiosk (QR Base URL)** | https://skol04061996.github.io/G.N-Hospitality/ |
-| **Admin Portal (Web / Desktop)** | https://skol04061996.github.io/G.N-Hospitality/admin.html |
-| **Staff ID Card Studio** | https://skol04061996.github.io/G.N-Hospitality/id_cards.html |
+| **G.N Hospitality Main Website** | https://gnhost.qd.je/ |
+| **Employee Attendance Kiosk (QR Base URL)** | https://gnhost.qd.je/attendance.html |
+| **Admin Portal (Web / Desktop)** | https://gnhost.qd.je/admin.html |
+| **Staff ID Card Studio** | https://gnhost.qd.je/id_cards.html |
 | **GN Admin Android APK (`1.1.1-beta`)** | https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk |
 | **APK SHA-256 Checksum** | https://github.com/skol04061996/G.N-Hospitality/releases/download/apk-latest/GN-Attendance.apk.sha256 |
 
@@ -24,12 +25,13 @@
 
 | File / Folder | Audience | Purpose |
 | :--- | :--- | :--- |
-| `index.html` | Employees (via Outlet QR) / Admin | PIN Check-In / Check-Out Kiosk & Admin Control Center (`EN` / `বাংলা` / `हिन्दी`, StaffPay light/dark UI) |
-| `admin.html` | Admin Only | Private launcher redirecting to `index.html?admin=1` |
+| `index.html`, `styles.css`, `app.js` | Customers & Visitors (+ Staff quick links) | Official **G.N Hospitality Services** website (**Cloud 9**, **Navras**, Banquets, Booking & FAQ); automatically forwards legacy `?qr=` / `?admin=1` links to `attendance.html` |
+| `attendance.html` | Employees (via Outlet QR) / Admin | PIN Check-In / Check-Out Kiosk & Admin Control Center (`EN` / `বাংলা` / `हिन्दी`, StaffPay light/dark UI) |
+| `admin.html` | Admin Only | Private launcher redirecting to `attendance.html?admin=1` |
 | `qr_generator.html` | Admin Only | Printable Outlet QR cards (requires `#c9=...&nv=...` secret tokens in URL `#` hash; responsive grid) |
 | `id_cards.html` | Admin Only | Printable vertical portrait Staff ID Card Studio (`54 × 85.6 mm` CR80 PDF/print & `300 DPI` PNG export, automatic Dark Mode) |
 | `qrcode.min.js` | Bundled Asset | Locally vendored `qrcodejs` 1.0.0 library (no external CDN dependency or URL-fragment exposure) |
-| `manifest.json` & `sw.js` | PWA Shell | Web manifest (`start_url: "./"`) and Service Worker (`gn-hosp-pwa-v37`, precached shell, excludes `?qr=` URLs from cache) |
+| `manifest.json`, `attendance-manifest.json` & `sw.js` | PWA Shell | Website & Attendance PWA manifests plus Service Worker (`gn-hosp-pwa-v38`, precached shell, excludes `?qr=` URLs from cache) |
 | `Code.gs` | Google Apps Script | Server-enforced backend controlling auth, IST timestamps, QR/GPS/Device checks, roster & audit log |
 | `android/` | Android Studio / CI | Native Android WebView Admin wrapper (`versionCode 12`, `versionName "1.1.1-beta"`) |
 | `.github/workflows/build-apk.yml` | GitHub Actions | SHA-pinned CI workflow building signed `GN-Attendance.apk` + `.sha256` to the `apk-latest` release |
@@ -65,7 +67,7 @@ No secrets, PINs, recovery codes, salaries, bank details, or outlet QR tokens/se
 2. **Verified Requests & Privacy:**
    - `postPayloadToSheet()` disables opaque `mode: "no-cors"` fallback whenever `serverSecureMode` is active or when running auth/punch requests (`kioskPunch`, `adminLogin`, `adminSetup`, `adminResetPinWithRecovery`, `adminChangePin`, `rotateQrToken`, etc.), preventing unverified requests from reporting false success.
    - `<meta name="referrer" content="no-referrer" />` and `<meta name="robots" content="noindex,nofollow" />` are set across all HTML pages so `?qr=` tokens are stripped (`history.replaceState`) and never sent in `Referer` headers.
-   - `sw.js` (`gn-hosp-pwa-v37`) skips caching URLs containing `?qr=` tokens, and `qrcode.min.js` is vendored locally.
+   - `sw.js` (`gn-hosp-pwa-v38`) skips caching URLs containing `?qr=` tokens, and `qrcode.min.js` is vendored locally.
    - **Indoor GPS Geofence Fallback:** High-accuracy satellite GPS automatically falls back to Wi-Fi / Network location (`enableHighAccuracy: false`) indoors if satellite lock times out, and Admin Settings supports pasting `Lat, Lng` pairs or Google Maps pin URLs.
 3. **Anti-Spoof & Anti-Buddy-Punching (`kioskPunch`):**
    - Enforces Google IST server time (`Asia/Kolkata`) — changing phone clock does not bypass late/time rules.
@@ -76,8 +78,8 @@ No secrets, PINs, recovery codes, salaries, bank details, or outlet QR tokens/se
    - **Management / Shared Counter Kiosk Mode (Universal):** Any registered `Management` device or `sharedKioskDevices` counter tablet can punch all active staff (`SHARED_KIOSK` flag) using their 4-digit PIN without QR scan, and can complete Check-Out across Counter/Management devices (`GPS` geofence and `OFF`-day locks remain strictly enforced).
 4. **Input, UI & Android Safety:**
    - Formula-injection sanitization (`= + - @`) applied across `AuditLog`, `Staff` (cols 16–17 `Shift` & `LeaveAllowance`), `Attendance` (col 18 `Shift`), and non-JSON `Config` writes.
-   - Dynamic tables in `index.html` and cards in `id_cards.html` use `data-action` event delegation rather than interpolating IDs into inline JS handler strings, and `id_cards.html` validates `sheetUrl` + raster image `data:image/(png|jpeg|webp);base64,` payloads.
-   - Accessible `<button>` outlet controls in `index.html` and responsive `360px`+ mobile CSS across kiosk and QR pages.
+   - Dynamic tables in `attendance.html` and cards in `id_cards.html` use `data-action` event delegation rather than interpolating IDs into inline JS handler strings, and `id_cards.html` validates `sheetUrl` + raster image `data:image/(png|jpeg|webp);base64,` payloads.
+   - Accessible `<button>` outlet controls in `attendance.html` and responsive `360px`+ mobile CSS across website, kiosk, and QR pages.
    - Android APK enforces `android:allowBackup="false"`, strict `Uri.parse(origin)` host matching, 20 MB download cap + file allowlists, and `IS_PENDING` MediaStore writes.
 
 ---
