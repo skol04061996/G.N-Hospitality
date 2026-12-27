@@ -90,11 +90,45 @@ function toggleMobileMenu(forceState) {
 }
 
 /* ---------- BOOKING PREFILL HELPERS ---------- */
-function prefillBooking(venueOrService, focusField) {
+function toggleCustomEventField() {
   const sel = document.getElementById("bkService");
-  if (sel && venueOrService) {
-    const opts = Array.from(sel.options).map(o => o.value);
-    if (opts.includes(venueOrService)) sel.value = venueOrService;
+  const wrap = document.getElementById("bkCustomEventWrap");
+  if (!sel || !wrap) return;
+  wrap.classList.toggle("hidden", sel.value !== "Other Event");
+}
+
+function toggleQuickMenuChip(btn) {
+  if (!btn || !btn.classList) return;
+  const next = !btn.classList.contains("active");
+  btn.classList.toggle("active", next);
+  if (typeof btn.setAttribute === "function") btn.setAttribute("aria-pressed", String(next));
+}
+
+function getSelectedQuickMenuItems() {
+  if (typeof document === "undefined" || !document.querySelectorAll) return [];
+  return Array.from(document.querySelectorAll("#bkQuickMenu .qm-chip.active"))
+    .map(b => (b.dataset && b.dataset.qm) || b.textContent || "")
+    .map(s => String(s).trim())
+    .filter(Boolean);
+}
+
+function prefillBooking(venueOrService, focusField) {
+  const outletSel = document.getElementById("bkOutlet");
+  const svcSel = document.getElementById("bkService");
+  if (venueOrService) {
+    if (outletSel) {
+      if (/cloud\s*9/i.test(venueOrService)) outletSel.value = "Cloud 9";
+      else if (/navras/i.test(venueOrService)) outletSel.value = "Navras";
+      else if (/banquet|corporate|catering/i.test(venueOrService)) outletSel.value = "Either / Both Outlets";
+    }
+    if (svcSel) {
+      if (/dining/i.test(venueOrService)) svcSel.value = "Table Reservation";
+      else {
+        const opts = Array.from(svcSel.options).map(o => o.value);
+        if (opts.includes(venueOrService)) svcSel.value = venueOrService;
+      }
+      toggleCustomEventField();
+    }
   }
   const bookSec = document.getElementById("book");
   if (bookSec && typeof bookSec.scrollIntoView === "function") {
@@ -186,19 +220,25 @@ function getTodayIso() {
 }
 
 function collectBookingPayload() {
-  const name = (document.getElementById("bkName").value || "").trim();
-  const phone = (document.getElementById("bkPhone").value || "").trim();
-  const service = (document.getElementById("bkService").value || "").trim();
-  const date = (document.getElementById("bkDate").value || "").trim();
-  const slot = (document.getElementById("bkSlot").value || "").trim();
-  const guests = Number(document.getElementById("bkGuests").value || 0);
-  const notes = (document.getElementById("bkNotes").value || "").trim();
-  return { name, phone, service, date, slot, guests, notes };
+  const name = (document.getElementById("bkName")?.value || "").trim();
+  const phone = (document.getElementById("bkPhone")?.value || "").trim();
+  const outlet = (document.getElementById("bkOutlet")?.value || "Cloud 9").trim();
+  const rawService = (document.getElementById("bkService")?.value || "Table Reservation").trim();
+  const customEvent = (document.getElementById("bkCustomEvent")?.value || "").trim();
+  const service = rawService === "Other Event" && customEvent ? `Other Event (${customEvent})` : rawService;
+  const date = (document.getElementById("bkDate")?.value || "").trim();
+  const guests = Number(document.getElementById("bkGuests")?.value || 0);
+  const quickMenu = getSelectedQuickMenuItems();
+  const notes = (document.getElementById("bkNotes")?.value || "").trim();
+  return { name, phone, outlet, service, rawService, customEvent, date, guests, quickMenu, notes };
 }
 
 function validateBooking(p) {
   if (!p.name || p.name.length < 2) return "Please enter your full name.";
   if (!/^\+?[0-9\s-]{8,16}$/.test(p.phone)) return "Please enter a valid 10-digit phone number.";
+  if (p.rawService === "Other Event" && (!p.customEvent || p.customEvent.length < 2)) {
+    return "Please specify your event type.";
+  }
   if (!p.date) return "Please select an event or reservation date.";
   if (p.date < getTodayIso()) return "Please choose today or a future date.";
   if (!isFinite(p.guests) || p.guests < 1 || p.guests > 2000) return "Please enter guest count between 1 and 2,000.";
@@ -208,12 +248,14 @@ function validateBooking(p) {
 function buildBookingSummaryText(refCode, p) {
   const lines = [
     `*G.N Hospitality Services — Inquiry (${refCode})*`,
-    `Service / Outlet: ${p.service}`,
+    `Outlet: ${p.outlet}`,
+    `Event / Booking Type: ${p.service}`,
     `Guest Name: ${p.name}`,
     `Phone: ${p.phone}`,
-    `Date & Slot: ${p.date} (${p.slot})`,
+    `Date: ${p.date}`,
     `Guests: ${p.guests}`
   ];
+  if (p.quickMenu && p.quickMenu.length) lines.push(`Quick Menu Selections: ${p.quickMenu.join(", ")}`);
   if (p.notes) lines.push(`Preferences / Notes: ${p.notes}`);
   return lines.join("\n");
 }
@@ -263,26 +305,23 @@ async function handleBookingSubmit(mode) {
   }
 
   if (mode === "whatsapp") {
-    const svc = String(p.service || "");
-    const targetOutlet = /cloud\s*9/i.test(svc)
+    const targetOutlet = /cloud\s*9/i.test(String(p.outlet || ""))
       ? OUTLET_CONTACTS.cloud9
-      : /navras|catering|banquet|corporate/i.test(svc)
-      ? OUTLET_CONTACTS.navras
-      : OUTLET_CONTACTS.cloud9;
+      : OUTLET_CONTACTS.navras;
     const digits = String((targetOutlet && targetOutlet.whatsappE164) || SITE_CONFIG.whatsappNumberE164 || "").replace(/\D/g, "");
     if (digits.length >= 10) {
       const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(summary)}`;
       window.open(waUrl, "_blank", "noopener,noreferrer");
       showBookingStatus(
         "ok",
-        `Opened WhatsApp (${escapeHtml(targetOutlet.name)}: ${escapeHtml(targetOutlet.phoneDisplay)}) with Reference <strong>${escapeHtml(refCode)}</strong> for ${escapeHtml(p.service)} (${escapeHtml(p.date)}, ${p.guests} guests).`
+        `Opened WhatsApp (${escapeHtml(targetOutlet.name)}: ${escapeHtml(targetOutlet.phoneDisplay)}) for <strong>${escapeHtml(p.service)}</strong> at ${escapeHtml(p.outlet)} (${escapeHtml(p.date)}, ${p.guests} guests).`
       );
       return;
     }
     const copied = await copyTextSafe(summary);
     showBookingStatus(
       "ok",
-      `Inquiry <strong>${escapeHtml(refCode)}</strong> prepared for ${escapeHtml(p.service)} on ${escapeHtml(p.date)} (${p.guests} guests). ${copied ? "Formatted summary copied to your clipboard — paste directly in WhatsApp." : "Tap Copy Inquiry below to send via WhatsApp."}`
+      `Inquiry <strong>${escapeHtml(refCode)}</strong> prepared for ${escapeHtml(p.service)} at ${escapeHtml(p.outlet)} on ${escapeHtml(p.date)} (${p.guests} guests). ${copied ? "Summary copied to clipboard." : ""}`
     );
     return;
   }
@@ -290,23 +329,9 @@ async function handleBookingSubmit(mode) {
   const copied = await copyTextSafe(summary);
   showBookingStatus(
     "ok",
-    `Thank you, <strong>${escapeHtml(p.name)}</strong>! Reference <strong>${escapeHtml(refCode)}</strong> recorded for ${escapeHtml(p.service)} (${escapeHtml(p.date)}, ${p.guests} guests).${copied ? " Summary copied to clipboard." : ""}`
+    `Thank you, <strong>${escapeHtml(p.name)}</strong>! Reference <strong>${escapeHtml(refCode)}</strong> recorded for ${escapeHtml(p.service)} at ${escapeHtml(p.outlet)} (${escapeHtml(p.date)}, ${p.guests} guests).${copied ? " Summary copied to clipboard." : ""}`
   );
   showToast(`Inquiry ${refCode} ready`);
-}
-
-async function copyLastInquiry() {
-  if (!lastInquiryText) {
-    const p = collectBookingPayload();
-    const err = validateBooking(p);
-    if (err) {
-      showBookingStatus("warn", escapeHtml(err));
-      return;
-    }
-    lastInquiryText = buildBookingSummaryText("GNH-DRAFT", p);
-  }
-  const ok = await copyTextSafe(lastInquiryText);
-  showToast(ok ? "Booking inquiry copied" : "Copy blocked by browser");
 }
 
 function hydrateConfigBindings() {

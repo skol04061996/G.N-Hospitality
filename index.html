@@ -471,42 +471,60 @@ try {
               <input id="bkPhone" type="tel" placeholder="+91 98XXX XXXXX" required />
             </div>
             <div class="form-field">
-              <label for="bkService">Outlet or Event Service</label>
-              <select id="bkService">
-                <option value="Cloud 9 Dining">Cloud 9 — Table Reservation</option>
-                <option value="Navras Dining">Navras — Table Reservation</option>
+              <label for="bkOutlet">Preferred Outlet</label>
+              <select id="bkOutlet">
+                <option value="Cloud 9">Cloud 9 (Silver Lining Bar)</option>
+                <option value="Navras">Navras (Restaurant &amp; Catering)</option>
+                <option value="Either / Both Outlets">Either / Both Outlets</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="bkService">Event / Booking Type</label>
+              <select id="bkService" onchange="toggleCustomEventField()">
+                <option value="Table Reservation">Table Reservation</option>
+                <option value="Birthday Party">Birthday Party</option>
+                <option value="Get-Together">Get-Together</option>
+                <option value="Anniversary Celebration">Anniversary Celebration</option>
                 <option value="Banquet & Wedding Hall">Banquet &amp; Wedding Hall</option>
                 <option value="Corporate Event">Corporate Event / Gala</option>
-                <option value="Outdoor Catering">Outdoor Catering Quote</option>
+                <option value="Outdoor Catering">Outdoor Catering</option>
+                <option value="Other Event">Other Type of Event</option>
               </select>
+            </div>
+            <div id="bkCustomEventWrap" class="form-field full hidden">
+              <label for="bkCustomEvent">Specify Event Type</label>
+              <input id="bkCustomEvent" type="text" placeholder="e.g. Ring ceremony, baby shower, farewell, reunion..." />
             </div>
             <div class="form-field">
               <label for="bkDate">Preferred Date</label>
               <input id="bkDate" type="date" required />
             </div>
             <div class="form-field">
-              <label for="bkSlot">Preferred Timing</label>
-              <select id="bkSlot">
-                <option value="Lunch (12:30 PM – 3:30 PM)">Lunch (12:30 PM – 3:30 PM)</option>
-                <option value="Evening / High Tea (5:00 PM – 7:30 PM)">Evening / High Tea (5:00 PM – 7:30 PM)</option>
-                <option value="Dinner (7:30 PM – 11:00 PM)" selected>Dinner (7:30 PM – 11:00 PM)</option>
-                <option value="Full-Day Banquet">Full-Day Event / Banquet</option>
-              </select>
-            </div>
-            <div class="form-field">
               <label for="bkGuests">Approx. Guests</label>
               <input id="bkGuests" type="number" min="1" max="2000" value="4" required />
             </div>
             <div class="form-field full">
+              <label>Quick Menu Selection <span style="font-weight:400;">(Optional — tap to add)</span></label>
+              <div id="bkQuickMenu" class="quick-menu-grid" role="group" aria-label="Quick event menu selections">
+                <button type="button" class="qm-chip" data-qm="Tandoor & Starters" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Tandoor &amp; Starters</button>
+                <button type="button" class="qm-chip" data-qm="Chinese & Noodles" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Chinese &amp; Noodles</button>
+                <button type="button" class="qm-chip" data-qm="Indian Mains" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Indian Mains</button>
+                <button type="button" class="qm-chip" data-qm="Roti & Naan" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Roti &amp; Naan</button>
+                <button type="button" class="qm-chip" data-qm="Momos & Snacks" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Momos &amp; Snacks</button>
+                <button type="button" class="qm-chip" data-qm="Biryani & Pulao" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Biryani &amp; Pulao</button>
+                <button type="button" class="qm-chip" data-qm="Mocktails & Drinks" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Mocktails &amp; Drinks</button>
+                <button type="button" class="qm-chip" data-qm="Desserts" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Desserts</button>
+                <button type="button" class="qm-chip" data-qm="Custom / Discuss Later" aria-pressed="false" onclick="toggleQuickMenuChip(this)">Custom / Discuss Later</button>
+              </div>
+            </div>
+            <div class="form-field full">
               <label for="bkNotes">Cuisine Preferences, Dietary Notes or Occasion</label>
-              <textarea id="bkNotes" rows="3" placeholder="e.g. Anniversary table, pure veg/Jain section needed, stage or sound requirements..."></textarea>
+              <textarea id="bkNotes" rows="3" placeholder="e.g. Pure veg/Jain section needed, cake/decor notes, stage or sound requirements..."></textarea>
             </div>
           </div>
 
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Send via WhatsApp</button>
-            <button type="button" class="btn btn-gold" onclick="handleBookingSubmit('save')">Submit &amp; Get Reference</button>
-            <button type="button" class="btn btn-outline" onclick="copyLastInquiry()">Copy Summary</button>
           </div>
           <div id="bookingStatus" class="form-status" role="status" aria-live="polite"></div>
         </form>
@@ -654,21 +672,12 @@ try {
 
       <form id="cartCheckoutForm" onsubmit="event.preventDefault(); submitDeliveryOrder('whatsapp');">
         <div class="form-grid">
-          <div class="form-field">
+          <div class="form-field full">
             <label for="delMode">Fulfillment Mode</label>
             <select id="delMode" onchange="setOrderMode(this.value)">
               <option value="delivery">Home Delivery</option>
               <option value="pickup">Self-Pickup</option>
               <option value="prebook">Dine-In Prebook</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="delTiming">Preferred Timing</label>
-            <select id="delTiming">
-              <option value="ASAP (35-45 mins)">ASAP (35–45 mins)</option>
-              <option value="Lunch Slot (1:00 PM - 2:30 PM)">Lunch (1:00 PM – 2:30 PM)</option>
-              <option value="Evening Slot (6:00 PM - 7:30 PM)">Evening (6:00 PM – 7:30 PM)</option>
-              <option value="Dinner Slot (8:00 PM - 10:00 PM)">Dinner (8:00 PM – 10:00 PM)</option>
             </select>
           </div>
           <div class="form-field">

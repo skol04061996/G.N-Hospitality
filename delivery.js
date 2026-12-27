@@ -1070,28 +1070,22 @@ function renderCartModal() {
         : deliveryState.mode === "pickup"
         ? "Self-Pickup Counter"
         : "Dine-In Prebook";
-    const packLabel =
-      deliveryState.mode === "prebook"
-        ? "₹0 (Dine-In)"
-        : totals.packagingCharge === 0
-        ? "₹0 (No extra charge for Roti & Naan)"
-        : fmtPrice(totals.packagingCharge);
-    const delLabel =
-      deliveryState.mode !== "delivery"
-        ? "₹0 (No delivery)"
-        : totals.deliveryCharge === 0
-        ? "FREE (₹350+)"
-        : fmtPrice(totals.deliveryCharge);
-    billWrap.innerHTML = `
-      ${renderDeliveryProgressHtml(outletKey)}
-      <div class="bill-row"><span>Fulfillment Mode</span><strong>${modeLabel}</strong></div>
-      <div class="bill-row"><span>Payment Method</span><strong>${PAYMENT_METHOD_LABEL}</strong></div>
-      <div class="bill-row"><span>Items Subtotal (${totals.itemCount})</span><span>${fmtPrice(totals.subtotal)}</span></div>
-      <div class="bill-row"><span>Packaging (${escapeHtml(contact.name)} ₹${totals.packRate}/item · no extra charge for Roti &amp; Naan)</span><span>${packLabel}</span></div>
-      <div class="bill-row"><span>Delivery Charge (₹50 under ₹350)</span><span>${delLabel}</span></div>
-      <div class="bill-row"><span>GST (5% on Food + Packing)</span><span>${fmtPrice(totals.gst)}</span></div>
-      <div class="bill-row total"><span>Total Payable (QR Payment)</span><strong>${fmtPrice(totals.total)}</strong></div>
-    `;
+    const rows = [
+      `<div class="bill-row"><span>Fulfillment Mode</span><strong>${modeLabel}</strong></div>`,
+      `<div class="bill-row"><span>Payment Method</span><strong>${PAYMENT_METHOD_LABEL}</strong></div>`,
+      `<div class="bill-row"><span>Items Subtotal (${totals.itemCount})</span><span>${fmtPrice(totals.subtotal)}</span></div>`
+    ];
+    if (totals.packagingCharge > 0) {
+      rows.push(`<div class="bill-row"><span>Packaging Charges</span><span>${fmtPrice(totals.packagingCharge)}</span></div>`);
+    }
+    if (deliveryState.mode === "delivery") {
+      rows.push(
+        `<div class="bill-row"><span>Delivery Charge</span><span>${totals.deliveryCharge === 0 ? "FREE" : fmtPrice(totals.deliveryCharge)}</span></div>`
+      );
+    }
+    rows.push(`<div class="bill-row"><span>GST (5%)</span><span>${fmtPrice(totals.gst)}</span></div>`);
+    rows.push(`<div class="bill-row total"><span>Total Payable</span><strong>${fmtPrice(totals.total)}</strong></div>`);
+    billWrap.innerHTML = `${renderDeliveryProgressHtml(outletKey)}${rows.join("")}`;
   }
 }
 
@@ -1101,9 +1095,8 @@ function collectDeliveryPayload() {
   const address = (document.getElementById("delAddress")?.value || "").trim();
   const landmark = (document.getElementById("delLandmark")?.value || "").trim();
   const payment = PAYMENT_METHOD_LABEL;
-  const slot = (document.getElementById("delTiming")?.value || "ASAP (35-45 mins)").trim();
   const notes = (document.getElementById("delNotes")?.value || "").trim();
-  return { name, phone, address, landmark, payment, slot, notes };
+  return { name, phone, address, landmark, payment, notes };
 }
 
 function validateDeliveryOrder(outletKey, p) {
@@ -1133,7 +1126,6 @@ function buildOrderTicketText(orderRef, outletKey, p, totals) {
     `*G.N HOSPITALITY — ${contact.name.toUpperCase()} (${modeLabel})*`,
     `Order Ref: ${orderRef}`,
     `Customer: ${p.name} (${p.phone})`,
-    `Timing: ${p.slot}`,
     `Payment: ${p.payment}`
   ];
   if (deliveryState.mode === "delivery") {
@@ -1146,12 +1138,14 @@ function buildOrderTicketText(orderRef, outletKey, p, totals) {
   });
   lines.push("-------------------");
   lines.push(`Subtotal: ${fmtPrice(totals.subtotal)}`);
-  lines.push(`Packaging Charge (${contact.name} ₹${totals.packRate}/item · no extra charge for Roti & Naan): ${fmtPrice(totals.packagingCharge)}`);
-  if (deliveryState.mode === "delivery") {
-    lines.push(`Delivery Charge: ${totals.deliveryCharge === 0 ? "FREE (Order ₹350+)" : fmtPrice(totals.deliveryCharge)}`);
+  if (totals.packagingCharge > 0) {
+    lines.push(`Packaging Charges: ${fmtPrice(totals.packagingCharge)}`);
   }
-  lines.push(`+5% GST: ${fmtPrice(totals.gst)}`);
-  lines.push(`*Total Payable (QR Payment): ${fmtPrice(totals.total)}*`);
+  if (deliveryState.mode === "delivery") {
+    lines.push(`Delivery Charge: ${totals.deliveryCharge === 0 ? "FREE" : fmtPrice(totals.deliveryCharge)}`);
+  }
+  lines.push(`GST (5%): ${fmtPrice(totals.gst)}`);
+  lines.push(`*Total Payable: ${fmtPrice(totals.total)}*`);
   lines.push("Payment Note: Please share official outlet QR code for payment.");
   if (p.notes) lines.push(`Cooking Notes: ${p.notes}`);
   return lines.join("\n");

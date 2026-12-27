@@ -808,6 +808,30 @@ section.section-alt {
   gap: 10px;
   margin-top: 14px;
 }
+.quick-menu-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+.qm-chip {
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.qm-chip:hover { border-color: rgba(200, 154, 75, 0.7); }
+.qm-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
 .form-status {
   margin-top: 12px;
   border-radius: 10px;
