@@ -6,13 +6,7 @@ const SITE_CONFIG = {
   contactPhoneDisplay: "", // e.g. "+91 98XXX XXXXX"
   whatsappNumberE164: "",  // digits only without +, e.g. "9198XXXXXXXX"
   contactEmail: "",        // e.g. "events@gnhospitality.example"
-  bookingWebhookUrl: "",   // Optional Google Apps Script / Form endpoint to store booking inquiries
-  links: {
-    staffKiosk: "https://gnhost.qd.je/attendance.html",
-    adminPortal: "https://gnhost.qd.je/admin.html",
-    idCardStudio: "https://gnhost.qd.je/id_cards.html",
-    adminApk: "https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk"
-  }
+  bookingWebhookUrl: ""    // Optional Google Apps Script / Form endpoint to store booking inquiries
 };
 
 const THEME_KEY = "gnh_site_theme_v1";
