@@ -58,7 +58,6 @@ try {
       <a href="#outlets">Outlets</a>
       <a href="#menu">Menu &amp; Delivery</a>
       <a href="#banquets">Banquets</a>
-      <a href="#gallery">Gallery</a>
       <a href="#reviews">Reviews</a>
       <a href="#faq">FAQ</a>
       <a href="#notices">Offers &amp; Events</a>
@@ -84,7 +83,6 @@ try {
       <a href="#outlets" onclick="toggleMobileMenu(false)">Outlets (Cloud 9 &amp; Navras)</a>
       <a href="#menu" onclick="toggleMobileMenu(false)">Menu &amp; Food Delivery</a>
       <a href="#banquets" onclick="toggleMobileMenu(false)">Banquets &amp; Catering</a>
-      <a href="#gallery" onclick="toggleMobileMenu(false)">Gallery</a>
       <a href="#reviews" onclick="toggleMobileMenu(false)">Guest Reviews</a>
       <a href="#faq" onclick="toggleMobileMenu(false)">FAQ</a>
       <a href="#notices" onclick="toggleMobileMenu(false)">Notice Board · Offers &amp; Events</a>
@@ -138,7 +136,16 @@ try {
       </div>
 
       <div class="hero-media">
-        <img src="assets/hero.jpg" alt="Cloud IX glowing Silver Lining island bar with high stools and warm wood slatted ceiling" width="1152" height="864" fetchpriority="high" />
+        <div class="hero-brand-panel" role="img" aria-label="G.N Hospitality Services — Cloud IX Silver Lining Bar and Navras Restaurant &amp; Catering">
+          <div class="hero-brand-card">
+            <img src="assets/logo.png" alt="GN Hospitality — Restaurant &amp; Catering" width="320" height="219" />
+          </div>
+          <div class="hero-brand-meta">
+            <span>Cloud IX · Silver Lining Bar</span>
+            <i aria-hidden="true">◆</i>
+            <span>Navras · Restaurant &amp; Catering</span>
+          </div>
+        </div>
         <div class="hero-floating-card">
           <div>
             <strong>Now Booking 2027 Celebrations &amp; Dining</strong>
@@ -163,8 +170,12 @@ try {
 
       <div class="outlets-grid">
         <article class="venue-card">
-          <div class="venue-img-wrap">
-            <img src="assets/cloud9.jpg" alt="Cloud IX illuminated exterior facade and entrance walkway at night" width="1152" height="864" loading="lazy" />
+          <div class="venue-img-wrap venue-emblem-panel venue-cloud9">
+            <div class="venue-emblem-inner">
+              <span class="venue-emblem-kicker">G.N HOSPITALITY</span>
+              <strong>CLOUD IX</strong>
+              <em>Restaurant &amp; Silver Lining Bar</em>
+            </div>
             <span class="venue-tag">CLOUD IX · LOUNGE &amp; DINING</span>
           </div>
           <div class="venue-body">
@@ -182,14 +193,17 @@ try {
             <div class="venue-actions">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectMenuOutlet('cloud9', true)">Order Cloud 9 Delivery</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="prefillBooking('Cloud 9 Dining')">Reserve Table</button>
-              <a href="#gallery" class="btn btn-outline btn-sm" onclick="filterGallery('cloud9', document.querySelector('[data-filter=cloud9]'))">Photos</a>
             </div>
           </div>
         </article>
 
         <article class="venue-card">
-          <div class="venue-img-wrap">
-            <img src="assets/navras.jpg" alt="Navras Restaurant and Catering exterior courtyard and entrance" width="1152" height="864" loading="lazy" />
+          <div class="venue-img-wrap venue-emblem-panel venue-navras">
+            <div class="venue-emblem-inner">
+              <span class="venue-emblem-kicker">G.N HOSPITALITY</span>
+              <strong>NAVRAS</strong>
+              <em>नवरस · Restaurant &amp; Catering</em>
+            </div>
             <span class="venue-tag">REFINED DINING</span>
           </div>
           <div class="venue-body">
@@ -207,7 +221,6 @@ try {
             <div class="venue-actions">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectMenuOutlet('navras', true)">Order Navras Delivery</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="prefillBooking('Navras Dining')">Reserve Table</button>
-              <a href="#gallery" class="btn btn-outline btn-sm" onclick="filterGallery('navras', document.querySelector('[data-filter=navras]'))">Photos</a>
             </div>
           </div>
         </article>
@@ -335,8 +348,12 @@ try {
       </div>
 
       <div class="banquet-feature">
-        <div class="banquet-photo">
-          <img src="assets/banquet.jpg" alt="Elegant banquet reception setup with ivory linen tables, floral centerpieces and chandeliers" width="1344" height="756" loading="lazy" />
+        <div class="banquet-photo banquet-emblem-panel">
+          <div class="venue-emblem-inner">
+            <span class="venue-emblem-kicker">CELEBRATIONS &amp; HOSPITALITY</span>
+            <strong>G.N Banquets &amp; Catering</strong>
+            <em>Weddings · Receptions · Corporate Galas · Outdoor Catering</em>
+          </div>
         </div>
         <div>
           <div class="eyebrow" style="margin-bottom:10px;">Turnkey Event Management</div>
@@ -387,88 +404,6 @@ try {
           <p>Full kitchen brigade and uniformed service team brought directly to your home terrace, farmhouse, or private venue.</p>
           <button type="button" class="btn btn-outline btn-sm" onclick="prefillBooking('Outdoor Catering')">Request Quote</button>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Photo Gallery with Filter & Lightbox -->
-  <section id="gallery" class="section section-alt">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <h2>Venues &amp; Ambiance Gallery</h2>
-          <p>Explore spaces across Cloud 9, Navras, and our banquet celebrations. Tap any photo to inspect full screen.</p>
-        </div>
-      </div>
-
-      <div class="filter-pills" role="group" aria-label="Filter gallery by venue">
-        <button type="button" class="pill-btn active" data-filter="all" aria-pressed="true" onclick="filterGallery('all', this)">All Spaces</button>
-        <button type="button" class="pill-btn" data-filter="cloud9" aria-pressed="false" onclick="filterGallery('cloud9', this)">Cloud 9</button>
-        <button type="button" class="pill-btn" data-filter="navras" aria-pressed="false" onclick="filterGallery('navras', this)">Navras</button>
-        <button type="button" class="pill-btn" data-filter="banquets" aria-pressed="false" onclick="filterGallery('banquets', this)">Banquets</button>
-      </div>
-
-      <div class="gallery-grid">
-        <button type="button" class="gallery-item" data-category="cloud9" onclick="openLightbox(this)">
-          <img src="assets/cloud9.jpg" alt="Cloud IX illuminated exterior building facade and walkway at night" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Cloud IX · Exterior Facade &amp; Entrance</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="cloud9" onclick="openLightbox(this)">
-          <img src="assets/hero.jpg" alt="Cloud IX glowing Silver Lining island bar with high stools and warm wood slatted ceiling" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Cloud IX · Silver Lining Bar &amp; Counter</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="cloud9" onclick="openLightbox(this)">
-          <img src="assets/cloud9-floor.jpg" alt="Cloud IX main dining hall featuring panoramic night windows and woven armchairs" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Cloud IX · Main Dining &amp; Seating Floor</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="cloud9" onclick="openLightbox(this)">
-          <img src="assets/cloud9-lounge.jpg" alt="Cloud IX comfortable sofa lounge corner overlooking twilight exterior" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Cloud IX · Panoramic Sofa Lounge</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="cloud9" onclick="openLightbox(this)">
-          <img src="assets/cloud9-foyer.jpg" alt="Cloud IX architectural coffered ceiling entrance featuring On Cloud Nine script" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Cloud IX · Grand Foyer &amp; Ceiling</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="cloud9" onclick="openLightbox(this)">
-          <img src="assets/cloud9-art.jpg" alt="Cloud IX backlit handwoven wall installation above lounge seating" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Cloud IX · Woven Wall Art &amp; Seating</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="navras" onclick="openLightbox(this)">
-          <img src="assets/navras.jpg" alt="Navras Restaurant and Catering exterior courtyard and entrance" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Navras · Exterior Courtyard &amp; Entrance</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="navras" onclick="openLightbox(this)">
-          <img src="assets/navras-dining.jpg" alt="Navras restaurant main dining floor with warm timber accents" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Navras · Main Dining Floor</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="navras" onclick="openLightbox(this)">
-          <img src="assets/navras-hall.jpg" alt="Navras bright airy family dining room seating" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Navras · Family Dining Hall</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="navras" onclick="openLightbox(this)">
-          <img src="assets/navras-interior.jpg" alt="Navras interior group seating tables and wall art" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Navras · Interior Group Seating</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="navras" onclick="openLightbox(this)">
-          <img src="assets/navras-counter.jpg" alt="Navras hospitality service counter and dining overview" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Navras · Service Counter &amp; Lounge</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="navras" onclick="openLightbox(this)">
-          <img src="assets/navras-sign.jpg" alt="Navras Restaurant signature entrance signage" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">Navras · Signature Signage</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="banquets" onclick="openLightbox(this)">
-          <img src="assets/banquet.jpg" alt="Banquet hall arranged with round linen tables and floral centerpieces" width="1344" height="756" loading="lazy" />
-          <span class="gallery-caption">G.N Banquets · Reception &amp; Gala Hall</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="banquets" onclick="openLightbox(this)">
-          <img src="assets/banquet-catering.jpg" alt="Luxury hammered brass and steel chafing dish buffet catering counter with ivory linens" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">G.N Banquets · Brass Buffet &amp; Live Catering</span>
-        </button>
-        <button type="button" class="gallery-item" data-category="banquets" onclick="openLightbox(this)">
-          <img src="assets/banquet-stage.jpg" alt="Banquet celebration stage with emerald floral backdrop arch and crystal chandeliers" width="1152" height="864" loading="lazy" />
-          <span class="gallery-caption">G.N Banquets · Celebration Stage &amp; Chandeliers</span>
-        </button>
       </div>
     </div>
   </section>
@@ -747,7 +682,6 @@ try {
         <ul class="footer-links">
           <li><a href="#outlets">Cloud 9 Lounge</a></li>
           <li><a href="#outlets">Navras Dining</a></li>
-          <li><a href="#gallery">Photo Gallery</a></li>
           <li><a href="#menu">3D Scrapbook Menu</a></li>
           <li><a href="#reviews">Guest Impressions</a></li>
         </ul>
