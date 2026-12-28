@@ -1551,6 +1551,10 @@
           <select id="kioskStaffSelect" onchange="onKioskStaffSelectChange()"></select>
         </div>
 
+        <div id="inAppBrowserWarning" class="storage-banner hidden" style="border-radius:8px; margin-bottom:12px; font-size:12px; line-height:1.4;">
+          <strong>⚠️ In-app QR scanner detected:</strong> this browser can reset your Device Code when closed. Tap <strong>⋮ → Open in Chrome / Safari</strong> (and Add to Home Screen) so your phone stays registered permanently.
+        </div>
+
         <div id="kioskDeviceLockBanner" class="storage-banner hidden" style="border-radius:8px; margin-bottom:12px;">
           This device is not authorized for Staff Kiosk check-in. Ask Admin to authorize this device in Settings.
         </div>
@@ -1591,6 +1595,10 @@
         </div>
 
         <div id="kioskMsg" class="status-msg"></div>
+        <div id="kioskDeviceHelpRow" class="hidden" style="margin-top:8px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="copyKioskDeviceId()">Copy Device ID</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="sendDeviceResetRequestWa()">Send Reset Request (WhatsApp)</button>
+        </div>
         <div id="kioskConfirmRow" class="inline-confirm hidden"></div>
         <div style="margin-top:12px; text-align:center; font-size:11.5px; color:var(--muted);">
           Device Code: <code id="kioskDeviceIdText" style="font-weight:700; color:var(--ink);">DEV-0000</code>
@@ -2548,22 +2556,136 @@ function generateQrToken() {
   return Array.from({ length: 10 }, () => chars[cryptoRandomInt(chars.length)]).join("");
 }
 
+const DEVICE_COOKIE_NAME = "gn_hosp_dev";
+const DEVICE_IDB_KEY = "__gn_device_id__";
 let cachedDeviceId = "";
-function getDeviceId() {
-  if (cachedDeviceId) return cachedDeviceId;
+let deviceStorageEphemeral = false;
+
+function readDeviceCookie() {
   try {
-    const saved = localStorage.getItem(DEVICE_ID_KEY);
-    if (saved && /^DEV-[A-Z0-9]{4,}$/.test(saved)) {
-      cachedDeviceId = saved;
-      return cachedDeviceId;
+    if (typeof document === "undefined" || !document.cookie) return "";
+    const parts = document.cookie.split(";");
+    for (const part of parts) {
+      const idx = part.indexOf("=");
+      if (idx === -1) continue;
+      if (part.slice(0, idx).trim() === DEVICE_COOKIE_NAME) {
+        const val = decodeURIComponent(part.slice(idx + 1).trim()).toUpperCase();
+        if (/^DEV-[A-Z0-9]{4,}$/.test(val)) return val;
+      }
     }
   } catch (_) {}
+  return "";
+}
+
+function writeDeviceCookie(id) {
+  try {
+    if (typeof document === "undefined" || !id || !/^DEV-[A-Z0-9]{4,}$/.test(id)) return;
+    const isHttps = typeof location !== "undefined" && location.protocol === "https:";
+    document.cookie = `${DEVICE_COOKIE_NAME}=${encodeURIComponent(id)}; Max-Age=315360000; Path=/; SameSite=Lax${isHttps ? "; Secure" : ""}`;
+  } catch (_) {}
+}
+
+function mirrorDeviceId(id) {
+  if (!id || !/^DEV-[A-Z0-9]{4,}$/.test(id)) return;
+  try {
+    localStorage.setItem(DEVICE_ID_KEY, id);
+  } catch (_) {
+    deviceStorageEphemeral = true;
+  }
+  writeDeviceCookie(id);
+  try {
+    if (typeof idbPut === "function") idbPut("backups", DEVICE_IDB_KEY, id);
+  } catch (_) {}
+}
+
+function getDeviceId() {
+  if (cachedDeviceId) return cachedDeviceId;
+  // Layer 1: localStorage
+  try {
+    const saved = String(localStorage.getItem(DEVICE_ID_KEY) || "").trim().toUpperCase();
+    if (saved && /^DEV-[A-Z0-9]{4,}$/.test(saved)) {
+      cachedDeviceId = saved;
+      mirrorDeviceId(saved);
+      return cachedDeviceId;
+    }
+  } catch (_) {
+    deviceStorageEphemeral = true;
+  }
+  // Layer 2: 10-year SameSite=Lax cookie (survives many localStorage clears)
+  const fromCookie = readDeviceCookie();
+  if (fromCookie) {
+    cachedDeviceId = fromCookie;
+    mirrorDeviceId(fromCookie);
+    return cachedDeviceId;
+  }
+  // Layer 3: Generate once and mirror to localStorage + Cookie + IndexedDB
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   cachedDeviceId = "DEV-" + Array.from({ length: 6 }, () => chars[cryptoRandomInt(chars.length)]).join("");
-  try {
-    localStorage.setItem(DEVICE_ID_KEY, cachedDeviceId);
-  } catch (_) {}
+  mirrorDeviceId(cachedDeviceId);
   return cachedDeviceId;
+}
+
+async function hydrateDeviceIdFromIDB() {
+  try {
+    const idbVal = await idbGet("backups", DEVICE_IDB_KEY);
+    const cleanIdb = String(idbVal || "").trim().toUpperCase();
+    if (cleanIdb && /^DEV-[A-Z0-9]{4,}$/.test(cleanIdb)) {
+      // Self-heal if localStorage/cookie got wiped and regenerated a fresh ID
+      cachedDeviceId = cleanIdb;
+      mirrorDeviceId(cleanIdb);
+      if (typeof updateSecurityUI === "function") updateSecurityUI();
+      const kd = document.getElementById("kioskDeviceIdText");
+      if (kd) kd.textContent = cleanIdb;
+      const td = document.getElementById("thisDeviceIdDisplay");
+      if (td) td.textContent = cleanIdb;
+      return cleanIdb;
+    }
+    const cur = getDeviceId();
+    await idbPut("backups", DEVICE_IDB_KEY, cur);
+    return cur;
+  } catch (_) {
+    return getDeviceId();
+  }
+}
+
+function isEphemeralScannerBrowser() {
+  if (deviceStorageEphemeral) return true;
+  try {
+    if (typeof window !== "undefined" && window.AndroidBridge) return false;
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+    return /\bwv\b|WhatsApp|FBAN|FBAV|Instagram|Line\/|GSA\/|GoogleApp|PhonePe|Paytm/i.test(ua);
+  } catch (_) {
+    return false;
+  }
+}
+
+function updateInAppBrowserBanner() {
+  const el = document.getElementById("inAppBrowserWarning");
+  if (!el) return;
+  el.classList.toggle("hidden", !isEphemeralScannerBrowser());
+}
+
+function setDeviceMismatchHelpVisible(show) {
+  const row = document.getElementById("kioskDeviceHelpRow");
+  if (row) row.classList.toggle("hidden", !show);
+}
+
+function sendDeviceResetRequestWa() {
+  const sel = document.getElementById("kioskStaffSelect");
+  const st = sel ? state.staff.find(s => s.id === sel.value) : null;
+  const outlet = getSelectedOutlet();
+  const msg = [
+    "*G.N Attendance — Phone Reset Request*",
+    `Employee: ${st ? `${st.name} (${st.id})` : "Staff Member"}`,
+    `Outlet: ${outlet}`,
+    `New Device Code: ${getDeviceId()}`,
+    "Please tap Reset Phone in Staff Directory so I can auto-bind this phone."
+  ].join("\n");
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  copyTextSafe(msg);
+  if (typeof window !== "undefined" && window.open) {
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
 }
 
 function createDefaultSecurityConfig() {
@@ -3015,6 +3137,21 @@ async function idbPut(storeName, key, value) {
       tx.onerror = () => resolve(false);
     } catch (_) {
       resolve(false);
+    }
+  });
+}
+
+async function idbGet(storeName, key) {
+  const db = await openIDB();
+  if (!db) return null;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
     }
   });
 }
@@ -4836,6 +4973,8 @@ function handlePunch(type, forceConfirm, geoInfo) {
           : "";
         const errText = rawErr + refTag + accHint;
         showMsg("kioskMsg", "err", errText);
+        const isDevMismatch = /not authorized|not the registered phone|registered to /i.test(errText);
+        setDeviceMismatchHelpVisible(isDevMismatch);
         if (/not authorized/i.test(errText)) {
           const lb = document.getElementById("kioskDeviceLockBanner");
           if (lb) {
@@ -4845,7 +4984,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
         }
         return;
       }
+      setDeviceMismatchHelpVisible(false);
       const data = res.data || {};
+      if (data.autoBoundDevice) {
+        st.deviceId = String(data.autoBoundDevice).trim().toUpperCase();
+      }
       if (data.record) {
         const idx = state.attendance.findIndex(r => r.RecordID === data.record.RecordID);
         if (idx >= 0) state.attendance[idx] = data.record;
@@ -4862,7 +5005,8 @@ function handlePunch(type, forceConfirm, geoInfo) {
       renderPayrollTable();
       const shiftLabel = data.isOvernight && data.record ? ` (closed shift from ${data.record.Date})` : "";
       const refTag = data.refId ? ` · Ref #${data.refId}` : "";
-      showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${data.serverTime || nowTimeStr()} (${(data.record && data.record.Outlet) || outlet})${shiftLabel}${refTag}`);
+      const boundNote = data.autoBoundDevice ? ` · Phone ${data.autoBoundDevice} registered` : "";
+      showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${data.serverTime || nowTimeStr()} (${(data.record && data.record.Outlet) || outlet})${shiftLabel}${boundNote}${refTag}`);
     });
     return;
   }
@@ -6266,11 +6410,47 @@ function renderStaffTable() {
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td style="white-space:nowrap;">
         <button type="button" class="btn btn-primary btn-sm" data-action="save-staff" data-idx="${i}">Save</button>
+        ${st.deviceId ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-left:4px;" data-action="reset-device" data-idx="${i}" title="Clear registered phone so employee can bind a new phone on next valid punch">Reset Phone</button>` : ""}
         <button type="button" class="btn btn-danger btn-sm" style="margin-left:4px;" data-action="del-staff" data-idx="${i}" title="Remove staff who quit">Delete</button>
       </td>
     `;
     tbody.appendChild(tr);
   });
+}
+
+function resetStaffDevice(i) {
+  const st = state.staff[i];
+  if (!st) return;
+  const prevDevId = String(st.deviceId || "").trim().toUpperCase();
+  st.deviceId = "";
+  const cfg = normalizeSecurityConfig(state.securityConfig);
+  if (prevDevId && prevDevId !== getDeviceId()) {
+    const stillUsed = state.staff.some(s => String(s.deviceId || "").trim().toUpperCase() === prevDevId);
+    if (!stillUsed && cfg.authorizedDevices.includes(prevDevId)) {
+      cfg.authorizedDevices = cfg.authorizedDevices.filter(x => x !== prevDevId);
+      state.securityConfig = cfg;
+      pushSecurityConfigToSheet();
+    }
+  }
+  saveState();
+  renderStaffTable();
+  if (serverSecureMode && adminSessionToken) {
+    postPayloadToSheet({
+      action: "adminResetStaffDevice",
+      adminToken: adminSessionToken,
+      staffId: st.id,
+      deviceId: getDeviceId()
+    }).then(res => {
+      if (res.ok) {
+        showMsg("staffMsg", "ok", `Phone reset for ${st.name}. Their next valid QR + GPS + PIN punch will auto-bind their new phone.`);
+      } else {
+        showMsg("staffMsg", "warn", `Cleared locally for ${st.name} (${res.reason || "sync retry pending"}).`);
+      }
+    });
+    return;
+  }
+  showMsg("staffMsg", "ok", `Phone reset for ${st.name}. Their next valid QR + GPS + PIN punch will auto-bind their new phone.`);
+  enqueueSyncOperation("syncAllStaff", "all", buildStaffSyncPayload());
 }
 
 function validateStaffPin(pin, ignoreStaffId) {
@@ -7594,6 +7774,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     else if (act === "cancel-del-log") cancelDeleteLog();
     else if (act === "open-bank") openBankDetailsModal(Number(btn.dataset.idx));
     else if (act === "save-staff") saveStaffRow(Number(btn.dataset.idx));
+    else if (act === "reset-device") resetStaffDevice(Number(btn.dataset.idx));
     else if (act === "del-staff") requestDeleteStaff(Number(btn.dataset.idx));
     else if (act === "open-payslip") openPayslipModal(btn.dataset.staffId, btn.dataset.month);
   });
@@ -7611,6 +7792,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 
 loadState();
 initUI();
+updateInAppBrowserBanner();
+hydrateDeviceIdFromIDB();
 hydratePhotosAndMigrateLegacy();
 hydrateAdminConfigFromIDB();
 if (isAdminEntryMode) {

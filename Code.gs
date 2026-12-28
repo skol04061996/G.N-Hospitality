@@ -827,6 +827,57 @@ function doPost(e) {
       return jsonOut_({ ok: true, count: staff.length });
     }
 
+    if (action === "adminResetStaffDevice") {
+      const targetId = String(payload.staffId || "").trim();
+      if (!targetId) return jsonOut_({ ok: false, error: "Missing staffId." });
+      const sh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
+      sh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
+      const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, STAFF_HEADERS.length).getValues() : [];
+      const devCol = STAFF_HEADERS.indexOf("DeviceID") + 1;
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i][0] || "").trim() === targetId) {
+          const prevDev = String(rows[i][devCol - 1] || "").trim().toUpperCase();
+          sh.getRange(i + 2, devCol, 1, 1).setValues([[""]]);
+          const attSh = getOrCreateSheet_(ss, "Attendance", ATT_HEADERS);
+          const attRows = attSh.getLastRow() > 1 ? attSh.getRange(2, 1, attSh.getLastRow() - 1, ATT_HEADERS.length).getValues() : [];
+          let markedOpenRows = 0;
+          for (let aIdx = 0; aIdx < attRows.length; aIdx++) {
+            const rowStaffId = String(attRows[aIdx][2] || "").trim();
+            const rowCheckOut = String(attRows[aIdx][8] || "").trim();
+            const rowDev = String(attRows[aIdx][12] || "").trim().toUpperCase();
+            if (rowStaffId === targetId && !rowCheckOut && prevDev && rowDev === prevDev) {
+              const curFlag = String(attRows[aIdx][15] || "").trim();
+              if (curFlag.indexOf("PHONE_RESET") === -1) {
+                const nextFlag = curFlag ? (curFlag + ", PHONE_RESET") : "PHONE_RESET";
+                attSh.getRange(aIdx + 2, 16, 1, 1).setValues([[sanitizeFormula_(nextFlag)]]);
+                markedOpenRows++;
+              }
+            }
+          }
+          const callerDev = String(payload.deviceId || "").trim().toUpperCase();
+          if (prevDev && prevDev !== callerDev) {
+            const sec = getSecurityConfig_(ss);
+            const stillUsed = rows.some((r, rIdx) => rIdx !== i && String(r[devCol - 1] || "").trim().toUpperCase() === prevDev);
+            if (!stillUsed && sec.authorizedDevices.indexOf(prevDev) !== -1) {
+              sec.authorizedDevices = sec.authorizedDevices.filter(x => x !== prevDev);
+              const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+              saveConfigValue_(cfgSh, "securityConfig", JSON.stringify(sec), clk.iso);
+            }
+          }
+          appendAudit_(ss, {
+            action: "ADMIN_RESET_DEVICE",
+            staffId: targetId,
+            staffName: String(rows[i][1] || ""),
+            result: "OK",
+            details: "Cleared bound phone " + (prevDev || "(none)") + (markedOpenRows ? " (allowed mid-shift Check-Out on " + markedOpenRows + " open row)" : "") + " — next valid punch will auto-bind.",
+            deviceId: payload.deviceId || ""
+          });
+          return jsonOut_({ ok: true, staffId: targetId, clearedDeviceId: prevDev });
+        }
+      }
+      return jsonOut_({ ok: false, error: "Staff member not found." });
+    }
+
     if (action === "randomizeStaffPins") {
       const sh = getOrCreateSheet_(ss, "Staff", STAFF_HEADERS);
       const updated = randomizeStaffPins_(sh);
@@ -1308,9 +1359,11 @@ function handleKioskPunch_(ss, props, payload, clk) {
     }
     const activeTargetMatch = (!todayCheckIn && isYesterdayOpen) ? yesterdayMatch : todayMatch;
     const inDeviceId = activeTargetMatch ? String(activeTargetMatch.vals[12] || "").trim().toUpperCase() : "";
+    const activeFlag = activeTargetMatch ? String(activeTargetMatch.vals[15] || "") : "";
+    const wasPhoneReset = activeFlag.indexOf("PHONE_RESET") !== -1;
     // Guard 6c: CHECK OUT must come from the exact same phone that checked IN
-    // (Universal exception: any Management / Counter Kiosk device can Check-Out across phones/counters)
-    if (inDeviceId && normDeviceId !== inDeviceId && !isSharedKioskDevice) {
+    // (Exceptions: Management / Counter Kiosk devices, or an Admin-approved Reset Phone)
+    if (inDeviceId && normDeviceId !== inDeviceId && !isSharedKioskDevice && !wasPhoneReset) {
       const refId = appendAudit_(ss, {
         action: "PUNCH_OUT",
         staffId,
@@ -1472,10 +1525,37 @@ function handleKioskPunch_(ss, props, payload, clk) {
     Shift: rowValues[17]
   };
 
+  // HR Strict First-Punch Auto-Bind: if employee has no bound phone yet and passed
+  // every guard (active staff, PIN, Outlet QR, GPS, OFF-day) on a personal device, bind it now.
+  let autoBoundDevice = "";
+  if (!assignedDeviceId && !isSharedKioskDevice && normDeviceId && /^DEV-[A-Z0-9]{3,20}$/.test(normDeviceId)) {
+    staffSh.getRange(1, 1, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]);
+    const devColIdx = STAFF_HEADERS.indexOf("DeviceID") + 1;
+    const allStaffVals = staffSh.getLastRow() > 1 ? staffSh.getRange(2, 1, staffSh.getLastRow() - 1, STAFF_HEADERS.length).getValues() : [];
+    for (let sIdx = 0; sIdx < allStaffVals.length; sIdx++) {
+      if (String(allStaffVals[sIdx][0] || "").trim() === staffId) {
+        staffSh.getRange(sIdx + 2, devColIdx, 1, 1).setValues([[sanitizeFormula_(normDeviceId)]]);
+        autoBoundDevice = normDeviceId;
+        appendAudit_(ss, {
+          action: "DEVICE_AUTO_BOUND",
+          staffId,
+          staffName,
+          outlet: outOutlet,
+          result: "OK",
+          details: "Auto-bound phone " + normDeviceId + " on first valid " + type + " punch.",
+          deviceId: normDeviceId,
+          geoNote
+        });
+        break;
+      }
+    }
+  }
+
   return jsonOut_({
     ok: true,
     refId,
     record,
+    autoBoundDevice,
     isOvernight,
     serverDate: clk.dateStr,
     serverTime: clk.timeStr,
