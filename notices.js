@@ -309,17 +309,20 @@ function openPosterLightbox(src, caption, squareFit) {
 function getNyeDishImage(secName, dishName) {
   const n = String(dishName || "").toLowerCase();
   const s = String(secName || "").toLowerCase();
-  if (n.includes("momo")) return "assets/menu/dahi-kebab.jpg";
+  if (n.includes("momo")) return "assets/menu/momo.jpg";
   if (n.includes("noodle")) return "assets/menu/noodles.jpg";
-  if (n.includes("biryani")) return "assets/menu/fried-rice.jpg";
-  if (n.includes("kulcha")) return "assets/menu/dahi-kebab.jpg";
+  if (n.includes("biryani")) return "assets/menu/biryani.jpg";
+  if (n.includes("kulcha")) return "assets/menu/sandwich-puri.jpg";
   if (n.includes("paneer hariyali")) return "assets/menu/paneer-tikka.jpg";
   if (n.includes("pyare kebab") || n.includes("hariyali kebab")) return "assets/menu/tandoori-chicken.jpg";
   if (n.includes("crispy fried chicken")) return "assets/menu/chilli-chicken.jpg";
-  if (n.includes("papdi")) return "assets/menu/papad.jpg";
-  if (n.includes("kathi roll") || s.includes("kathi")) return "assets/menu/dahi-kebab.jpg";
+  if (n.includes("papdi") || n.includes("kathi roll") || s.includes("chaat") || s.includes("kathi")) return "assets/menu/chaat-roll.jpg";
+  if (s.includes("meetha") || n.includes("gulab") || n.includes("halwa") || n.includes("ice cream") || n.includes("brownie")) return "assets/menu/dessert.jpg";
+  if (n.includes("tea") || n.includes("coffee")) return "assets/menu/tea-coffee.jpg";
   if (n.includes("chicken lemon coriander soup")) return "assets/menu/soup-chicken.jpg";
-  return "";
+  if (n.includes("soup")) return "assets/menu/soup-veg.jpg";
+  if (s.includes("sherbat") || n.includes("mojito") || n.includes("cooler") || n.includes("kala khatta")) return "assets/menu/mocktail.jpg";
+  return "assets/menu/chaat-roll.jpg";
 }
 
 function bookNyeEarlyBird() {
