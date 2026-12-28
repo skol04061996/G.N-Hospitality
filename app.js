@@ -407,14 +407,14 @@ function flashSkeleton(el, statusId, message, durationMs = 190) {
 function wireSkeletonImages(root) {
   if (!root || typeof root.querySelectorAll !== "function") return;
   const imgs = root.querySelectorAll(
-    ".menu-item-thumb, .cat-thumb, .cat-head-thumb, .cart-item-thumb, .nye-dish-thumb, .nye-poster-btn img, .venue-img-wrap img, .banquet-photo img, .gallery-item img"
+    ".menu-item-thumb, .cat-thumb, .cat-head-thumb, .cart-item-thumb, .nye-dish-thumb, .nye-poster-btn img, .hero-media img, .venue-img-wrap img, .banquet-photo img, .gallery-item img"
   );
   imgs.forEach(img => {
     if (!img || (img.dataset && img.dataset.skelWired === "1")) return;
     if (img.dataset) img.dataset.skelWired = "1";
     const wrap =
       typeof img.closest === "function"
-        ? img.closest(".menu-thumb-btn, .nye-poster-btn, .nye-thumb-btn, .venue-img-wrap, .banquet-photo, .gallery-item")
+        ? img.closest(".menu-thumb-btn, .nye-poster-btn, .nye-thumb-btn, .hero-media, .venue-img-wrap, .banquet-photo, .gallery-item")
         : null;
 
     const finish = ok => {

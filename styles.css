@@ -2110,6 +2110,9 @@ footer.site-footer {
 
 /* Reserve exact media aspect ratios to prevent CLS while loading */
 .nye-poster-btn img { aspect-ratio: 9 / 16; object-fit: cover; }
+.venue-img-wrap img,
+.gallery-item img { aspect-ratio: 4 / 3; object-fit: cover; }
+.banquet-photo img { aspect-ratio: 16 / 10; object-fit: cover; }
 .menu-item-thumb,
 .cat-thumb,
 .cat-head-thumb,
