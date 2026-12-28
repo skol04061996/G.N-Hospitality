@@ -1,0 +1,1133 @@
+/* ============================================================
+   G.N HOSPITALITY — 3D SCRAPBOOK MENU & FIVE-ROOM CAROUSEL
+   Warm cream linen table, hand-turned 3D spreads, die-cut
+   sticker peel -> 3D dishes board, cheese pull & yolk break,
+   custom sticker studio, and standing 5-room 3D carousel.
+   ============================================================ */
+
+/* View Switcher (3D Scrapbook vs Classic Grid) */
+.menu-view-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.menu-view-pills {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  gap: 4px;
+}
+.view-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.view-tab-btn svg { width: 15px; height: 15px; flex: none; }
+.view-tab-btn.active {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 4px 12px rgba(11, 90, 22, 0.25);
+}
+.menu-view-hint {
+  font-size: 12.2px;
+  color: var(--muted);
+  font-weight: 560;
+}
+
+/* Warm Cream Linen Table Stage */
+.sb-table-wrap {
+  position: relative;
+  border-radius: 24px;
+  padding: 20px 18px 18px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  color: #261d13;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 250, 238, 0.92), transparent 46%),
+    radial-gradient(circle at 86% 88%, rgba(212, 186, 146, 0.42), transparent 44%),
+    repeating-linear-gradient(0deg, rgba(120, 92, 54, 0.025) 0px, rgba(120, 92, 54, 0.025) 1px, transparent 1px, transparent 5px),
+    repeating-linear-gradient(90deg, rgba(120, 92, 54, 0.022) 0px, rgba(120, 92, 54, 0.022) 1px, transparent 1px, transparent 6px),
+    linear-gradient(155deg, #f7f1e4 0%, #efe5d1 52%, #e6d8be 100%);
+  border: 1.5px solid rgba(176, 140, 82, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -18px 42px rgba(120, 90, 48, 0.14),
+    0 22px 48px rgba(10, 32, 18, 0.16);
+}
+:root[data-theme="dark"] .sb-table-wrap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -18px 42px rgba(96, 68, 32, 0.22),
+    0 26px 56px rgba(0, 0, 0, 0.52);
+}
+
+/* Subtle decorative botanical/brass table props */
+.sb-table-prop {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.42;
+  z-index: 0;
+}
+.sb-table-prop.tl { top: -12px; left: -12px; width: 120px; height: 120px; }
+.sb-table-prop.br { bottom: -16px; right: -10px; width: 130px; height: 130px; }
+
+/* Top Toolbar on Cream Table */
+.sb-toolbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.sb-toolbar-left,
+.sb-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid rgba(92, 68, 36, 0.28);
+  background: rgba(255, 251, 243, 0.9);
+  color: #261d13;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(64, 46, 22, 0.1);
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  translate: 0px;
+  scale: 1;
+}
+.sb-btn:hover {
+  border-color: #b48436;
+  background: #fffdf8;
+  translate: 0 -1px;
+}
+.sb-btn:active { scale: 0.97; }
+.sb-btn.sb-btn-emerald {
+  background: linear-gradient(135deg, #0b5a16, #147422);
+  border-color: #0b5a16;
+  color: #fffdf7;
+}
+.sb-btn.sb-btn-gold {
+  background: linear-gradient(135deg, #c89a4b, #e1b86a);
+  border-color: #9e7328;
+  color: #1c1406;
+}
+.sb-btn.active {
+  background: #14361f;
+  border-color: #14361f;
+  color: #ffe6a8;
+}
+.sb-btn:focus-visible {
+  outline: 2.5px solid #0b5a16;
+  outline-offset: 2px;
+}
+.sb-btn svg { width: 14px; height: 14px; flex: none; }
+
+.sb-page-select {
+  max-width: 195px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(92, 68, 36, 0.28);
+  background: rgba(255, 252, 246, 0.94);
+  color: #261d13;
+  font-family: inherit;
+  font-size: 12.2px;
+  font-weight: 650;
+}
+
+/* 3D Scene Stage */
+.sb-stage {
+  position: relative;
+  z-index: 2;
+  min-height: 492px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1800px;
+  perspective-origin: 50% 42%;
+  padding: 8px 0 12px;
+  touch-action: pan-y;
+}
+
+/* ============================================================
+   OPEN 3D HARDCOVER SCRAPBOOK
+   ============================================================ */
+.sb-book-shell {
+  position: relative;
+  width: min(100%, 890px);
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 0.88, 0.26, 1), opacity 0.35s ease;
+  rotate: 0deg;
+  scale: 1;
+}
+.sb-book-shell.is-hidden {
+  display: none;
+}
+
+/* Leather emerald cover rim + thick paper stack shadow beneath */
+.sb-book-cover {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+  min-height: 452px;
+  padding: 12px;
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg, #164827 0%, #0d321b 50%, #0a2515 100%);
+  border: 2px solid #c99a49;
+  box-shadow:
+    0 2px 0 #7b5d2b,
+    0 5px 0 #e5d8bd,
+    0 8px 0 #cbbe9e,
+    0 11px 0 #ded0b2,
+    0 26px 42px rgba(24, 18, 10, 0.34),
+    0 8px 18px rgba(24, 18, 10, 0.2);
+  transform-style: preserve-3d;
+}
+
+/* Book pages (cream dotted scrapbook paper) */
+.sb-page {
+  position: relative;
+  overflow: visible;
+  min-width: 0;
+  padding: 20px 22px 18px;
+  background:
+    radial-gradient(rgba(130, 102, 62, 0.14) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #fffdf7 0%, #fbf4e4 100%);
+  color: #231b12;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-style: preserve-3d;
+}
+.sb-page-left {
+  border-radius: 10px 4px 4px 10px;
+  box-shadow:
+    inset -22px 0 32px rgba(92, 66, 30, 0.14),
+    inset 3px 0 0 rgba(255, 255, 255, 0.8),
+    -4px 0 0 #e9dec7,
+    -7px 0 0 #f4ebd8;
+}
+.sb-page-right {
+  border-radius: 4px 10px 10px 4px;
+  box-shadow:
+    inset 22px 0 32px rgba(92, 66, 30, 0.14),
+    inset -3px 0 0 rgba(255, 255, 255, 0.8),
+    4px 0 0 #e9dec7,
+    7px 0 0 #f4ebd8;
+  overflow: visible;
+}
+
+/* Center Leather Spine with Brass Rings */
+.sb-spine {
+  position: relative;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(200, 154, 75, 0.32) 32%, rgba(255, 232, 178, 0.38) 50%, rgba(16, 42, 24, 0.55) 75%, rgba(0, 0, 0, 0.32));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 26px 0;
+}
+.sb-ring {
+  width: 22px;
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fce5a8 0%, #c89844 50%, #7f5c1f 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Washi Tape Corners */
+.sb-tape {
+  position: absolute;
+  width: 62px;
+  height: 19px;
+  background: rgba(214, 178, 108, 0.44);
+  border-left: 1px dashed rgba(130, 96, 38, 0.35);
+  border-right: 1px dashed rgba(130, 96, 38, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}
+.sb-tape.tl { top: 8px; left: 10px; rotate: -22deg; }
+.sb-tape.tr { top: 8px; right: 10px; rotate: 20deg; }
+
+/* Hand-turned Page Flip Overlay Sheet */
+.sb-flip-sheet {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: calc(50% - 25px);
+  pointer-events: none;
+  transform-style: preserve-3d;
+  z-index: 24;
+  border-radius: 4px 10px 10px 4px;
+  background:
+    radial-gradient(rgba(130, 102, 62, 0.14) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, #efe4cc 0%, #fffcf5 18%, #fbf3e1 100%);
+  box-shadow: 0 18px 34px rgba(24, 18, 10, 0.28);
+  opacity: 0;
+  backface-visibility: visible;
+}
+.sb-flip-sheet.dir-next {
+  left: calc(50% + 13px);
+  transform-origin: left center;
+}
+.sb-flip-sheet.dir-prev {
+  left: 12px;
+  transform-origin: right center;
+  border-radius: 10px 4px 4px 10px;
+}
+.sb-flip-sheet.is-visible {
+  opacity: 0.98;
+}
+.sb-flip-sheet-inner {
+  padding: 22px;
+  font-family: var(--serif);
+  color: rgba(88, 66, 34, 0.55);
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+}
+
+/* Left Page Editorial Story & Direct Ordering */
+.sb-stamp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sb-outlet-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #0b5a16;
+  color: #0b5a16;
+  background: rgba(11, 90, 22, 0.08);
+  font-size: 10.8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sb-page-num {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7c6647;
+  font-variant-numeric: tabular-nums;
+}
+.sb-cat-ribbon {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  background: linear-gradient(90deg, #ead19a, #f4e2b8);
+  color: #4f360d;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 5px rgba(102, 72, 24, 0.14);
+}
+.sb-dish-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.sb-dish-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.5vw, 29px);
+  line-height: 1.15;
+  color: #162619;
+}
+.sb-story-note {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #5b4931;
+  font-style: italic;
+  border-left: 2.5px solid #c89a4b;
+  padding-left: 10px;
+}
+.sb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sb-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sb-variants .var-chip {
+  background: #f5ebd4;
+  border-color: rgba(140, 106, 52, 0.32);
+  color: #2c2010;
+}
+.sb-variants .var-chip.active {
+  background: #0b5a16;
+  border-color: #0b5a16;
+  color: #fffdf7;
+}
+.sb-order-bar {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1.5px dashed rgba(130, 102, 56, 0.34);
+  flex-wrap: wrap;
+}
+.sb-price-stamp {
+  display: grid;
+}
+.sb-price-stamp strong {
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1.05;
+  color: #0b5a16;
+  font-variant-numeric: tabular-nums;
+}
+.sb-price-stamp span {
+  font-size: 11px;
+  font-weight: 650;
+  color: #7b6545;
+}
+.sb-turn-hint {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #7c6647;
+  gap: 8px;
+}
+
+/* ============================================================
+   RIGHT PAGE: DIE-CUT STICKER -> REAL 3D DISHES BOARD
+   ============================================================ */
+.sb-right-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  position: relative;
+  z-index: 6;
+}
+.sb-play-pills {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sb-mini-pill {
+  border: 1px solid rgba(110, 82, 42, 0.3);
+  background: rgba(255, 252, 245, 0.9);
+  color: #46351c;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.sb-mini-pill.active {
+  background: #0b5a16;
+  border-color: #0b5a16;
+  color: #fffdf7;
+}
+
+/* 3D Dish Mount Zone */
+.sb-board-zone {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  z-index: 4;
+}
+
+/* Backing shadow silhouette left on paper when sticker peels off */
+.sb-peel-outline {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  border-radius: 26px;
+  border: 2px dashed rgba(130, 102, 56, 0.36);
+  background: radial-gradient(circle, rgba(96, 70, 34, 0.14), rgba(96, 70, 34, 0.04) 70%);
+  transform: rotate(-3deg);
+  transition: opacity 0.35s ease, scale 0.35s ease;
+  opacity: 0;
+  scale: 0.92;
+  pointer-events: none;
+}
+.sb-board-zone[data-lift="peel"] .sb-peel-outline,
+.sb-board-zone[data-lift="board"] .sb-peel-outline {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Die-Cut Sticker -> Swells into Floating 3D Dishes Board */
+.sb-dish-board {
+  position: relative;
+  width: 238px;
+  height: 238px;
+  border-radius: 28px;
+  cursor: grab;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.58s cubic-bezier(0.2, 0.92, 0.25, 1.12),
+    box-shadow 0.45s ease,
+    border-radius 0.4s ease;
+  will-change: transform;
+  touch-action: none;
+}
+.sb-dish-board:active { cursor: grabbing; }
+
+/* Stage 0: Flat white-bordered die-cut sticker on cream paper */
+.sb-board-zone[data-lift="sticker"] .sb-dish-board {
+  transform: translate3d(0, 0, 2px) rotateZ(-2.5deg) rotateX(0deg) rotateY(0deg) scale(0.95);
+  box-shadow: 0 6px 14px rgba(56, 40, 18, 0.2);
+}
+
+/* Stage 1: Peeling off paper from corner */
+.sb-board-zone[data-lift="peel"] .sb-dish-board {
+  transform: translate3d(0, -10px, 28px) rotateZ(-5deg) rotateX(18deg) rotateY(-14deg) scale(1.01);
+  box-shadow: 16px 24px 30px rgba(32, 22, 10, 0.28);
+}
+
+/* Stage 2: Swelled into Real Floating 3D Dishes Board */
+.sb-board-zone[data-lift="board"] .sb-dish-board {
+  transform:
+    translate3d(0, -8px, 56px)
+    rotateX(calc(12deg + var(--tilt-x, 0deg)))
+    rotateY(calc(-4deg + var(--tilt-y, 0deg)))
+    scale(1.07);
+  box-shadow:
+    0 6px 0 #5b3b1e,
+    0 11px 0 #3f2713,
+    0 15px 0 #2b1a0c,
+    0 28px 38px rgba(24, 16, 8, 0.36);
+}
+
+/* Wooden/Walnut 3D Board Face */
+.sb-board-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 26px;
+  padding: 10px;
+  background: linear-gradient(145deg, #fffdf7 0%, #f5ebd8 100%);
+  border: 2px solid #ffffff;
+  overflow: hidden;
+  transition: background 0.4s ease, border-color 0.4s ease, padding 0.35s ease;
+}
+.sb-board-zone[data-lift="board"] .sb-board-face {
+  background:
+    linear-gradient(145deg, #8b5c34 0%, #684222 48%, #472b14 100%);
+  border-color: #d6a95c;
+  padding: 11px;
+}
+
+.sb-board-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  display: block;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transition: border-radius 0.35s ease;
+}
+.sb-board-zone[data-lift="board"] .sb-board-img {
+  border-radius: 16px;
+}
+
+/* Brass corner studs visible on lifted 3D board */
+.sb-stud {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, #fff0bf, #c89844 65%, #6e4e18);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+.sb-board-zone[data-lift="board"] .sb-stud { opacity: 1; }
+.sb-stud.tl { top: 5px; left: 5px; }
+.sb-stud.tr { top: 5px; right: 5px; }
+.sb-stud.bl { bottom: 5px; left: 5px; }
+.sb-stud.br { bottom: 5px; right: 5px; }
+
+/* Subtle corner peel tab cue */
+.sb-peel-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px 0 26px 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, #e7dac0 52%, rgba(92, 68, 36, 0.35) 100%);
+  box-shadow: -3px -3px 8px rgba(48, 34, 16, 0.22);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.sb-board-zone[data-lift="board"] .sb-peel-corner {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+/* Specular light sheen gliding across lifted 3D board */
+.sb-board-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--glare-x, 30%) var(--glare-y, 20%), rgba(255, 248, 224, 0.34), transparent 52%);
+  mix-blend-mode: soft-light;
+}
+
+/* Rising Steam Wisps on lifted hot dishes */
+.sb-steam {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  width: 120px;
+  height: 60px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.sb-board-zone[data-lift="board"] .sb-steam.is-hot { opacity: 0.72; }
+.sb-steam span {
+  position: absolute;
+  bottom: 0;
+  width: 16px;
+  height: 38px;
+  border-radius: 999px;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  filter: blur(5px);
+}
+.sb-steam span:nth-child(1) { left: 22px; }
+.sb-steam span:nth-child(2) { left: 52px; height: 48px; }
+.sb-steam span:nth-child(3) { left: 82px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sb-board-zone[data-lift="board"] .sb-steam.is-hot span {
+    animation: sbSteamRise 2.8s ease-in-out infinite;
+  }
+  .sb-board-zone[data-lift="board"] .sb-steam.is-hot span:nth-child(2) { animation-delay: 0.7s; }
+  .sb-board-zone[data-lift="board"] .sb-steam.is-hot span:nth-child(3) { animation-delay: 1.4s; }
+}
+@keyframes sbSteamRise {
+  0% { transform: translateY(8px) scaleX(0.8); opacity: 0; }
+  40% { opacity: 0.8; }
+  100% { transform: translateY(-28px) scaleX(1.35); opacity: 0; }
+}
+
+/* ============================================================
+   INTERACTIVE FOOD PLAY OVERLAY: CHEESE PULL & YOLK BREAK
+   ============================================================ */
+.sb-play-svg {
+  position: absolute;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+/* Pullable Cheesy Slice Wedge */
+.sb-cheese-slice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 78px;
+  height: 78px;
+  margin-left: -39px;
+  margin-top: -42px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: grab;
+  z-index: 8;
+  transform: translate3d(var(--pull-x, 0px), var(--pull-y, -10px), 24px) rotate(var(--pull-rot, 0deg));
+  transition: transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+.sb-cheese-slice.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+.sb-cheese-slice svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 12px rgba(48, 28, 6, 0.4));
+}
+
+/* Breakable Golden Egg Yolk Dome */
+.sb-yolk-btn {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 82px;
+  height: 82px;
+  margin-left: -41px;
+  margin-top: -41px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  z-index: 8;
+  transform: translateZ(24px);
+  transition: transform 0.22s ease;
+  scale: 1;
+}
+.sb-yolk-btn:hover { scale: 1.07; }
+.sb-yolk-btn:active { scale: 0.94; }
+.sb-yolk-btn svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px rgba(48, 26, 4, 0.38));
+}
+
+/* Action Sparkle Burst (for Auto play) */
+.sb-burst-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  overflow: visible;
+}
+.sb-burst-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffe184;
+  transform: translate(-50%, -50%);
+  animation: sbBurstOut 0.72s cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+}
+@keyframes sbBurstOut {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1.25); opacity: 0; }
+}
+
+.sb-right-foot {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 6;
+}
+.sb-play-caption {
+  font-size: 11.8px;
+  font-weight: 650;
+  color: #5c482d;
+}
+
+/* ============================================================
+   PASTED CUSTOM STICKERS LAYER & STICKER STUDIO TRAY
+   ============================================================ */
+.sb-stickers-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.sb-pasted-sticker {
+  position: absolute;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transform: translate(-50%, -50%) rotate(var(--st-rot, -6deg));
+  background: #fffdf8;
+  border: 3px solid #ffffff;
+  border-radius: 14px;
+  padding: 5px 8px;
+  box-shadow: 0 7px 16px rgba(34, 24, 12, 0.28);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #16301d;
+  white-space: nowrap;
+  z-index: 15;
+}
+.sb-pasted-sticker:active { cursor: grabbing; z-index: 19; }
+.sb-pasted-sticker.is-photo {
+  padding: 4px 4px 10px;
+  border-radius: 8px;
+}
+.sb-pasted-sticker.is-photo img {
+  width: 62px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 5px;
+  display: block;
+  pointer-events: none;
+}
+.sb-sticker-del {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: #9f2d24;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+/* Sticker Drawer Tray beneath the book */
+.sb-sticker-tray {
+  position: relative;
+  z-index: 5;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 251, 242, 0.88);
+  border: 1.5px dashed rgba(154, 118, 56, 0.48);
+  display: grid;
+  gap: 10px;
+}
+.sb-sticker-tray.hidden { display: none; }
+.sb-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sb-tray-head strong { font-size: 13px; color: #203224; }
+.sb-tray-head span { font-size: 11.5px; color: #6e593d; }
+.sb-tray-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 3px 2px 6px;
+  scrollbar-width: thin;
+}
+.sb-tray-chip {
+  flex: none;
+  border: 2px solid #ffffff;
+  background: #fffcf5;
+  color: #1f2e22;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 11px;
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(48, 34, 16, 0.16);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.14s ease;
+  translate: 0px;
+}
+.sb-tray-chip:hover { translate: 0 -2px; }
+.sb-upload-lbl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0b5a16, #137020);
+  color: #fffdf7;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(11, 90, 22, 0.25);
+}
+.sb-upload-lbl input { display: none; }
+
+/* ============================================================
+   STANDING FIVE-ROOM 3D CAROUSEL
+   ============================================================ */
+.sb-carousel-shell {
+  position: relative;
+  width: 100%;
+  min-height: 468px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sb-carousel-shell.is-hidden { display: none; }
+
+.sb-carousel-viewport {
+  position: relative;
+  width: 100%;
+  height: 390px;
+  perspective: 1500px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.sb-carousel-viewport:active { cursor: grabbing; }
+
+.sb-carousel-ring {
+  position: relative;
+  width: var(--room-w, 260px);
+  height: 356px;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 0.85, 0.28, 1);
+  transform: translateZ(calc(-1 * var(--room-z, 210px))) rotateY(var(--carousel-deg, 0deg));
+}
+.sb-carousel-ring.dragging { transition: none; }
+
+.sb-room-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(165deg, #fffdf7 0%, #f5ebd6 100%);
+  border: 2px solid #c99a49;
+  box-shadow:
+    0 20px 36px rgba(18, 22, 16, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  color: #1b281d;
+  backface-visibility: visible;
+  opacity: 0.94;
+}
+.sb-room-card.is-front {
+  border-color: #0b5a16;
+  opacity: 1;
+  box-shadow:
+    0 24px 46px rgba(11, 56, 22, 0.34),
+    0 0 0 2px rgba(201, 154, 73, 0.5);
+}
+.sb-room-media {
+  position: relative;
+  height: 148px;
+  overflow: hidden;
+  background: #102418;
+  flex: none;
+}
+.sb-room-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sb-room-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(11, 44, 22, 0.88);
+  color: #ffe4a2;
+  border: 1px solid rgba(228, 185, 108, 0.55);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.sb-room-body {
+  padding: 12px 13px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+}
+.sb-room-body h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.15;
+  color: #0f2c17;
+}
+.sb-room-body p {
+  margin: 0;
+  font-size: 12px;
+  color: #655136;
+  line-height: 1.35;
+}
+.sb-room-dishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: auto;
+  overflow-y: auto;
+  max-height: 88px;
+}
+.sb-room-dish-btn {
+  border: 1px solid rgba(11, 90, 22, 0.25);
+  background: rgba(11, 90, 22, 0.08);
+  color: #0b5a16;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-room-dish-btn:hover {
+  background: #0b5a16;
+  color: #fffdf7;
+}
+
+.sb-carousel-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sb-room-dot {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(92, 68, 36, 0.28);
+  background: rgba(255, 252, 245, 0.9);
+  color: #3a2d1b;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sb-room-dot.active {
+  background: #0b5a16;
+  border-color: #0b5a16;
+  color: #fffdf7;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  .sb-book-shell,
+  .sb-dish-board,
+  .sb-board-face,
+  .sb-carousel-ring,
+  .sb-cheese-slice,
+  .sb-peel-outline {
+    transition-duration: 0.05s !important;
+  }
+  .sb-burst-dot { display: none; }
+}
+
+/* ============================================================
+   RESPONSIVE: STACKED OPEN BOOK ON MOBILE (< 860px)
+   ============================================================ */
+@media (max-width: 859px) {
+  .sb-table-wrap { padding: 14px 12px 14px; border-radius: 18px; }
+  .sb-stage { min-height: 0; padding: 4px 0 8px; }
+  .sb-book-cover {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 9px;
+    border-radius: 16px;
+  }
+  /* Show 3D dishes board page ON TOP for instant mobile delight */
+  .sb-page-right {
+    order: 1;
+    border-radius: 10px 10px 4px 4px;
+    box-shadow: inset 0 -18px 26px rgba(92, 66, 30, 0.14);
+    padding: 14px 14px 16px;
+  }
+  .sb-spine {
+    order: 2;
+    flex-direction: row;
+    justify-content: space-evenly;
+    padding: 0 22px;
+    height: 20px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.34), rgba(200, 154, 75, 0.34) 40%, rgba(255, 232, 178, 0.35) 55%, rgba(0, 0, 0, 0.3));
+  }
+  .sb-ring { width: 9px; height: 18px; }
+  .sb-page-left {
+    order: 3;
+    border-radius: 4px 4px 10px 10px;
+    box-shadow: inset 0 18px 26px rgba(92, 66, 30, 0.12);
+    padding: 14px 14px 15px;
+  }
+  .sb-board-zone { min-height: 236px; }
+  .sb-dish-board { width: 202px; height: 202px; }
+  .sb-peel-outline { width: 194px; height: 194px; }
+  .sb-flip-sheet { display: none; }
+  .sb-page-select { max-width: 155px; }
+  .sb-carousel-viewport { height: 378px; }
+}
+
+@media (max-width: 440px) {
+  .sb-dish-board { width: 184px; height: 184px; }
+  .sb-peel-outline { width: 176px; height: 176px; }
+  .sb-dish-title { font-size: 21px; }
+  .sb-price-stamp strong { font-size: 23px; }
+  .sb-btn { font-size: 11.8px; padding: 6px 10px; }
+}

@@ -24,6 +24,7 @@ try {
 } catch (_) {}
 </script>
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="scrapbook.css" />
 </head>
 <body>
 <a href="#mainContent" class="skip-link">Skip to main content</a>
@@ -334,6 +335,23 @@ try {
         <span class="skel-block" style="height:54px;margin-top:12px;border-radius:10px;"></span>
       </div>
 
+      <div class="menu-view-switch" role="group" aria-label="Menu view mode">
+        <div class="menu-view-pills">
+          <button type="button" class="view-tab-btn active" data-menu-view="scrapbook" aria-pressed="true" onclick="setMenuViewMode('scrapbook')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 1 2.5 2V5.5z"/></svg>
+            3D Scrapbook
+          </button>
+          <button type="button" class="view-tab-btn" data-menu-view="grid" aria-pressed="false" onclick="setMenuViewMode('grid')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Full Grid Menu
+          </button>
+        </div>
+        <span class="menu-view-hint">Turn pages by hand · Peel dishes to 3D board · Pull cheese / break yolk · Paste stickers · 5-Room Carousel</span>
+      </div>
+
+      <div id="scrapbookSection"></div>
+
+      <div id="classicGridSection" class="hidden">
       <div class="menu-controls-bar">
         <div class="menu-search-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -374,6 +392,7 @@ try {
           </div>
         </div>
       </div>
+      </div><!-- /#classicGridSection -->
     </div>
   </section>
 
@@ -853,6 +872,7 @@ try {
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 <script src="delivery.js"></script>
+<script src="scrapbook.js"></script>
 <script src="notices.js"></script>
 </body>
 </html>

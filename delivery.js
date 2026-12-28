@@ -1152,6 +1152,7 @@ function renderMenuItems() {
     ? blocks.join("")
     : `<div class="menu-empty">No matching dishes found for your current filter. <button type="button" class="btn btn-outline btn-sm" onclick="toggleVegOnlyFilter(false); setMenuCategory('all'); const s=document.getElementById('menuSearchInput'); if(s) s.value=''; setMenuSearch('');">Reset Filters</button></div>`;
   if (typeof wireSkeletonImages === "function") wireSkeletonImages(wrap);
+  if (typeof syncScrapbookFromDelivery === "function") syncScrapbookFromDelivery();
 }
 
 function updateCartFloatingBar() {
