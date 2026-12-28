@@ -658,15 +658,16 @@ function calcOrderTotals(outletKey) {
   const items = getCartItemsList(outletKey);
   const itemCount = items.reduce((sum, x) => sum + x.qty, 0);
   const subtotal = Math.round(items.reduce((sum, x) => sum + x.qty * x.price, 0) * 100) / 100;
-  const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
-  const packingQty = deliveryState.mode === "prebook"
-    ? 0
-    : items.reduce((sum, x) => sum + (isCartLineNoPacking(outletKey, x) ? 0 : x.qty), 0);
-  const packagingCharge = Math.round(packingQty * packRate * 100) / 100;
   const deliveryCharge =
     deliveryState.mode === "delivery" && items.length > 0 && subtotal < FREE_DELIVERY_THRESHOLD
       ? DELIVERY_FEE_UNDER_THRESHOLD
       : 0;
+  const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
+  const packingQty =
+    deliveryState.mode === "prebook" || deliveryCharge > 0
+      ? 0
+      : items.reduce((sum, x) => sum + (isCartLineNoPacking(outletKey, x) ? 0 : x.qty), 0);
+  const packagingCharge = Math.round(packingQty * packRate * 100) / 100;
   const freeDeliveryRemaining =
     deliveryState.mode === "delivery" && subtotal < FREE_DELIVERY_THRESHOLD
       ? Math.round((FREE_DELIVERY_THRESHOLD - subtotal) * 100) / 100
@@ -750,7 +751,7 @@ function renderDeliveryProgressHtml(outletKey) {
         <span>₹${FREE_DELIVERY_THRESHOLD} min for free</span>
       </div>
       <div class="meter-track"><div class="meter-fill" style="width:${pct}%;"></div></div>
-      <span class="meter-sub">Under ₹350: ₹50 delivery · Packing ₹${packRate}/item (No extra charge for Roti &amp; Naan) · QR Payment Only</span>
+      <span class="meter-sub">Under ₹350: ₹50 delivery (No packing charge) · QR Payment Only</span>
     </div>`;
 }
 
@@ -952,7 +953,7 @@ function renderMenuSection() {
       <div class="menu-outlet-meta">
         <div>
           <strong>${escapeHtml(catObj.brandTitle)}</strong>
-          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item (No extra charge for Roti &amp; Naan)</strong></span>
+          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item on pickup &amp; ₹350+ orders (waived when ₹50 delivery applies · No extra charge for Roti &amp; Naan)</strong></span>
         </div>
         <div class="menu-contact-links">
           <a href="tel:${escapeHtml("+" + contact.whatsappE164)}" class="btn btn-outline btn-sm">${escapeHtml(contact.phoneDisplay)}</a>
@@ -1245,6 +1246,8 @@ function renderCartModal() {
         const packNote =
           deliveryState.mode === "prebook"
             ? ""
+            : totals.deliveryCharge > 0
+            ? " · No packing charge"
             : noPack
             ? " · No extra packing charge"
             : ` · +₹${totals.packRate} packing`;

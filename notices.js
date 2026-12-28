@@ -94,12 +94,12 @@ const NOTICE_BOARD_ITEMS = [
     dateLabel: "Active Daily",
     title: "FREE Home Delivery on Orders ₹350+",
     description:
-      "Order straight from our kitchens with zero platform markup. Orders under ₹350 carry a flat ₹50 delivery fee — hit ₹350 subtotal to unlock FREE delivery automatically.",
+      "Order straight from our kitchens with zero platform markup. Orders under ₹350 carry a flat ₹50 delivery fee (with no packing charge) — hit ₹350 subtotal to unlock FREE delivery automatically.",
     ctaLabel: "Order Delivery",
     ctaAction: "menu",
     ctaOutlet: "cloud9",
     shareText:
-      "Order fresh directly from G.N Hospitality (Cloud IX & Navras): FREE Home Delivery on orders ₹350+ (₹50 under ₹350). Zero app markup! Order now: https://gnhost.qd.je/#menu"
+      "Order fresh directly from G.N Hospitality (Cloud IX & Navras): FREE Home Delivery on orders ₹350+ (₹50 under ₹350, no packing charge). Zero app markup! Order now: https://gnhost.qd.je/#menu"
   },
   {
     id: "ntc-offer-roti-packing",
@@ -109,12 +109,12 @@ const NOTICE_BOARD_ITEMS = [
     dateLabel: "Always On",
     title: "No Extra Packing Charge for Roti & Naan",
     description:
-      "There is no extra packing charge for fresh Tandoori Roti, Naan & Naan Puri. Standard eco-pack rates apply only on other items: ₹7/item at Navras and ₹10/item at Cloud IX.",
+      "There is no extra packing charge for fresh Tandoori Roti, Naan & Naan Puri. Packing is also waived whenever the ₹50 delivery fee applies; otherwise ₹7/item at Navras and ₹10/item at Cloud IX.",
     ctaLabel: "Browse Breads",
     ctaAction: "breads",
     ctaOutlet: "navras",
     shareText:
-      "No extra packing charge for Roti, Naan & Naan Puri at Cloud IX & Navras! Other items: ₹7 packing at Navras, ₹10 at Cloud IX. Order direct: https://gnhost.qd.je/#menu"
+      "No extra packing charge for Roti, Naan & Naan Puri at Cloud IX & Navras — and packing is waived whenever ₹50 delivery applies! Order direct: https://gnhost.qd.je/#menu"
   },
   {
     id: "ntc-offer-qr-only",
