@@ -355,10 +355,96 @@ function hydrateConfigBindings() {
   if (cityEl && SITE_CONFIG.cityRegion) cityEl.textContent = SITE_CONFIG.cityRegion;
 }
 
+/* ---------- SKELETON LOADING HELPERS ---------- */
+const _skelTimers = typeof WeakMap === "function" ? new WeakMap() : null;
+const _skelLastStatus = new Map();
+
+function clearContainerSkeleton(el, statusId) {
+  if (!el) return;
+  if (_skelTimers && _skelTimers.has(el)) {
+    clearTimeout(_skelTimers.get(el));
+    _skelTimers.delete(el);
+  }
+  if (el.classList) el.classList.remove("skeleton");
+  if (typeof el.removeAttribute === "function") {
+    el.removeAttribute("aria-busy");
+    el.removeAttribute("inert");
+    el.removeAttribute("aria-hidden");
+  }
+  if (statusId && typeof document !== "undefined") {
+    const st = document.getElementById(statusId);
+    if (st) st.textContent = "";
+  }
+}
+
+function flashSkeleton(el, statusId, message, durationMs = 190) {
+  if (!el || typeof document === "undefined" || !document.body || typeof window === "undefined") return;
+  if (typeof setTimeout !== "function") return;
+  if (_skelTimers && _skelTimers.has(el)) {
+    clearTimeout(_skelTimers.get(el));
+  }
+  el.classList.add("skeleton");
+  el.setAttribute("aria-busy", "true");
+  el.setAttribute("inert", "");
+  el.setAttribute("aria-hidden", "true");
+
+  const st = statusId ? document.getElementById(statusId) : null;
+  if (st && message) {
+    let text = String(message);
+    if (text === _skelLastStatus.get(statusId)) text += "\u00A0";
+    _skelLastStatus.set(statusId, text);
+    st.textContent = text;
+  }
+
+  const reduced = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const wait = reduced ? Math.min(durationMs, 80) : durationMs;
+  const tid = setTimeout(() => {
+    clearContainerSkeleton(el, statusId);
+  }, wait);
+  if (_skelTimers) _skelTimers.set(el, tid);
+}
+
+function wireSkeletonImages(root) {
+  if (!root || typeof root.querySelectorAll !== "function") return;
+  const imgs = root.querySelectorAll(
+    ".menu-item-thumb, .cat-thumb, .cat-head-thumb, .cart-item-thumb, .nye-dish-thumb, .nye-poster-btn img, .venue-img-wrap img, .banquet-photo img, .gallery-item img"
+  );
+  imgs.forEach(img => {
+    if (!img || (img.dataset && img.dataset.skelWired === "1")) return;
+    if (img.dataset) img.dataset.skelWired = "1";
+    const wrap =
+      typeof img.closest === "function"
+        ? img.closest(".menu-thumb-btn, .nye-poster-btn, .nye-thumb-btn, .venue-img-wrap, .banquet-photo, .gallery-item")
+        : null;
+
+    const finish = ok => {
+      if (wrap && wrap.classList) wrap.classList.remove("is-img-loading");
+      if (img.classList) {
+        img.classList.remove("img-skel-loading");
+        img.classList.add(ok ? "is-loaded" : "is-img-error");
+      }
+    };
+
+    if (img.complete) {
+      finish(img.naturalWidth > 0);
+      return;
+    }
+
+    if (wrap && wrap.classList) wrap.classList.add("is-img-loading");
+    else if (img.classList) img.classList.add("img-skel-loading");
+
+    if (typeof img.addEventListener === "function") {
+      img.addEventListener("load", () => finish(true), { once: true });
+      img.addEventListener("error", () => finish(false), { once: true });
+    }
+  });
+}
+
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     hydrateConfigBindings();
+    wireSkeletonImages(document);
 
     const modal = document.getElementById("lightboxModal");
     if (modal) {

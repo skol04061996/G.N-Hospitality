@@ -230,8 +230,60 @@ try {
         </div>
       </div>
 
-      <div id="noticeSpotlight"></div>
-      <div id="noticeBoardGrid" class="notice-board-grid"></div>
+      <p id="noticeLoadingStatus" class="sr-only" role="status"></p>
+      <div id="noticeSpotlight" class="skeleton" aria-busy="true" inert aria-hidden="true">
+        <article class="nye-spotlight">
+          <div class="nye-poster-col">
+            <div class="skel-poster-box"></div>
+          </div>
+          <div class="nye-info-col">
+            <div class="skel-row">
+              <span class="skel-pill" style="width:140px;height:24px;"></span>
+              <span class="skel-pill" style="width:180px;height:24px;"></span>
+            </div>
+            <span class="skel-line h-lg"></span>
+            <span class="skel-line w-85"></span>
+            <div class="skel-row">
+              <span class="skel-pill" style="width:92px;height:24px;"></span>
+              <span class="skel-pill" style="width:110px;height:24px;"></span>
+              <span class="skel-pill" style="width:136px;height:24px;"></span>
+              <span class="skel-pill" style="width:120px;height:24px;"></span>
+            </div>
+            <span class="skel-block" style="height:44px;border-radius:12px;"></span>
+            <div class="skel-row">
+              <span class="skel-pill" style="width:170px;height:40px;border-radius:10px;"></span>
+              <span class="skel-pill" style="width:128px;height:40px;border-radius:10px;"></span>
+              <span class="skel-pill" style="width:96px;height:40px;border-radius:10px;"></span>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div id="noticeBoardGrid" class="notice-board-grid skeleton" aria-busy="true" inert aria-hidden="true">
+        <article class="notice-card">
+          <div class="skel-between"><span class="skel-pill" style="width:88px;height:20px;"></span><span class="skel-line" style="width:68px;"></span></div>
+          <span class="skel-line h-md"></span>
+          <span class="skel-line w-40"></span>
+          <span class="skel-line"></span>
+          <span class="skel-line w-85"></span>
+          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:108px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
+        </article>
+        <article class="notice-card tone-event">
+          <div class="skel-between"><span class="skel-pill" style="width:104px;height:20px;"></span><span class="skel-line" style="width:74px;"></span></div>
+          <span class="skel-line h-md"></span>
+          <span class="skel-line w-55"></span>
+          <span class="skel-line"></span>
+          <span class="skel-line w-70"></span>
+          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:118px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
+        </article>
+        <article class="notice-card tone-campaign">
+          <div class="skel-between"><span class="skel-pill" style="width:118px;height:20px;"></span><span class="skel-line" style="width:66px;"></span></div>
+          <span class="skel-line h-md"></span>
+          <span class="skel-line w-40"></span>
+          <span class="skel-line"></span>
+          <span class="skel-line w-85"></span>
+          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:112px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -267,7 +319,20 @@ try {
         </button>
       </div>
 
-      <div id="menuOutletBanner" class="menu-outlet-banner"></div>
+      <p id="menuLoadingStatus" class="sr-only" role="status"></p>
+      <div id="menuOutletBanner" class="menu-outlet-banner skeleton" aria-busy="true" inert aria-hidden="true">
+        <div class="skel-between" style="flex-wrap:wrap;">
+          <div class="skel-card-lines" style="min-width:220px;">
+            <span class="skel-line h-md" style="width:52%;"></span>
+            <span class="skel-line w-85"></span>
+          </div>
+          <div class="skel-row">
+            <span class="skel-pill" style="width:128px;height:32px;border-radius:9px;"></span>
+            <span class="skel-pill" style="width:146px;height:32px;border-radius:9px;"></span>
+          </div>
+        </div>
+        <span class="skel-block" style="height:54px;margin-top:12px;border-radius:10px;"></span>
+      </div>
 
       <div class="menu-controls-bar">
         <div class="menu-search-wrap">
@@ -282,8 +347,33 @@ try {
         <div><strong>Browse by Category</strong> <span>· Tap a category to filter</span></div>
         <button id="btnResetCat" type="button" class="btn btn-outline btn-sm hidden" onclick="setMenuCategory('all')">Show All Sections</button>
       </div>
-      <div id="menuCatPills" class="menu-cat-scroll" role="group" aria-label="Filter menu categories"></div>
-      <div id="menuItemsWrap"></div>
+      <div id="menuCatPills" class="menu-cat-scroll skeleton" role="group" aria-label="Filter menu categories" aria-busy="true" inert aria-hidden="true">
+        <span class="skel-cat-chip"><span class="skel-circle" style="width:28px;height:28px;"></span><span class="skel-line" style="width:64px;"></span></span>
+        <span class="skel-cat-chip"><span class="skel-circle" style="width:28px;height:28px;"></span><span class="skel-line" style="width:78px;"></span></span>
+        <span class="skel-cat-chip"><span class="skel-circle" style="width:28px;height:28px;"></span><span class="skel-line" style="width:56px;"></span></span>
+        <span class="skel-cat-chip"><span class="skel-circle" style="width:28px;height:28px;"></span><span class="skel-line" style="width:82px;"></span></span>
+        <span class="skel-cat-chip"><span class="skel-circle" style="width:28px;height:28px;"></span><span class="skel-line" style="width:68px;"></span></span>
+        <span class="skel-cat-chip"><span class="skel-circle" style="width:28px;height:28px;"></span><span class="skel-line" style="width:52px;"></span></span>
+      </div>
+      <div id="menuItemsWrap" class="skeleton" aria-busy="true" inert aria-hidden="true">
+        <div class="menu-cat-group">
+          <div class="menu-cat-head">
+            <div class="menu-cat-title-row">
+              <span class="skel-block" style="width:44px;height:44px;border-radius:11px;flex:none;"></span>
+              <div class="skel-card-lines" style="width:180px;"><span class="skel-line h-md" style="width:150px;"></span></div>
+            </div>
+            <span class="skel-pill" style="width:64px;height:24px;"></span>
+          </div>
+          <div class="menu-items-grid">
+            <article class="menu-item-card"><div class="menu-item-main"><span class="skel-thumb-box"></span><div class="skel-card-lines"><span class="skel-line h-md"></span><span class="skel-line w-40"></span><span class="skel-line w-55"></span></div></div><div class="menu-item-foot"><span class="skel-line w-40"></span><span class="skel-pill" style="width:68px;height:32px;border-radius:9px;"></span></div></article>
+            <article class="menu-item-card"><div class="menu-item-main"><span class="skel-thumb-box"></span><div class="skel-card-lines"><span class="skel-line h-md w-85"></span><span class="skel-line w-40"></span><span class="skel-line w-55"></span></div></div><div class="menu-item-foot"><span class="skel-line w-40"></span><span class="skel-pill" style="width:68px;height:32px;border-radius:9px;"></span></div></article>
+            <article class="menu-item-card"><div class="menu-item-main"><span class="skel-thumb-box"></span><div class="skel-card-lines"><span class="skel-line h-md w-70"></span><span class="skel-line w-40"></span><span class="skel-line w-55"></span></div></div><div class="menu-item-foot"><span class="skel-line w-40"></span><span class="skel-pill" style="width:68px;height:32px;border-radius:9px;"></span></div></article>
+            <article class="menu-item-card"><div class="menu-item-main"><span class="skel-thumb-box"></span><div class="skel-card-lines"><span class="skel-line h-md"></span><span class="skel-line w-40"></span><span class="skel-line w-55"></span></div></div><div class="menu-item-foot"><span class="skel-line w-40"></span><span class="skel-pill" style="width:68px;height:32px;border-radius:9px;"></span></div></article>
+            <article class="menu-item-card"><div class="menu-item-main"><span class="skel-thumb-box"></span><div class="skel-card-lines"><span class="skel-line h-md w-85"></span><span class="skel-line w-40"></span><span class="skel-line w-55"></span></div></div><div class="menu-item-foot"><span class="skel-line w-40"></span><span class="skel-pill" style="width:68px;height:32px;border-radius:9px;"></span></div></article>
+            <article class="menu-item-card"><div class="menu-item-main"><span class="skel-thumb-box"></span><div class="skel-card-lines"><span class="skel-line h-md w-70"></span><span class="skel-line w-40"></span><span class="skel-line w-55"></span></div></div><div class="menu-item-foot"><span class="skel-line w-40"></span><span class="skel-pill" style="width:68px;height:32px;border-radius:9px;"></span></div></article>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 

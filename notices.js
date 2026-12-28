@@ -232,6 +232,13 @@ function filterNotices(type) {
     btn.setAttribute("aria-pressed", String(match));
   });
   renderNoticeBoard();
+  if (typeof flashSkeleton === "function" && typeof document !== "undefined") {
+    flashSkeleton(document.getElementById("noticeBoardGrid"), "noticeLoadingStatus", "Updating notice board…", 160);
+    const spot = document.getElementById("noticeSpotlight");
+    if (spot && spot.classList && !spot.classList.contains("hidden")) {
+      flashSkeleton(spot, null, "", 160);
+    }
+  }
 }
 
 function handleNoticeAction(noticeId) {
@@ -356,6 +363,7 @@ async function copyNyeCaption() {
 function renderNoticeSpotlight() {
   const spotWrap = document.getElementById("noticeSpotlight");
   if (!spotWrap) return;
+  if (typeof clearContainerSkeleton === "function") clearContainerSkeleton(spotWrap, "noticeLoadingStatus");
   const shouldShow = activeNoticeFilter === "all" || activeNoticeFilter === "event" || activeNoticeFilter === "offer";
   spotWrap.classList.toggle("hidden", !shouldShow);
   if (!shouldShow) {
@@ -426,6 +434,7 @@ function renderNoticeBoard() {
   renderNoticeSpotlight();
   const grid = document.getElementById("noticeBoardGrid");
   if (!grid) return;
+  if (typeof clearContainerSkeleton === "function") clearContainerSkeleton(grid);
 
   const list =
     activeNoticeFilter === "all"
@@ -455,6 +464,9 @@ function renderNoticeBoard() {
       `;
     })
     .join("");
+  if (typeof wireSkeletonImages === "function" && typeof document !== "undefined") {
+    wireSkeletonImages(document.getElementById("notices"));
+  }
 }
 
 function initNoticeBoard() {

@@ -810,6 +810,12 @@ function selectMenuOutlet(outletKey, scrollToSection) {
   saveCartState();
   renderMenuSection();
   if (typeof updateCartFloatingBar === "function") updateCartFloatingBar();
+  if (typeof flashSkeleton === "function" && typeof document !== "undefined") {
+    const label = `Loading ${getOutletContact(outletKey).name} menu…`;
+    flashSkeleton(document.getElementById("menuOutletBanner"), "menuLoadingStatus", label, 190);
+    flashSkeleton(document.getElementById("menuCatPills"), null, "", 190);
+    flashSkeleton(document.getElementById("menuItemsWrap"), null, "", 210);
+  }
   if (scrollToSection) {
     const sec = document.getElementById("menu");
     if (sec && typeof sec.scrollIntoView === "function") {
@@ -830,6 +836,9 @@ function setOrderMode(mode) {
 function setMenuCategory(catId) {
   deliveryState.activeCategory = catId || "all";
   renderMenuItems();
+  if (typeof flashSkeleton === "function" && typeof document !== "undefined") {
+    flashSkeleton(document.getElementById("menuItemsWrap"), "menuLoadingStatus", "Updating menu dishes…", 150);
+  }
   document.querySelectorAll("#menuCatPills .cat-chip").forEach(btn => {
     const match = btn.dataset.cat === deliveryState.activeCategory;
     btn.classList.toggle("active", match);
@@ -965,6 +974,7 @@ function renderMenuSection() {
   // Update active outlet info banner + live free-delivery progress meter
   const banner = document.getElementById("menuOutletBanner");
   if (banner && catObj) {
+    if (typeof clearContainerSkeleton === "function") clearContainerSkeleton(banner, "menuLoadingStatus");
     const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
     banner.innerHTML = `
       <div class="menu-outlet-meta">
@@ -984,6 +994,7 @@ function renderMenuSection() {
   // Category icon-card rail
   const pillsWrap = document.getElementById("menuCatPills");
   if (pillsWrap && catObj) {
+    if (typeof clearContainerSkeleton === "function") clearContainerSkeleton(pillsWrap);
     const totalDishes = catObj.categories.reduce((s, c) => s + c.items.length, 0);
     const allImg = getCategoryImage("all");
     const pills = [
@@ -1010,12 +1021,16 @@ function renderMenuSection() {
   if (showAllBtn) showAllBtn.classList.toggle("hidden", deliveryState.activeCategory === "all");
 
   renderMenuItems();
+  if (typeof wireSkeletonImages === "function" && typeof document !== "undefined") {
+    wireSkeletonImages(document.getElementById("menuCatPills"));
+  }
   updateCartFloatingBar();
 }
 
 function renderMenuItems() {
   const wrap = document.getElementById("menuItemsWrap");
   if (!wrap) return;
+  if (typeof clearContainerSkeleton === "function") clearContainerSkeleton(wrap);
   const outletKey = deliveryState.activeOutlet;
   const catObj = OUTLET_CATALOGS[outletKey];
   if (!catObj) return;
@@ -1136,6 +1151,7 @@ function renderMenuItems() {
   wrap.innerHTML = blocks.length
     ? blocks.join("")
     : `<div class="menu-empty">No matching dishes found for your current filter. <button type="button" class="btn btn-outline btn-sm" onclick="toggleVegOnlyFilter(false); setMenuCategory('all'); const s=document.getElementById('menuSearchInput'); if(s) s.value=''; setMenuSearch('');">Reset Filters</button></div>`;
+  if (typeof wireSkeletonImages === "function") wireSkeletonImages(wrap);
 }
 
 function updateCartFloatingBar() {
@@ -1294,6 +1310,7 @@ function renderCartModal() {
         `;
       })
       .join("");
+    if (typeof wireSkeletonImages === "function") wireSkeletonImages(listWrap);
   }
 
   if (billWrap) {

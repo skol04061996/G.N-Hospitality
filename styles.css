@@ -1965,6 +1965,247 @@ footer.site-footer {
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .hidden { display: none !important; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Emerald-Gold Skeleton Loading UI States */
+:root {
+  --skel-tone: color-mix(in oklab, var(--surface-2) 84%, var(--primary) 16%);
+  --skel-hi: color-mix(in oklab, var(--surface) 64%, var(--gold) 36%);
+}
+:root[data-theme="dark"] {
+  --skel-tone: color-mix(in oklab, var(--surface-2) 80%, #1e422b 20%);
+  --skel-hi: color-mix(in oklab, #1c3a28 58%, var(--gold) 42%);
+}
+.nye-spotlight {
+  --skel-tone: color-mix(in oklab, #123020 72%, #335446 28%);
+  --skel-hi: color-mix(in oklab, #1b422e 55%, #e4b96c 45%);
+}
+
+@keyframes gnSkelShimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -80% 0; }
+}
+
+/* Reserve exact media aspect ratios to prevent CLS while loading */
+.nye-poster-btn img { aspect-ratio: 9 / 16; object-fit: cover; }
+.menu-item-thumb,
+.cat-thumb,
+.cat-head-thumb,
+.cart-item-thumb,
+.nye-dish-thumb { aspect-ratio: 1 / 1; }
+
+/* Per-image loading shimmer state (removed on load/error) */
+.is-img-loading {
+  background-color: var(--skel-tone) !important;
+  position: relative;
+}
+.is-img-loading > img {
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+.img-skel-loading {
+  background-color: var(--skel-tone) !important;
+  object-position: -9999px 0;
+  color: transparent;
+}
+.is-loaded {
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+.is-img-error {
+  opacity: 0.72;
+  background-color: var(--skel-tone);
+}
+
+/* In-place semantic skeleton treatment scoped strictly to [aria-busy="true"] */
+.skeleton[aria-busy="true"] {
+  pointer-events: none;
+}
+.skeleton[aria-busy="true"] :is(
+  h2, h3, h4, p, small,
+  .notice-outlet,
+  .menu-item-sub,
+  .nye-sub,
+  .menu-outlet-meta strong,
+  .menu-outlet-meta span,
+  .delivery-meter strong,
+  .delivery-meter span,
+  .cat-name,
+  .cat-head-count,
+  .menu-item-price,
+  .nye-dish-left > span,
+  .nye-prices
+) {
+  color: transparent !important;
+  user-select: none;
+  border-radius: 6px;
+  background-color: var(--skel-tone);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.skeleton[aria-busy="true"] :is(h2, h3, h4, p, small, .notice-outlet, .menu-outlet-meta strong, .menu-outlet-meta span, .nye-sub) * {
+  color: transparent !important;
+  background: transparent;
+}
+.skeleton[aria-busy="true"] :is(
+  button, a.btn, .pill-btn, .cat-chip,
+  .nye-chip, .nye-badge-gold, .nye-countdown,
+  .notice-badge, .notice-date, .chef-tag, .bar-tag,
+  .nopack-tag, .pack-fee-txt, .var-chip, .cat-cnt,
+  .diet-dot, .notice-pin, .meter-track, .nye-zoom-chip,
+  .nye-menu-details, .qty-stepper
+) {
+  color: transparent !important;
+  border-color: transparent !important;
+  background-image: none;
+  background-color: var(--skel-tone) !important;
+  box-shadow: none !important;
+  user-select: none;
+}
+.skeleton[aria-busy="true"] :is(button, a.btn, .cat-chip, .nye-menu-details, .qty-stepper) > * {
+  visibility: hidden;
+}
+.skeleton[aria-busy="true"] img {
+  background-color: var(--skel-tone);
+  object-position: -9999px 0;
+  color: transparent;
+}
+.skeleton[aria-busy="true"] .menu-thumb-btn,
+.skeleton[aria-busy="true"] .nye-poster-btn,
+.skeleton[aria-busy="true"] .nye-thumb-btn {
+  background-color: var(--skel-tone) !important;
+  border-color: transparent !important;
+}
+
+/* Pre-JS initial skeleton silhouette building blocks */
+.skel-block,
+.skel-line,
+.skel-circle,
+.skel-pill {
+  display: block;
+  background-color: var(--skel-tone);
+  border-radius: 8px;
+}
+.skel-circle { border-radius: 50%; flex: none; }
+.skel-pill { border-radius: 999px; height: 28px; }
+.skel-line { height: 12px; border-radius: 6px; width: 100%; }
+.skel-line.h-lg { height: 22px; width: 68%; }
+.skel-line.h-md { height: 16px; width: 78%; }
+.skel-line.w-40 { width: 40%; }
+.skel-line.w-55 { width: 55%; }
+.skel-line.w-70 { width: 70%; }
+.skel-line.w-85 { width: 85%; }
+.skel-poster-box {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 14px;
+  border: 1.5px solid rgba(228, 185, 108, 0.25);
+  background-color: var(--skel-tone);
+}
+.skel-thumb-box {
+  width: 78px;
+  height: 78px;
+  flex: none;
+  border-radius: 12px;
+  background-color: var(--skel-tone);
+}
+.skel-cat-chip {
+  min-width: 126px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  flex: none;
+}
+.skel-card-lines {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.skel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.skel-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Shimmer sweep strictly opt-in for users without reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .is-img-loading,
+  .img-skel-loading,
+  .skel-block,
+  .skel-line,
+  .skel-circle,
+  .skel-pill,
+  .skel-poster-box,
+  .skel-thumb-box,
+  .skeleton[aria-busy="true"] :is(
+    h2, h3, h4, p, small,
+    .notice-outlet, .menu-item-sub, .nye-sub,
+    .menu-outlet-meta strong, .menu-outlet-meta span,
+    .delivery-meter strong, .delivery-meter span,
+    .cat-name, .cat-head-count, .menu-item-price,
+    .nye-dish-left > span, .nye-prices,
+    button, a.btn, .pill-btn, .cat-chip,
+    .nye-chip, .nye-badge-gold, .nye-countdown,
+    .notice-badge, .notice-date, .chef-tag, .bar-tag,
+    .nopack-tag, .pack-fee-txt, .var-chip, .cat-cnt,
+    .diet-dot, .notice-pin, .meter-track, .nye-zoom-chip,
+    .nye-menu-details, .qty-stepper, img
+  ) {
+    background-image: linear-gradient(
+      110deg,
+      transparent 20%,
+      var(--skel-hi) 48%,
+      transparent 76%
+    );
+    background-size: 260% 100%;
+    background-repeat: no-repeat;
+    animation: gnSkelShimmer 1.65s linear infinite;
+  }
+}
+
+/* Forced colors: preserve visible placeholder silhouettes without touching card borders */
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme="dark"],
+  .nye-spotlight {
+    --skel-tone: GrayText;
+    --skel-hi: GrayText;
+  }
+  .is-img-loading,
+  .img-skel-loading,
+  .skel-block,
+  .skel-line,
+  .skel-circle,
+  .skel-pill,
+  .skel-poster-box,
+  .skel-thumb-box,
+  .skeleton[aria-busy="true"] :is(h2, h3, h4, p, small, button, a.btn, img) {
+    forced-color-adjust: none;
+  }
+}
 
 /* Responsive Breakpoints */
 @media (max-width: 980px) {
@@ -1996,7 +2237,7 @@ footer.site-footer {
   .form-grid,
   .footer-grid { grid-template-columns: minmax(0, 1fr); }
   .cart-floating-bar { flex-wrap: wrap; bottom: 10px; padding: 10px 12px; }
-  .menu-thumb-btn, .menu-thumb-tile { width: 72px; height: 72px; }
+  .menu-thumb-btn, .menu-thumb-tile, .skel-thumb-box { width: 72px; height: 72px; }
   .cart-item-thumb, .cart-item-tile { width: 42px; height: 42px; }
   .header-cta-desktop { display: none; }
   .card-box { padding: 18px 16px; }
