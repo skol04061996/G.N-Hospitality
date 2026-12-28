@@ -1,4 +1,4 @@
-const CACHE_NAME = "gn-hosp-pwa-v51";
+const CACHE_NAME = "gn-hosp-pwa-v53";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,6 +16,11 @@ const APP_SHELL = [
   "./assets/cloud9-foyer.jpg",
   "./assets/cloud9-art.jpg",
   "./assets/navras.jpg",
+  "./assets/navras-sign.jpg",
+  "./assets/navras-hall.jpg",
+  "./assets/navras-dining.jpg",
+  "./assets/navras-interior.jpg",
+  "./assets/navras-counter.jpg",
   "./assets/banquet.jpg",
   "./assets/nye-2026-poster.jpg",
   "./assets/menu/tandoori-chicken.jpg",
