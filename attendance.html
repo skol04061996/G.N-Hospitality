@@ -1273,6 +1273,164 @@
     .app-footer { justify-content: center; text-align: center; }
   }
 
+  /* StaffPay Skeleton Loading System (Light + Dark + Forced-Colors + Reduced-Motion) */
+  :root {
+    --sk-tone: #e6e9ef;
+    --sk-highlight: #f4f6f9;
+    --sk-tone: color-mix(in oklab, var(--ink) 8%, var(--surface));
+    --sk-highlight: color-mix(in oklab, var(--ink) 3%, var(--surface));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sk-tone: #252a34;
+      --sk-highlight: #323947;
+      --sk-tone: color-mix(in oklab, var(--ink) 12%, var(--surface));
+      --sk-highlight: color-mix(in oklab, var(--ink) 20%, var(--surface));
+    }
+  }
+  @media (forced-colors: active) {
+    .skeleton[aria-busy="true"] {
+      --sk-tone: GrayText;
+      --sk-highlight: GrayText;
+    }
+    .skeleton[aria-busy="true"] :is(.sk-bar, .sk-avatar, .sk-pill, .num, .lbl, input, select, button) {
+      forced-color-adjust: none;
+    }
+    progress.loading-spinner {
+      forced-color-adjust: none;
+      --spinner-color: CanvasText;
+      --track-color: Canvas;
+    }
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .sk-bar, .sk-avatar, .sk-pill {
+    display: block;
+    background-color: var(--sk-tone);
+  }
+  .sk-bar { height: 11px; border-radius: 5px; width: 100%; }
+  .sk-bar.sm { height: 9px; border-radius: 4px; }
+  .sk-bar.md { height: 14px; border-radius: 5px; }
+  .sk-bar.w40 { width: 40%; }
+  .sk-bar.w55 { width: 55%; }
+  .sk-bar.w65 { width: 65%; }
+  .sk-bar.w75 { width: 75%; }
+  .sk-bar.w85 { width: 85%; }
+  .sk-avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+  .sk-pill { height: 22px; width: 64px; border-radius: 12px; display: inline-block; }
+  .sk-who { display: flex; align-items: center; gap: 10px; min-width: 145px; }
+  .sk-stack { display: grid; gap: 6px; flex: 1; min-width: 0; }
+  .sk-row td { pointer-events: none; }
+  .sk-row:hover td { background: transparent !important; }
+  .skeleton[aria-busy="true"] .kpi .num,
+  .skeleton[aria-busy="true"] .kpi .lbl {
+    color: transparent !important;
+    user-select: none;
+    background-color: var(--sk-tone);
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .skeleton[aria-busy="true"] .kpi .num { min-width: 56px; max-width: 96px; }
+  .skeleton[aria-busy="true"] .kpi .lbl { min-width: 82px; max-width: 124px; margin-top: 6px; }
+  .sk-field.skeleton[aria-busy="true"] :is(input, select) {
+    color: transparent !important;
+    border-color: transparent !important;
+    caret-color: transparent;
+    background-color: var(--sk-tone) !important;
+    user-select: none;
+  }
+  .sk-field.skeleton[aria-busy="true"] input::placeholder { color: transparent !important; }
+  .sk-field.skeleton[aria-busy="true"] .search-icon { visibility: hidden; }
+  .table-wrap { position: relative; }
+  .table-wrap.is-refreshing::before {
+    content: "";
+    position: sticky;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 2.5px;
+    z-index: 4;
+    background-color: var(--primary-soft);
+  }
+  .table-wrap.is-refreshing > table > tbody {
+    opacity: 0.62;
+    transition: opacity 0.16s ease;
+  }
+  .sync-pill.is-syncing::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1.8px solid color-mix(in srgb, var(--primary) 28%, transparent);
+    border-top-color: var(--primary);
+    box-sizing: border-box;
+    animation: spSyncSpin 0.85s linear infinite;
+  }
+  .sync-pill.is-syncing { color: var(--primary); background: var(--primary-soft); }
+  progress.loading-spinner {
+    --size: 15px;
+    --thickness: 2px;
+    --spinner-color: var(--primary);
+    --track-color: var(--line);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    appearance: none;
+    vertical-align: middle;
+    background: conic-gradient(from 90deg, var(--spinner-color) 140deg, transparent 0) var(--track-color);
+    animation: spSyncSpin 1.1s linear infinite;
+  }
+  progress.loading-spinner:indeterminate::-webkit-progress-bar,
+  progress.loading-spinner:indeterminate::-webkit-progress-value,
+  progress.loading-spinner:indeterminate::-moz-progress-bar { display: none; background: none; }
+  @supports (background-clip: border-area) {
+    progress.loading-spinner {
+      background-clip: border-area;
+      border: var(--thickness) solid transparent;
+      background-origin: border-box;
+    }
+  }
+  @supports not (background-clip: border-area) {
+    progress.loading-spinner {
+      -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), #000 calc(100% - var(--thickness)));
+      mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), #000 calc(100% - var(--thickness)));
+    }
+  }
+  @keyframes spSyncSpin { to { rotate: 1turn; } }
+  @keyframes spSkShimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton[aria-busy="true"] :is(.sk-bar, .sk-avatar, .sk-pill, .kpi .num, .kpi .lbl, input, select) {
+      background-image: linear-gradient(110deg, transparent 20%, var(--sk-highlight) 50%, transparent 80%);
+      background-size: 200% 100%;
+      background-attachment: fixed;
+      animation: spSkShimmer 1.6s linear infinite;
+    }
+    .table-wrap.is-refreshing::before {
+      background-image: linear-gradient(90deg, var(--primary-soft) 0%, var(--primary) 50%, var(--primary-soft) 100%);
+      background-size: 200% 100%;
+      animation: spSkShimmer 1.4s linear infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sync-pill.is-syncing::before,
+    progress.loading-spinner { animation-duration: 6s; }
+    .badge.live::before { animation: none; }
+    .modal-card { animation: none; }
+  }
+
   @media print {
     @page { size: A4; margin: 12mm; }
     header, .beta-banner, .app-footer, .toast, #viewAdmin .tabs { display: none !important; }
@@ -1332,6 +1490,7 @@
 <div id="storageAlertBanner" class="storage-banner hidden"></div>
 
 <main>
+  <p id="loadingStatus" class="sr-only" role="status" aria-live="polite"></p>
   <div id="betaNoticeBar" class="beta-banner">
     <div class="beta-banner-left">
       <span class="beta-pill-inline">Beta</span>
@@ -1363,7 +1522,7 @@
           <button id="btnOutletAdminUnlock" type="button" class="btn btn-secondary btn-sm hidden" onclick="showView('admin')">Admin Unlock</button>
         </div>
 
-        <div class="field">
+        <div id="kioskStaffField" class="field sk-field">
           <label for="kioskStaffSearch" id="kioskStaffLabel">Select Staff Member</label>
           <div class="search-combo">
             <div class="search-input-wrap">
@@ -1448,7 +1607,7 @@
           </button>
         </div>
         <div id="todayShareBar" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
-        <div class="kpis">
+        <div id="todayKpis" class="kpis">
           <div class="kpi">
             <div id="kpiTotalStaff" class="num">0</div>
             <div id="kpiLblStaff" class="lbl">Active Staff</div>
@@ -1463,7 +1622,7 @@
           </div>
         </div>
 
-        <div class="table-wrap summary-scroll">
+        <div id="todayTableWrap" class="table-wrap summary-scroll">
           <table>
             <thead>
               <tr>
@@ -1591,7 +1750,7 @@
             <button id="btnUndoRoster" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
           </div>
         </div>
-        <div class="table-wrap">
+        <div id="rosterTableWrap" class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -1648,7 +1807,7 @@
           </div>
         </div>
         <div id="logsMsg" class="status-msg"></div>
-        <div class="table-wrap">
+        <div id="logsTableWrap" class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -1715,7 +1874,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div id="staffTableWrap" class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -1766,7 +1925,7 @@
           </div>
         </div>
 
-        <div class="kpis">
+        <div id="payrollKpis" class="kpis">
           <div class="kpi">
             <div id="kpiPayrollStaff" class="num">0</div>
             <div class="lbl">Staff in Payroll</div>
@@ -1781,7 +1940,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div id="payrollTableWrap" class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -1825,7 +1984,7 @@
           </div>
         </div>
 
-        <div class="kpis-4">
+        <div id="analyticsKpis" class="kpis-4">
           <div class="kpi">
             <div id="kpiAnaAttRate" class="num">0%</div>
             <div class="lbl">Attendance Rate</div>
@@ -1844,7 +2003,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div id="analyticsTableWrap" class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -2079,7 +2238,7 @@
             <button type="button" class="btn btn-secondary btn-sm" onclick="refreshAuditLog()">Refresh Log</button>
           </div>
           <div id="auditLogStatus" class="status-msg"></div>
-          <div class="table-wrap" style="max-height:300px; overflow:auto;">
+          <div id="auditLogWrap" class="table-wrap" style="max-height:300px; overflow:auto;">
             <table>
               <thead>
                 <tr>
@@ -3302,6 +3461,217 @@ function clearKioskConfirm() {
   if (row) {
     row.innerHTML = "";
     row.classList.add("hidden");
+  }
+}
+
+/* ---------- SKELETON LOADING & ACCESSIBILITY MANAGER ---------- */
+let _lastLoadingAnnouncement = "";
+let _loadingAnnounceTimer = null;
+
+function _safeSetAttr(el, name, val) {
+  if (!el) return;
+  if (typeof el.setAttribute === "function") el.setAttribute(name, val);
+  else if (name === "inert") el.inert = true;
+}
+
+function _safeRemoveAttr(el, name) {
+  if (!el) return;
+  if (typeof el.removeAttribute === "function") el.removeAttribute(name);
+  else if (name === "inert") el.inert = false;
+}
+
+function announceLoading(message) {
+  const el = document.getElementById("loadingStatus");
+  if (!el) return;
+  if (_loadingAnnounceTimer) {
+    clearTimeout(_loadingAnnounceTimer);
+    _loadingAnnounceTimer = null;
+  }
+  if (!message) {
+    el.textContent = "";
+    return;
+  }
+  let text = String(message);
+  _loadingAnnounceTimer = setTimeout(() => {
+    if (text === _lastLoadingAnnouncement) text += "\u00A0";
+    _lastLoadingAnnouncement = text;
+    el.textContent = text;
+  }, 100);
+}
+
+function setSyncingVisual(active) {
+  const pill = document.getElementById("syncStatus");
+  const btn = document.getElementById("btnSyncNow");
+  if (pill && pill.classList) pill.classList.toggle("is-syncing", Boolean(active));
+  if (btn) {
+    btn.disabled = Boolean(active);
+    if (active) _safeSetAttr(btn, "aria-busy", "true");
+    else _safeRemoveAttr(btn, "aria-busy");
+  }
+}
+
+function _buildSkeletonCell(type) {
+  if (type === "who") {
+    return `<div class="sk-who"><span class="sk-avatar"></span><div class="sk-stack"><span class="sk-bar w75"></span><span class="sk-bar sm w55"></span></div></div>`;
+  }
+  if (type === "pill") return `<span class="sk-pill"></span>`;
+  if (type === "short") return `<span class="sk-bar w40"></span>`;
+  if (type === "med") return `<span class="sk-bar w65"></span>`;
+  if (type === "long") return `<span class="sk-bar w85"></span>`;
+  if (type === "stack") return `<div class="sk-stack"><span class="sk-bar w75"></span><span class="sk-bar sm w55"></span></div>`;
+  return `<span class="sk-bar w65"></span>`;
+}
+
+function _buildSkeletonRows(layout, rowCount = 5) {
+  const rows = [];
+  for (let i = 0; i < rowCount; i++) {
+    const cells = layout.map(t => `<td>${_buildSkeletonCell(t)}</td>`).join("");
+    rows.push(`<tr class="sk-row">${cells}</tr>`);
+  }
+  return rows.join("");
+}
+
+const _SKELETON_SECTION_MAP = {
+  kiosk: {
+    kpis: "todayKpis",
+    wrap: "todayTableWrap",
+    tbody: "todayTableBody",
+    field: "kioskStaffField",
+    layout: ["who", "med", "short", "med", "pill"],
+    rows: 5,
+    render: () => renderTodaySummary(),
+    hasData: () => state.attendance.some(r => r.Date === todayStr())
+  },
+  roster: {
+    wrap: "rosterTableWrap",
+    tbody: "rosterTableBody",
+    layout: ["short", "who", "med", "short", "short", "short", "pill", "short"],
+    rows: 6,
+    render: () => renderRosterTable(),
+    hasData: () => state.staff.filter(s => s.active !== false).length > 0
+  },
+  logs: {
+    wrap: "logsTableWrap",
+    tbody: "logsTableBody",
+    layout: ["med", "who", "med", "short", "short", "short", "pill", "short", "pill"],
+    rows: 6,
+    render: () => renderLogsTable(),
+    hasData: () => state.attendance.length > 0
+  },
+  staff: {
+    wrap: "staffTableWrap",
+    tbody: "staffTableBody",
+    layout: ["short", "who", "med", "med", "short", "short", "short", "short", "short", "pill"],
+    rows: 6,
+    render: () => renderStaffTable(),
+    hasData: () => state.staff.length > 0
+  },
+  payroll: {
+    kpis: "payrollKpis",
+    wrap: "payrollTableWrap",
+    tbody: "payrollTableBody",
+    layout: ["who", "med", "short", "short", "short", "short", "short", "short", "short", "short", "short", "short", "short", "short", "short", "short", "med", "pill"],
+    rows: 5,
+    render: () => renderPayrollTable(),
+    hasData: () => state.staff.length > 0
+  },
+  analytics: {
+    kpis: "analyticsKpis",
+    wrap: "analyticsTableWrap",
+    tbody: "analyticsTableBody",
+    layout: ["who", "short", "med", "short", "short", "short", "med", "short", "med"],
+    rows: 5,
+    render: () => renderAnalyticsPanel(),
+    hasData: () => state.staff.length > 0
+  },
+  audit: {
+    wrap: "auditLogWrap",
+    tbody: "auditLogBody",
+    layout: ["med", "med", "stack", "pill", "long", "short"],
+    rows: 5,
+    render: () => renderAuditLogTable(),
+    hasData: () => lastServerAuditLog.length > 0
+  }
+};
+
+function setSkeletonState(sectionKey, active, opts = {}) {
+  const cfg = _SKELETON_SECTION_MAP[sectionKey];
+  if (!cfg) return;
+  const kpisEl = cfg.kpis ? document.getElementById(cfg.kpis) : null;
+  const wrapEl = cfg.wrap ? document.getElementById(cfg.wrap) : null;
+  const tbodyEl = cfg.tbody ? document.getElementById(cfg.tbody) : null;
+  const fieldEl = cfg.field ? document.getElementById(cfg.field) : null;
+
+  if (active) {
+    const forceRows = Boolean(opts.forceRows);
+    const shouldReplaceRows = forceRows || !cfg.hasData();
+    if (kpisEl && kpisEl.classList) {
+      kpisEl.classList.add("skeleton");
+      _safeSetAttr(kpisEl, "aria-busy", "true");
+      _safeSetAttr(kpisEl, "inert", "");
+      _safeSetAttr(kpisEl, "aria-hidden", "true");
+    }
+    if (fieldEl && fieldEl.classList && (forceRows || state.staff.length === 0)) {
+      fieldEl.classList.add("skeleton");
+      _safeSetAttr(fieldEl, "aria-busy", "true");
+      _safeSetAttr(fieldEl, "inert", "");
+      _safeSetAttr(fieldEl, "aria-hidden", "true");
+    }
+    if (wrapEl && wrapEl.classList) {
+      _safeSetAttr(wrapEl, "aria-busy", "true");
+      if (shouldReplaceRows && tbodyEl) {
+        wrapEl.classList.add("skeleton");
+        wrapEl.classList.remove("is-refreshing");
+        _safeSetAttr(wrapEl, "inert", "");
+        _safeSetAttr(wrapEl, "aria-hidden", "true");
+        tbodyEl.innerHTML = _buildSkeletonRows(cfg.layout, cfg.rows);
+      } else {
+        wrapEl.classList.remove("skeleton");
+        wrapEl.classList.add("is-refreshing");
+        _safeRemoveAttr(wrapEl, "inert");
+        _safeRemoveAttr(wrapEl, "aria-hidden");
+      }
+    }
+    if (opts.label) announceLoading(opts.label);
+  } else {
+    if (kpisEl && kpisEl.classList) {
+      kpisEl.classList.remove("skeleton");
+      _safeRemoveAttr(kpisEl, "aria-busy");
+      _safeRemoveAttr(kpisEl, "inert");
+      _safeRemoveAttr(kpisEl, "aria-hidden");
+    }
+    if (fieldEl && fieldEl.classList) {
+      fieldEl.classList.remove("skeleton");
+      _safeRemoveAttr(fieldEl, "aria-busy");
+      _safeRemoveAttr(fieldEl, "inert");
+      _safeRemoveAttr(fieldEl, "aria-hidden");
+    }
+    if (wrapEl && wrapEl.classList) {
+      wrapEl.classList.remove("skeleton");
+      wrapEl.classList.remove("is-refreshing");
+      _safeRemoveAttr(wrapEl, "aria-busy");
+      _safeRemoveAttr(wrapEl, "inert");
+      _safeRemoveAttr(wrapEl, "aria-hidden");
+    }
+    if (!opts.skipRender && typeof cfg.render === "function") {
+      cfg.render();
+    }
+  }
+}
+
+function setAdminSkeletons(active, opts = {}) {
+  ["roster", "logs", "staff", "payroll", "analytics", "audit"].forEach(k => setSkeletonState(k, active, opts));
+  if (!active && !opts.keepStatus) announceLoading("");
+}
+
+function setGnhSkeleton(sectionKey, active, opts = {}) {
+  if (sectionKey === "admin") setAdminSkeletons(active, opts);
+  else if (sectionKey === "all") {
+    setSkeletonState("kiosk", active, opts);
+    setAdminSkeletons(active, opts);
+  } else {
+    setSkeletonState(sectionKey, active, opts);
+    if (!active && !opts.keepStatus) announceLoading("");
   }
 }
 
@@ -4932,6 +5302,11 @@ function loginAdmin() {
       showMsg("adminLoginMsg", "err", "Internet required to verify Admin PIN on the server.");
       return;
     }
+    const loginBtn = document.getElementById("btnAdminLoginSubmit");
+    if (loginBtn) {
+      loginBtn.disabled = true;
+      _safeSetAttr(loginBtn, "aria-busy", "true");
+    }
     showMsg("adminLoginMsg", "warn", "Verifying Admin PIN on server...");
     postPayloadToSheet({ action: "adminLogin", pin, deviceId: getDeviceId() }).then(async res => {
       if (!res.ok) {
@@ -4950,10 +5325,20 @@ function loginAdmin() {
       adminLockUntilMs = 0;
       clearAdminLoginForm();
       showMsg("adminLoginMsg", "", "");
-      await pullAdminState();
       showView("admin");
+      setAdminSkeletons(true, { forceRows: true, label: "Loading Admin Portal data…" });
+      try {
+        await pullAdminState();
+      } finally {
+        setAdminSkeletons(false, { skipRender: true });
+      }
       updateAdminLoginModeUI();
       flushSyncQueue();
+    }).finally(() => {
+      if (loginBtn) {
+        loginBtn.disabled = false;
+        _safeRemoveAttr(loginBtn, "aria-busy");
+      }
     });
     return;
   }
@@ -5135,36 +5520,48 @@ async function refreshAuditLog() {
     showMsg("auditLogStatus", "warn", "Deploy updated Code.gs and unlock Admin to load live server audit log.");
     return;
   }
-  const res = await postPayloadToSheet({ action: "getAuditLog", adminToken: adminSessionToken, limit: 150 });
-  if (!res.ok) {
-    showMsg("auditLogStatus", "err", res.reason || "Could not load audit log.");
-    return;
+  setSkeletonState("audit", true, { label: "Loading server audit log…" });
+  try {
+    const res = await postPayloadToSheet({ action: "getAuditLog", adminToken: adminSessionToken, limit: 150 });
+    if (!res.ok) {
+      showMsg("auditLogStatus", "err", res.reason || "Could not load audit log.");
+      return;
+    }
+    lastServerAuditLog = (res.data && Array.isArray(res.data.auditLog)) ? res.data.auditLog : [];
+    showMsg("auditLogStatus", "ok", `Loaded ${lastServerAuditLog.length} server audit entries.`);
+  } finally {
+    setSkeletonState("audit", false);
+    announceLoading("");
   }
-  lastServerAuditLog = (res.data && Array.isArray(res.data.auditLog)) ? res.data.auditLog : [];
-  renderAuditLogTable();
-  showMsg("auditLogStatus", "ok", `Loaded ${lastServerAuditLog.length} server audit entries.`);
 }
 
 async function pullAdminState() {
   if (!serverSecureMode || !adminSessionToken) return;
-  const res = await postPayloadToSheet({ action: "adminGetState", adminToken: adminSessionToken, deviceId: getDeviceId() });
-  if (!res.ok) {
-    if (/Unauthorized/i.test(res.reason || "")) {
-      lockAdmin("Admin session expired. Please unlock again.");
+  setSyncingVisual(true);
+  setAdminSkeletons(true, { label: "Syncing Admin dashboard…" });
+  try {
+    const res = await postPayloadToSheet({ action: "adminGetState", adminToken: adminSessionToken, deviceId: getDeviceId() });
+    if (!res.ok) {
+      if (/Unauthorized/i.test(res.reason || "")) {
+        lockAdmin("Admin session expired. Please unlock again.");
+      }
+      return;
     }
-    return;
+    const data = res.data || {};
+    adminRecoveryPending = Boolean(data.recoveryPending);
+    if (data.securityConfig) {
+      state.securityConfig = normalizeSecurityConfig(data.securityConfig);
+    }
+    if (Array.isArray(data.auditLog)) {
+      lastServerAuditLog = data.auditLog;
+    }
+    mergeSheetData(data);
+    saveState();
+    initUI();
+  } finally {
+    setSyncingVisual(false);
+    setAdminSkeletons(false);
   }
-  const data = res.data || {};
-  adminRecoveryPending = Boolean(data.recoveryPending);
-  if (data.securityConfig) {
-    state.securityConfig = normalizeSecurityConfig(data.securityConfig);
-  }
-  if (Array.isArray(data.auditLog)) {
-    lastServerAuditLog = data.auditLog;
-  }
-  mergeSheetData(data);
-  saveState();
-  initUI();
 }
 
 function switchAdminTab(tab) {
@@ -6982,11 +7379,14 @@ async function pullFromSheet() {
     return;
   }
   if (serverSecureMode && adminUnlocked && adminSessionToken) {
+    updateSyncBadge("Sync: Pulling...", "");
     await pullAdminState();
     updateSyncBadge("Sync: Connected", "ok");
     showMsg("sheetSyncMsg", "ok", "Admin data synced safely from Google Sheet.", true);
     return;
   }
+  setSyncingVisual(true);
+  setSkeletonState("kiosk", true, { label: "Loading today's attendance summary…" });
   try {
     updateSyncBadge("Sync: Pulling...", "");
     const res = await fetch(state.sheetUrl);
@@ -7001,6 +7401,10 @@ async function pullFromSheet() {
   } catch (err) {
     updateSyncBadge(navigator.onLine ? "Sync: Local" : "Sync: Offline", "warn");
     showMsg("sheetSyncMsg", "warn", "Could not read JSON from Sheet (check Web App access). Local data remains safe.", true);
+  } finally {
+    setSyncingVisual(false);
+    setSkeletonState("kiosk", false);
+    announceLoading("");
   }
 }
 

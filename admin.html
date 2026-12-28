@@ -6,14 +6,335 @@
   <meta name="robots" content="noindex,nofollow" />
   <meta name="referrer" content="no-referrer" />
   <title>GN Attendance — Admin Portal</title>
+  <meta name="theme-color" content="#2b59e8" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --ink: #14171c;
+      --muted: #5d6573;
+      --line: #e2e5ea;
+      --primary: #2b59e8;
+      --sk-tone: #e6e9ef;
+      --sk-highlight: #f4f6f9;
+      --sk-tone: color-mix(in oklab, var(--ink) 8%, var(--surface));
+      --sk-highlight: color-mix(in oklab, var(--ink) 3%, var(--surface));
+      --radius-md: 12px;
+      --nav-w: 226px;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --surface: #171a20;
+        --surface-2: #1e222a;
+        --ink: #e9ecf1;
+        --muted: #a2aab7;
+        --line: #2a2f39;
+        --primary: #6d8ff5;
+        --sk-tone: #252a34;
+        --sk-highlight: #323947;
+        --sk-tone: color-mix(in oklab, var(--ink) 12%, var(--surface));
+        --sk-highlight: color-mix(in oklab, var(--ink) 20%, var(--surface));
+        color-scheme: dark;
+      }
+    }
+    @media (forced-colors: active) {
+      .skeleton[aria-busy="true"] {
+        --sk-tone: GrayText;
+        --sk-highlight: GrayText;
+      }
+      .skeleton[aria-busy="true"] :is(.sk-bar, .sk-circle, .sk-pill) {
+        forced-color-adjust: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 14.5px/1.48 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    .sk-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .sk-header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .sk-brand { display: flex; align-items: center; gap: 10px; }
+    .sk-main {
+      max-width: 1240px;
+      margin: 20px auto 0;
+      padding: 0 20px 36px;
+    }
+    .sk-shell {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: var(--nav-w) minmax(0, 1fr);
+      min-height: 540px;
+      overflow: hidden;
+    }
+    .sk-sidebar {
+      border-right: 1px solid var(--line);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sk-content { padding: 20px 24px; min-width: 0; }
+    .sk-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sk-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .sk-kpi {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px 15px;
+      display: grid;
+      gap: 8px;
+    }
+    .sk-table {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .sk-row {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 0.8fr 0.9fr 0.7fr;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sk-row:last-child { border-bottom: none; }
+    .sk-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .sk-stack { display: grid; gap: 6px; flex: 1; min-width: 0; }
+    .sk-bar, .sk-circle, .sk-pill {
+      display: block;
+      background-color: var(--sk-tone);
+    }
+    .sk-bar { height: 11px; border-radius: 5px; }
+    .sk-bar.lg { height: 22px; border-radius: 6px; }
+    .sk-bar.md { height: 15px; border-radius: 5px; }
+    .sk-bar.sm { height: 9px; border-radius: 4px; }
+    .sk-circle { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+    .sk-pill { height: 22px; border-radius: 12px; }
+    .sk-footer-link {
+      max-width: 1240px;
+      margin: 14px auto 0;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .sk-footer-link a { color: var(--primary); font-weight: 560; text-decoration: none; }
+    .sk-footer-link a:hover { text-decoration: underline; }
+    .sk-inline-status { display: inline-flex; align-items: center; gap: 8px; }
+    progress.loading-spinner {
+      --size: 16px;
+      --thickness: 2px;
+      --spinner-color: var(--primary);
+      --track-color: var(--line);
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      appearance: none;
+      background: conic-gradient(from 90deg, var(--spinner-color) 140deg, transparent 0) var(--track-color);
+      animation: spSpin 1.1s linear infinite;
+    }
+    progress.loading-spinner:indeterminate::-webkit-progress-bar,
+    progress.loading-spinner:indeterminate::-webkit-progress-value,
+    progress.loading-spinner:indeterminate::-moz-progress-bar { display: none; background: none; }
+    @supports (background-clip: border-area) {
+      progress.loading-spinner {
+        background-clip: border-area;
+        border: var(--thickness) solid transparent;
+        background-origin: border-box;
+      }
+    }
+    @supports not (background-clip: border-area) {
+      progress.loading-spinner {
+        -webkit-mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), #000 calc(100% - var(--thickness)));
+        mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), #000 calc(100% - var(--thickness)));
+      }
+    }
+    @keyframes spSpin { to { rotate: 1turn; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .skeleton[aria-busy="true"] :is(.sk-bar, .sk-circle, .sk-pill) {
+        background-image: linear-gradient(110deg, transparent 20%, var(--sk-highlight) 50%, transparent 80%);
+        background-size: 200% 100%;
+        background-attachment: fixed;
+        animation: spShimmer 1.6s linear infinite;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      progress.loading-spinner { animation-duration: 6s; }
+    }
+    @keyframes spShimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+    @media (max-width: 900px) {
+      .sk-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .sk-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        flex-direction: row;
+        overflow: hidden;
+        padding: 10px 12px;
+      }
+      .sk-sidebar .sk-pill { flex: 1; min-width: 64px; height: 28px; border-radius: 8px; }
+      .sk-content { padding: 14px; }
+      .sk-kpis { gap: 8px; }
+      .sk-row { grid-template-columns: 1.8fr 1fr 0.7fr; }
+      .sk-row > :nth-child(3),
+      .sk-row > :nth-child(4) { display: none; }
+    }
+    @media (max-width: 560px) {
+      .sk-header-inner, .sk-main, .sk-footer-link { padding-left: 12px; padding-right: 12px; }
+      .sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sk-kpis > :last-child { grid-column: 1 / -1; }
+    }
+  </style>
   <script>
     window.location.replace("./attendance.html?admin=1");
   </script>
 </head>
-<body style="font-family:Inter,system-ui,-apple-system,sans-serif;padding:24px;background:#f5f6f8;color:#14171c;">
-  <p>Opening Admin Portal… <a href="./attendance.html?admin=1" style="color:#2b59e8;">Tap here if not redirected.</a></p>
+<body>
+  <p id="adminRedirectStatus" class="sr-only" role="status" aria-live="polite">Opening Admin Portal…</p>
+
+  <div class="skeleton" aria-busy="true" inert aria-hidden="true">
+    <div class="sk-header">
+      <div class="sk-header-inner">
+        <div class="sk-brand">
+          <span class="sk-circle" style="width:36px;height:36px;border-radius:9px;"></span>
+          <div class="sk-stack" style="width:150px;">
+            <span class="sk-bar md" style="width:78%;"></span>
+            <span class="sk-bar sm" style="width:100%;"></span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="sk-pill" style="width:78px;height:28px;"></span>
+          <span class="sk-pill" style="width:68px;height:30px;border-radius:8px;"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sk-main">
+      <div class="sk-shell">
+        <div class="sk-sidebar">
+          <span class="sk-pill" style="height:34px;border-radius:8px;"></span>
+          <span class="sk-pill" style="height:34px;border-radius:8px;"></span>
+          <span class="sk-pill" style="height:34px;border-radius:8px;"></span>
+          <span class="sk-pill" style="height:34px;border-radius:8px;"></span>
+          <span class="sk-pill" style="height:34px;border-radius:8px;"></span>
+        </div>
+        <div class="sk-content">
+          <div class="sk-head-row">
+            <div class="sk-stack" style="max-width:240px;">
+              <span class="sk-bar lg" style="width:72%;"></span>
+              <span class="sk-bar sm" style="width:94%;"></span>
+            </div>
+            <span class="sk-pill" style="width:104px;height:32px;border-radius:8px;"></span>
+          </div>
+
+          <div class="sk-kpis">
+            <div class="sk-kpi"><span class="sk-bar lg" style="width:42%;"></span><span class="sk-bar sm" style="width:68%;"></span></div>
+            <div class="sk-kpi"><span class="sk-bar lg" style="width:36%;"></span><span class="sk-bar sm" style="width:62%;"></span></div>
+            <div class="sk-kpi"><span class="sk-bar lg" style="width:54%;"></span><span class="sk-bar sm" style="width:70%;"></span></div>
+          </div>
+
+          <div class="sk-table">
+            <div class="sk-row">
+              <div class="sk-who"><span class="sk-circle" style="width:30px;height:30px;"></span><div class="sk-stack"><span class="sk-bar" style="width:74%;"></span><span class="sk-bar sm" style="width:48%;"></span></div></div>
+              <span class="sk-bar" style="width:68%;"></span>
+              <span class="sk-bar" style="width:58%;"></span>
+              <span class="sk-bar" style="width:70%;"></span>
+              <span class="sk-pill" style="width:62px;"></span>
+            </div>
+            <div class="sk-row">
+              <div class="sk-who"><span class="sk-circle" style="width:30px;height:30px;"></span><div class="sk-stack"><span class="sk-bar" style="width:64%;"></span><span class="sk-bar sm" style="width:42%;"></span></div></div>
+              <span class="sk-bar" style="width:72%;"></span>
+              <span class="sk-bar" style="width:52%;"></span>
+              <span class="sk-bar" style="width:64%;"></span>
+              <span class="sk-pill" style="width:58px;"></span>
+            </div>
+            <div class="sk-row">
+              <div class="sk-who"><span class="sk-circle" style="width:30px;height:30px;"></span><div class="sk-stack"><span class="sk-bar" style="width:82%;"></span><span class="sk-bar sm" style="width:54%;"></span></div></div>
+              <span class="sk-bar" style="width:60%;"></span>
+              <span class="sk-bar" style="width:64%;"></span>
+              <span class="sk-bar" style="width:74%;"></span>
+              <span class="sk-pill" style="width:66px;"></span>
+            </div>
+            <div class="sk-row">
+              <div class="sk-who"><span class="sk-circle" style="width:30px;height:30px;"></span><div class="sk-stack"><span class="sk-bar" style="width:70%;"></span><span class="sk-bar sm" style="width:44%;"></span></div></div>
+              <span class="sk-bar" style="width:66%;"></span>
+              <span class="sk-bar" style="width:48%;"></span>
+              <span class="sk-bar" style="width:62%;"></span>
+              <span class="sk-pill" style="width:60px;"></span>
+            </div>
+            <div class="sk-row">
+              <div class="sk-who"><span class="sk-circle" style="width:30px;height:30px;"></span><div class="sk-stack"><span class="sk-bar" style="width:76%;"></span><span class="sk-bar sm" style="width:50%;"></span></div></div>
+              <span class="sk-bar" style="width:58%;"></span>
+              <span class="sk-bar" style="width:60%;"></span>
+              <span class="sk-bar" style="width:68%;"></span>
+              <span class="sk-pill" style="width:56px;"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sk-footer-link">
+    <span class="sk-inline-status">
+      <progress class="loading-spinner" aria-hidden="true"></progress>
+      <span>Opening Admin Portal…</span>
+    </span>
+    <a href="./attendance.html?admin=1">Tap here if not redirected.</a>
+  </div>
 </body>
 </html>
