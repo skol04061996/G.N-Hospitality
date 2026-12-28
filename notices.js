@@ -210,15 +210,16 @@ const NOTICE_BOARD_ITEMS = [
     id: "ntc-cmp-new-look",
     type: "campaign",
     badge: "MARKETING CAMPAIGN",
-    outlet: "Cloud IX Showcase",
-    dateLabel: "Fresh Showcase",
-    title: "New Cloud IX Night Ambience & Lounge Gallery",
+    outlet: "Cloud IX & Navras",
+    dateLabel: "Interactive Menu",
+    title: "Explore Our New 3D Scrapbook Menu",
     description:
-      "Explore fresh evening photographs of the illuminated Cloud IX facade, Silver Lining island bar, rattan panoramic lounge, and signature handwoven cloud wall art.",
-    ctaLabel: "View Photo Gallery",
-    ctaAction: "gallery",
+      "Turn pages by hand, peel every dish off cream paper into a 3D serving board, pull cheesy slices, break golden yolks, paste your own stickers, or spin the 5-room carousel.",
+    ctaLabel: "Open 3D Menu",
+    ctaAction: "menu",
+    ctaOutlet: "cloud9",
     shareText:
-      "Take a look inside the refreshed Cloud IX Restaurant & Silver Lining Bar by G.N Hospitality: https://gnhost.qd.je/#gallery"
+      "Try the new interactive 3D Scrapbook Menu at G.N Hospitality (Cloud IX & Navras) — every dish has photos & direct QR ordering: https://gnhost.qd.je/#menu"
   }
 ];
 
