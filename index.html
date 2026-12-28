@@ -56,11 +56,11 @@ try {
 
     <nav class="desktop-nav" aria-label="Primary Navigation">
       <a href="#outlets">Outlets</a>
-      <a href="#notices">Offers &amp; Events</a>
       <a href="#menu">Menu &amp; Delivery</a>
       <a href="#banquets">Banquets</a>
       <a href="#reviews">Reviews</a>
       <a href="#faq">FAQ</a>
+      <a href="#notices">Offers &amp; Events</a>
     </nav>
 
     <div class="header-actions">
@@ -81,11 +81,11 @@ try {
   <div id="mobileDrawer" class="mobile-drawer hidden">
     <nav aria-label="Mobile Navigation">
       <a href="#outlets" onclick="toggleMobileMenu(false)">Outlets (Cloud 9 &amp; Navras)</a>
-      <a href="#notices" onclick="toggleMobileMenu(false)">Notice Board · Offers &amp; Events</a>
       <a href="#menu" onclick="toggleMobileMenu(false)">Menu &amp; Food Delivery</a>
       <a href="#banquets" onclick="toggleMobileMenu(false)">Banquets &amp; Catering</a>
       <a href="#reviews" onclick="toggleMobileMenu(false)">Guest Reviews</a>
       <a href="#faq" onclick="toggleMobileMenu(false)">FAQ</a>
+      <a href="#notices" onclick="toggleMobileMenu(false)">Notice Board · Offers &amp; Events</a>
       <a href="#book" class="btn btn-primary" style="margin-top:8px;" onclick="toggleMobileMenu(false)">Book Event / Table</a>
     </nav>
   </div>
@@ -229,79 +229,6 @@ try {
   </section>
 
   <!-- Special Notice Board: Upcoming Events, Live Offers & Marketing Campaigns -->
-  <section id="notices" class="section notice-section">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow" style="margin-bottom:8px;">Pinned Bulletin · Live Updates</div>
-          <h2>Events, Offers &amp; Campaign Notice Board</h2>
-          <p>Check active delivery offers, upcoming celebrations across Cloud IX &amp; Navras, and shareable marketing campaigns.</p>
-        </div>
-        <div class="filter-pills" style="margin-bottom:0;" role="group" aria-label="Filter notice board">
-          <button type="button" class="pill-btn active" data-notice-filter="all" aria-pressed="true" onclick="filterNotices('all')">All Notices</button>
-          <button type="button" class="pill-btn" data-notice-filter="offer" aria-pressed="false" onclick="filterNotices('offer')">Live Offers</button>
-          <button type="button" class="pill-btn" data-notice-filter="event" aria-pressed="false" onclick="filterNotices('event')">Upcoming Events</button>
-          <button type="button" class="pill-btn" data-notice-filter="campaign" aria-pressed="false" onclick="filterNotices('campaign')">Marketing Campaigns</button>
-        </div>
-      </div>
-
-      <p id="noticeLoadingStatus" class="sr-only" role="status"></p>
-      <div id="noticeSpotlight" class="skeleton" aria-busy="true" inert aria-hidden="true">
-        <article class="nye-spotlight">
-          <div class="nye-poster-col">
-            <div class="skel-poster-box"></div>
-          </div>
-          <div class="nye-info-col">
-            <div class="skel-row">
-              <span class="skel-pill" style="width:140px;height:24px;"></span>
-              <span class="skel-pill" style="width:180px;height:24px;"></span>
-            </div>
-            <span class="skel-line h-lg"></span>
-            <span class="skel-line w-85"></span>
-            <div class="skel-row">
-              <span class="skel-pill" style="width:92px;height:24px;"></span>
-              <span class="skel-pill" style="width:110px;height:24px;"></span>
-              <span class="skel-pill" style="width:136px;height:24px;"></span>
-              <span class="skel-pill" style="width:120px;height:24px;"></span>
-            </div>
-            <span class="skel-block" style="height:44px;border-radius:12px;"></span>
-            <div class="skel-row">
-              <span class="skel-pill" style="width:170px;height:40px;border-radius:10px;"></span>
-              <span class="skel-pill" style="width:128px;height:40px;border-radius:10px;"></span>
-              <span class="skel-pill" style="width:96px;height:40px;border-radius:10px;"></span>
-            </div>
-          </div>
-        </article>
-      </div>
-      <div id="noticeBoardGrid" class="notice-board-grid skeleton" aria-busy="true" inert aria-hidden="true">
-        <article class="notice-card">
-          <div class="skel-between"><span class="skel-pill" style="width:88px;height:20px;"></span><span class="skel-line" style="width:68px;"></span></div>
-          <span class="skel-line h-md"></span>
-          <span class="skel-line w-40"></span>
-          <span class="skel-line"></span>
-          <span class="skel-line w-85"></span>
-          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:108px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
-        </article>
-        <article class="notice-card tone-event">
-          <div class="skel-between"><span class="skel-pill" style="width:104px;height:20px;"></span><span class="skel-line" style="width:74px;"></span></div>
-          <span class="skel-line h-md"></span>
-          <span class="skel-line w-55"></span>
-          <span class="skel-line"></span>
-          <span class="skel-line w-70"></span>
-          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:118px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
-        </article>
-        <article class="notice-card tone-campaign">
-          <div class="skel-between"><span class="skel-pill" style="width:118px;height:20px;"></span><span class="skel-line" style="width:66px;"></span></div>
-          <span class="skel-line h-md"></span>
-          <span class="skel-line w-40"></span>
-          <span class="skel-line"></span>
-          <span class="skel-line w-85"></span>
-          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:112px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
   <!-- Interactive Menus & Direct Delivery System -->
   <section id="menu" class="section">
     <div class="container">
@@ -658,6 +585,79 @@ try {
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="notices" class="section notice-section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px;">Pinned Bulletin · Live Updates</div>
+          <h2>Events, Offers &amp; Campaign Notice Board</h2>
+          <p>Check active delivery offers, upcoming celebrations across Cloud IX &amp; Navras, and shareable marketing campaigns.</p>
+        </div>
+        <div class="filter-pills" style="margin-bottom:0;" role="group" aria-label="Filter notice board">
+          <button type="button" class="pill-btn active" data-notice-filter="all" aria-pressed="true" onclick="filterNotices('all')">All Notices</button>
+          <button type="button" class="pill-btn" data-notice-filter="offer" aria-pressed="false" onclick="filterNotices('offer')">Live Offers</button>
+          <button type="button" class="pill-btn" data-notice-filter="event" aria-pressed="false" onclick="filterNotices('event')">Upcoming Events</button>
+          <button type="button" class="pill-btn" data-notice-filter="campaign" aria-pressed="false" onclick="filterNotices('campaign')">Marketing Campaigns</button>
+        </div>
+      </div>
+
+      <p id="noticeLoadingStatus" class="sr-only" role="status"></p>
+      <div id="noticeSpotlight" class="skeleton" aria-busy="true" inert aria-hidden="true">
+        <article class="nye-spotlight">
+          <div class="nye-poster-col">
+            <div class="skel-poster-box"></div>
+          </div>
+          <div class="nye-info-col">
+            <div class="skel-row">
+              <span class="skel-pill" style="width:140px;height:24px;"></span>
+              <span class="skel-pill" style="width:180px;height:24px;"></span>
+            </div>
+            <span class="skel-line h-lg"></span>
+            <span class="skel-line w-85"></span>
+            <div class="skel-row">
+              <span class="skel-pill" style="width:92px;height:24px;"></span>
+              <span class="skel-pill" style="width:110px;height:24px;"></span>
+              <span class="skel-pill" style="width:136px;height:24px;"></span>
+              <span class="skel-pill" style="width:120px;height:24px;"></span>
+            </div>
+            <span class="skel-block" style="height:44px;border-radius:12px;"></span>
+            <div class="skel-row">
+              <span class="skel-pill" style="width:170px;height:40px;border-radius:10px;"></span>
+              <span class="skel-pill" style="width:128px;height:40px;border-radius:10px;"></span>
+              <span class="skel-pill" style="width:96px;height:40px;border-radius:10px;"></span>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div id="noticeBoardGrid" class="notice-board-grid skeleton" aria-busy="true" inert aria-hidden="true">
+        <article class="notice-card">
+          <div class="skel-between"><span class="skel-pill" style="width:88px;height:20px;"></span><span class="skel-line" style="width:68px;"></span></div>
+          <span class="skel-line h-md"></span>
+          <span class="skel-line w-40"></span>
+          <span class="skel-line"></span>
+          <span class="skel-line w-85"></span>
+          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:108px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
+        </article>
+        <article class="notice-card tone-event">
+          <div class="skel-between"><span class="skel-pill" style="width:104px;height:20px;"></span><span class="skel-line" style="width:74px;"></span></div>
+          <span class="skel-line h-md"></span>
+          <span class="skel-line w-55"></span>
+          <span class="skel-line"></span>
+          <span class="skel-line w-70"></span>
+          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:118px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
+        </article>
+        <article class="notice-card tone-campaign">
+          <div class="skel-between"><span class="skel-pill" style="width:118px;height:20px;"></span><span class="skel-line" style="width:66px;"></span></div>
+          <span class="skel-line h-md"></span>
+          <span class="skel-line w-40"></span>
+          <span class="skel-line"></span>
+          <span class="skel-line w-85"></span>
+          <div class="skel-row" style="margin-top:8px;"><span class="skel-pill" style="width:112px;height:32px;border-radius:9px;"></span><span class="skel-pill" style="width:64px;height:32px;border-radius:9px;"></span></div>
+        </article>
       </div>
     </div>
   </section>
