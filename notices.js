@@ -149,10 +149,10 @@ const NOTICE_BOARD_ITEMS = [
     type: "event",
     badge: "UPCOMING EVENT",
     outlet: "Cloud IX · Silver Lining Bar",
-    dateLabel: "Every Evening",
+    dateLabel: "Tue – Sun Evenings",
     title: "Lounge Evenings, Tandoor & Mocktail Nights",
     description:
-      "Gather friends and family at the newly styled Cloud IX lounge & Silver Lining Bar for clay-oven Chef's Specials like Bhatti Ka Murgh, Cinnamon Pineapple & signature coolers.",
+      "Gather friends and family at Cloud IX lounge & Silver Lining Bar (closed on Mondays) for clay-oven Chef's Specials like Bhatti Ka Murgh, Cinnamon Pineapple & signature coolers.",
     ctaLabel: "Prebook a Table",
     ctaAction: "booking",
     ctaService: "Cloud 9 Dining",

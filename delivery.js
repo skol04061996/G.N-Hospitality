@@ -976,17 +976,22 @@ function renderMenuSection() {
   if (banner && catObj) {
     if (typeof clearContainerSkeleton === "function") clearContainerSkeleton(banner, "menuLoadingStatus");
     const packRate = PACKAGING_RATE_BY_OUTLET[outletKey] || 0;
+    const closedMon = outletKey === "cloud9" && typeof isCloud9ClosedToday === "function" && isCloud9ClosedToday();
+    const closedBanner = closedMon
+      ? `<div class="form-status show warn" style="margin:10px 0 0; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;"><span><strong>Cloud 9 is Closed on Mondays (Weekly Off).</strong> Orders &amp; dine-in resume Tuesday — browse the menu or order from Navras today.</span><button type="button" class="btn btn-primary btn-sm" onclick="selectMenuOutlet('navras', true)">Order from Navras</button></div>`
+      : "";
     banner.innerHTML = `
       <div class="menu-outlet-meta">
         <div>
           <strong>${escapeHtml(catObj.brandTitle)}</strong>
-          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item on pickup &amp; ₹350+ orders (waived when ₹50 delivery applies · No extra charge for Roti &amp; Naan)</strong></span>
+          <span>${escapeHtml(catObj.tagline)} · <em>${escapeHtml(catObj.note)}</em> · <strong>Packing ₹${packRate}/item on pickup &amp; ₹350+ orders (waived when ₹50 delivery applies · No extra charge for Roti &amp; Naan)</strong>${outletKey === "cloud9" ? " · <strong>Closed on Mondays</strong>" : ""}</span>
         </div>
         <div class="menu-contact-links">
           <a href="tel:${escapeHtml("+" + contact.whatsappE164)}" class="btn btn-outline btn-sm">${escapeHtml(contact.phoneDisplay)}</a>
           <a href="mailto:${escapeHtml(contact.email)}" class="btn btn-outline btn-sm">${escapeHtml(contact.email)}</a>
         </div>
       </div>
+      ${closedBanner}
       ${renderDeliveryProgressHtml(outletKey)}
     `;
   }
@@ -1265,9 +1270,12 @@ function renderCartModal() {
   if (formWrap) formWrap.classList.remove("hidden");
 
   if (barWarnEl) {
-    const blocked = deliveryState.mode !== "prebook" && totals.hasBarOnly;
-    barWarnEl.classList.toggle("hidden", !blocked);
-    if (blocked) {
+    const closedMon = outletKey === "cloud9" && typeof isCloud9ClosedToday === "function" && isCloud9ClosedToday();
+    const barBlocked = deliveryState.mode !== "prebook" && totals.hasBarOnly;
+    barWarnEl.classList.toggle("hidden", !barBlocked && !closedMon);
+    if (closedMon) {
+      barWarnEl.innerHTML = `<strong>Cloud 9 is Closed on Mondays (Weekly Off).</strong> Checkout resumes Tuesday. <button type="button" class="btn btn-primary btn-sm" onclick="setCheckoutOutlet('navras')">Switch to Navras</button>`;
+    } else if (barBlocked) {
       barWarnEl.innerHTML = `Cocktails on your ${escapeHtml(contact.name)} ticket are <strong>Dine-In Prebook Only</strong> and cannot be dispatched via delivery/pickup. <button type="button" class="btn btn-outline btn-sm" onclick="removeBarOnlyItems('${escapeHtml(outletKey)}')">Remove Cocktails</button> <button type="button" class="btn btn-outline btn-sm" onclick="setOrderMode('prebook')">Switch to Dine-In Prebook</button>`;
     }
   }
@@ -1353,6 +1361,9 @@ function collectDeliveryPayload() {
 function validateDeliveryOrder(outletKey, p) {
   const totals = calcOrderTotals(outletKey);
   if (!totals.items.length) return "Add at least one item to your order first.";
+  if (outletKey === "cloud9" && typeof isCloud9ClosedToday === "function" && isCloud9ClosedToday()) {
+    return "Cloud 9 is closed on Mondays (weekly off). Orders resume Tuesday — or switch to Navras today.";
+  }
   if (deliveryState.mode !== "prebook" && totals.hasBarOnly) {
     return "Remove Dine-In Bar cocktails or switch Fulfillment Mode to Dine-In Prebook.";
   }

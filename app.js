@@ -214,10 +214,40 @@ function toggleFaq(btn) {
 /* ---------- BOOKING & INQUIRY SUBMISSION ---------- */
 function getTodayIso() {
   const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  const parts = fmt.formatToParts(d);
+  const get = t => (parts.find(p => p.type === t) || {}).value || "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function getIstWeekday() {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short"
+  }).format(new Date());
+}
+
+function isCloud9ClosedToday() {
+  return getIstWeekday() === "Mon";
+}
+
+function isCloud9ClosedDate(isoDate) {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+  return new Date(`${isoDate}T12:00:00Z`).getUTCDay() === 1;
+}
+
+function updateCloud9OffDayHint() {
+  const hint = document.getElementById("bkCloud9OffHint");
+  if (!hint) return;
+  const outlet = (document.getElementById("bkOutlet")?.value || "").trim();
+  const date = (document.getElementById("bkDate")?.value || "").trim();
+  const show = outlet === "Cloud 9" && isCloud9ClosedDate(date);
+  hint.classList.toggle("hidden", !show);
 }
 
 function collectBookingPayload() {
@@ -242,6 +272,9 @@ function validateBooking(p) {
   }
   if (!p.date) return "Please select an event or reservation date.";
   if (p.date < getTodayIso()) return "Please choose today or a future date.";
+  if (p.outlet === "Cloud 9" && isCloud9ClosedDate(p.date)) {
+    return "Cloud 9 is closed on Mondays (weekly off). Please choose Tuesday–Sunday or select Navras.";
+  }
   if (!isFinite(p.guests) || p.guests < 1 || p.guests > 2000) return "Please enter guest count between 1 and 2,000.";
   return "";
 }
@@ -257,6 +290,9 @@ function buildBookingSummaryText(refCode, p) {
     `Guests: ${p.guests}`
   ];
   if (p.quickMenu && p.quickMenu.length) lines.push(`Quick Menu Selections: ${p.quickMenu.join(", ")}`);
+  if (p.outlet === "Either / Both Outlets" && isCloud9ClosedDate(p.date)) {
+    lines.push("Schedule Note: Cloud 9 is closed on Mondays — request for Navras or alternate date.");
+  }
   if (p.notes) lines.push(`Preferences / Notes: ${p.notes}`);
   return lines.join("\n");
 }
@@ -353,6 +389,13 @@ function hydrateConfigBindings() {
   }
   const cityEl = document.getElementById("footerCityLabel");
   if (cityEl && SITE_CONFIG.cityRegion) cityEl.textContent = SITE_CONFIG.cityRegion;
+  const heroBadge = document.getElementById("heroStatusBadge");
+  if (heroBadge) {
+    heroBadge.innerHTML = isCloud9ClosedToday()
+      ? '<span class="live-pulse" aria-hidden="true"></span>Cloud 9 Closed Today (Mon) · Navras Open for Orders'
+      : '<span class="live-pulse" aria-hidden="true"></span>Open for Direct Delivery &amp; 2027 Celebrations';
+  }
+  updateCloud9OffDayHint();
 }
 
 /* ---------- SKELETON LOADING HELPERS ---------- */

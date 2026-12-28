@@ -707,6 +707,7 @@ function sbRender() {
         <h3 class="sb-dish-title">${escapeHtml(item.name)}</h3>
       </div>
       <div class="sb-badges">
+        ${outletKey === "cloud9" && typeof isCloud9ClosedToday === "function" && isCloud9ClosedToday() ? `<span class="bar-tag">Closed Today (Mon)</span>` : ""}
         ${item.tag ? `<span class="chef-tag">${escapeHtml(item.tag)}</span>` : ""}
         ${item.barOnly ? `<span class="bar-tag">Silver Lining Bar</span>` : ""}
         ${packChip}

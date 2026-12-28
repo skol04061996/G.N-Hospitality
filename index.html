@@ -35,11 +35,11 @@ try {
     <a href="#notices"><span class="ticker-dot">✦</span> NEW YEAR EVE @POI · 15% Early Bird Discount (Book by 29 Dec, 8 PM · +91 75968 27576)</a>
     <span><span class="ticker-dot">✦</span> FREE Home Delivery on Orders ₹350+ (₹50 under ₹350 · No packing charge)</span>
     <span><span class="ticker-dot">✦</span> No Extra Packing Charge for Roti &amp; Naan (Cloud 9 ₹10 · Navras ₹7 others)</span>
-    <span><span class="ticker-dot">✦</span> QR / UPI Payment Only · Instant Direct Dispatch</span>
+    <span><span class="ticker-dot">✦</span> QR / UPI Payment Only · Cloud 9 Closed on Mondays (Navras Open)</span>
     <a href="#notices"><span class="ticker-dot">✦</span> NEW YEAR EVE @POI · 15% Early Bird Discount (Book by 29 Dec, 8 PM · +91 75968 27576)</a>
     <span><span class="ticker-dot">✦</span> FREE Home Delivery on Orders ₹350+ (₹50 under ₹350 · No packing charge)</span>
     <span><span class="ticker-dot">✦</span> No Extra Packing Charge for Roti &amp; Naan (Cloud 9 ₹10 · Navras ₹7 others)</span>
-    <span><span class="ticker-dot">✦</span> QR / UPI Payment Only · Instant Direct Dispatch</span>
+    <span><span class="ticker-dot">✦</span> QR / UPI Payment Only · Cloud 9 Closed on Mondays (Navras Open)</span>
   </div>
 </div>
 
@@ -96,7 +96,7 @@ try {
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <div class="eyebrow"><span class="live-pulse" aria-hidden="true"></span>Open for Direct Delivery &amp; 2027 Celebrations</div>
+        <div id="heroStatusBadge" class="eyebrow"><span class="live-pulse" aria-hidden="true"></span>Open for Direct Delivery &amp; 2027 Celebrations</div>
         <h2>Fresh From Cloud IX &amp; Navras — Straight to Your Door.</h2>
         <p class="hero-lead">
           Welcome to <strong>G.N Hospitality Services</strong> — enjoy restaurant-rate home delivery, signature lounge dining at
@@ -185,6 +185,7 @@ try {
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Clay-oven Tandoor, Indian &amp; Oriental kitchen brigades</li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lounge seating &amp; Silver Lining Bar ideal for celebrations</li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Direct delivery, counter pickup &amp; group pre-bookings</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Open Tue – Sun · Closed on Mondays (Weekly Off)</strong></li>
             </ul>
             <div class="outlet-contact-row">
               <a href="tel:+917596827576" class="contact-chip">+91 75968 27576</a>
@@ -472,8 +473,8 @@ try {
             </div>
             <div class="form-field">
               <label for="bkOutlet">Preferred Outlet</label>
-              <select id="bkOutlet">
-                <option value="Cloud 9">Cloud 9 (Silver Lining Bar)</option>
+              <select id="bkOutlet" onchange="updateCloud9OffDayHint()">
+                <option value="Cloud 9">Cloud 9 (Closed Mondays)</option>
                 <option value="Navras">Navras (Restaurant &amp; Catering)</option>
                 <option value="Either / Both Outlets">Either / Both Outlets</option>
               </select>
@@ -497,11 +498,14 @@ try {
             </div>
             <div class="form-field">
               <label for="bkDate">Preferred Date</label>
-              <input id="bkDate" type="date" required />
+              <input id="bkDate" type="date" required onchange="updateCloud9OffDayHint()" />
             </div>
             <div class="form-field">
               <label for="bkGuests">Approx. Guests</label>
               <input id="bkGuests" type="number" min="1" max="2000" value="4" required />
+            </div>
+            <div id="bkCloud9OffHint" class="form-field full hidden">
+              <div class="form-status show warn" style="margin-top:0;">Cloud 9 is closed on Mondays (weekly off). Please choose Tuesday–Sunday or switch Preferred Outlet to <strong>Navras</strong>.</div>
             </div>
             <div class="form-field full">
               <label>Quick Menu Selection <span style="font-weight:400;">(Optional — tap to add)</span></label>
@@ -582,6 +586,15 @@ try {
             </button>
             <div id="faq5" class="faq-panel">
               Home delivery is <strong>FREE on orders ₹350+</strong> (flat ₹50 under ₹350 — <strong>no packing charge when delivery fee applies</strong>). On self-pickup and FREE delivery orders (₹350+), there is <strong>no extra packing charge for Roti, Naan &amp; Naan Puri</strong>; standard packing applies only to other items (₹7/item at Navras, ₹10/item at Cloud IX), plus 5% GST. We accept <strong>QR / UPI Payment Only</strong> (no Cash on Delivery) — our outlet team shares the official QR code on WhatsApp when confirming your order.
+            </div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq6" onclick="toggleFaq(this)">
+              <span>When is Cloud 9 closed for its weekly off?</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="faq6" class="faq-panel">
+              <strong>Cloud 9 (Restaurant &amp; Silver Lining Bar) is closed every Monday</strong> for its weekly off and open Tuesday through Sunday. Navras Restaurant &amp; Catering remains open for inquiries and delivery orders on Mondays.
             </div>
           </div>
         </div>
