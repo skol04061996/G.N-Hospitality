@@ -1,0 +1,23 @@
+{
+  "systemSetup": [
+    { "name": "Install Static Server", "command": "npm i -g serve" }
+  ],
+  "templateName": "custom",
+  "projectDependencies": [],
+  "codeChecks": [],
+  "buildSteps": [],
+  "runStep": [
+    { "name": "Run Dev Server", "command": "serve -l 4000 -n -C .", "port": 4000 }
+  ],
+  "deploySteps": [],
+  "cleanupFiles": [
+    ".env",
+    "node_modules",
+    ".ideavo/config",
+    ".ideavo/template"
+  ],
+  "packageManager": "npm",
+  "envPaths": [
+    { "name": "default", "path": ".env" }
+  ]
+}
