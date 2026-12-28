@@ -12,3 +12,5 @@ secrets.*
 *secret*
 *backup*.json
 qr_live_*.png
+.ideavo/project
+*.log
