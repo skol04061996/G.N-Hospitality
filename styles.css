@@ -1555,6 +1555,52 @@ section.section-alt {
   color: #f7f2e7;
   align-items: start;
 }
+.nye-poster-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  min-height: 250px;
+  padding: 26px 20px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(228, 185, 108, 0.65);
+  background:
+    radial-gradient(circle at 25% 20%, rgba(228, 185, 108, 0.25), transparent 52%),
+    linear-gradient(160deg, #0b2618 0%, #091826 55%, #071913 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+.nye-card-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #e4b96c;
+}
+.nye-card-title {
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1.15;
+  color: #fff6dc;
+}
+.nye-card-venue {
+  font-size: 14px;
+  font-weight: 700;
+  color: #cfe4d6;
+}
+.nye-card-offer {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c89a4b, #e7c076);
+  color: #161108;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.nye-card-date {
+  font-size: 11.5px;
+  color: #cbdcd2;
+}
 .nye-poster-btn {
   position: relative;
   display: block;
@@ -1729,6 +1775,7 @@ section.section-alt {
 .nye-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
 @media (max-width: 980px) {
   .nye-spotlight { grid-template-columns: minmax(0, 1fr); }
+  .nye-poster-card { min-height: 190px; }
   .nye-poster-btn { max-width: 300px; margin: 0 auto; }
   .nye-sections-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

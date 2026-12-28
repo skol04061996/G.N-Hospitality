@@ -2,8 +2,6 @@
 
 const NYE_POSTER_EVENT = {
   id: "ntc-spotlight-nye-2026",
-  posterSrc: "assets/nye-2026-poster.jpg",
-  posterAlt: "The Grand Countdown — New Year Eve @POI Midnight Celebration Menu poster with 15% Early Bird Discount until 29 Dec 2026 at 20:00 HRS",
   deadlineIso: "2026-12-29T20:00:00+05:30",
   badge: "FEATURED EVENT · 15% OFF",
   title: "The Grand Countdown — New Year Eve @POI",
@@ -12,7 +10,7 @@ const NYE_POSTER_EVENT = {
   phoneDisplay: "+91 75968 27576",
   whatsappE164: "917596827576",
   shareText:
-    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE @POI! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full poster & menu: https://gnhost.qd.je/#notices",
+    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE @POI! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full midnight menu: https://gnhost.qd.je/#notices",
   sections: [
     {
       name: "1. Chaat GPT",
@@ -391,10 +389,13 @@ function renderNoticeSpotlight() {
   spotWrap.innerHTML = `
     <article class="nye-spotlight">
       <div class="nye-poster-col">
-        <button type="button" class="nye-poster-btn" data-nye-action="view-poster" aria-label="View full New Year Eve @POI menu poster">
-          <img src="${escapeHtml(NYE_POSTER_EVENT.posterSrc)}" alt="${escapeHtml(NYE_POSTER_EVENT.posterAlt)}" width="900" height="1600" loading="lazy" />
-          <span class="nye-zoom-chip">Tap to Enlarge Poster</span>
-        </button>
+        <div class="nye-poster-card" aria-label="New Year Eve @POI — 15% Early Bird Discount">
+          <span class="nye-card-kicker">G.N HOSPITALITY</span>
+          <strong class="nye-card-title">THE GRAND COUNTDOWN</strong>
+          <span class="nye-card-venue">New Year Eve @POI</span>
+          <span class="nye-card-offer">15% EARLY BIRD OFF</span>
+          <span class="nye-card-date">Book by 29 Dec · 20:00 HRS</span>
+        </div>
       </div>
       <div class="nye-info-col">
         <div class="nye-badges-row">
@@ -422,7 +423,6 @@ function renderNoticeSpotlight() {
         <div class="nye-actions">
           <button type="button" class="btn btn-gold" data-nye-action="book">Book Early Bird (WhatsApp)</button>
           <a href="tel:+${escapeHtml(NYE_POSTER_EVENT.whatsappE164)}" class="btn nye-btn-ghost">Call ${escapeHtml(NYE_POSTER_EVENT.phoneDisplay)}</a>
-          <button type="button" class="btn nye-btn-ghost" data-nye-action="view-poster">Full Poster</button>
           <button type="button" class="btn nye-btn-ghost" data-nye-action="share">Share</button>
           <button type="button" class="btn nye-btn-ghost" data-nye-action="copy">Copy</button>
         </div>
@@ -481,9 +481,7 @@ function initNoticeBoard() {
       const btn = e.target && typeof e.target.closest === "function" ? e.target.closest("[data-nye-action]") : null;
       if (!btn) return;
       const act = btn.dataset.nyeAction;
-      if (act === "view-poster") {
-        openPosterLightbox(NYE_POSTER_EVENT.posterSrc, `${NYE_POSTER_EVENT.title} — ${NYE_POSTER_EVENT.deadlineText}`, true);
-      } else if (act === "view-dish") {
+      if (act === "view-dish") {
         openPosterLightbox(btn.dataset.img, btn.dataset.caption, true);
       } else if (act === "book") {
         bookNyeEarlyBird();
