@@ -183,6 +183,7 @@ function renderLightboxFrame() {
   if (lbImg && img) {
     lbImg.src = img.src;
     lbImg.alt = img.alt || "";
+    lbImg.classList.remove("square-fit");
   }
   if (lbCap) {
     lbCap.textContent = cap ? cap.textContent : "";

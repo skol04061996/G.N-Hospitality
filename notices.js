@@ -293,7 +293,7 @@ function updateNyeCountdown() {
   if (el) el.textContent = formatNyeCountdown();
 }
 
-function openPosterLightbox(src, caption) {
+function openPosterLightbox(src, caption, squareFit) {
   const modal = document.getElementById("lightboxModal");
   const lbImg = document.getElementById("lightboxImg");
   const lbCap = document.getElementById("lightboxCaption");
@@ -301,8 +301,25 @@ function openPosterLightbox(src, caption) {
   if (typeof lightboxItems !== "undefined") lightboxItems = [];
   lbImg.src = src;
   lbImg.alt = caption || "";
+  if (lbImg.classList) lbImg.classList.toggle("square-fit", Boolean(squareFit));
   if (lbCap) lbCap.textContent = caption || "";
   modal.classList.add("open");
+}
+
+function getNyeDishImage(secName, dishName) {
+  const n = String(dishName || "").toLowerCase();
+  const s = String(secName || "").toLowerCase();
+  if (n.includes("momo")) return "assets/menu/dahi-kebab.jpg";
+  if (n.includes("noodle")) return "assets/menu/noodles.jpg";
+  if (n.includes("biryani")) return "assets/menu/fried-rice.jpg";
+  if (n.includes("kulcha")) return "assets/menu/dahi-kebab.jpg";
+  if (n.includes("paneer hariyali")) return "assets/menu/paneer-tikka.jpg";
+  if (n.includes("pyare kebab") || n.includes("hariyali kebab")) return "assets/menu/tandoori-chicken.jpg";
+  if (n.includes("crispy fried chicken")) return "assets/menu/chilli-chicken.jpg";
+  if (n.includes("papdi")) return "assets/menu/papad.jpg";
+  if (n.includes("kathi roll") || s.includes("kathi")) return "assets/menu/dahi-kebab.jpg";
+  if (n.includes("chicken lemon coriander soup")) return "assets/menu/soup-chicken.jpg";
+  return "";
 }
 
 function bookNyeEarlyBird() {
@@ -346,10 +363,14 @@ function renderNoticeSpotlight() {
   const sectionsHtml = NYE_POSTER_EVENT.sections
     .map(sec => {
       const rows = sec.items
-        .map(
-          it =>
-            `<div class="nye-dish-row"><span>${escapeHtml(it.name)}</span><span class="nye-prices"><b>₹${it.eb}</b><s>₹${it.spot}</s></span></div>`
-        )
+        .map(it => {
+          const imgSrc = getNyeDishImage(sec.name, it.name);
+          const cap = `${it.name} — Early Bird ₹${it.eb} (On The Spot ₹${it.spot})`;
+          const thumbHtml = imgSrc
+            ? `<button type="button" class="nye-thumb-btn" data-nye-action="view-dish" data-img="${escapeHtml(imgSrc)}" data-caption="${escapeHtml(cap)}" aria-label="View photo of ${escapeHtml(it.name)}"><img class="nye-dish-thumb" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(it.name)}" width="38" height="38" loading="lazy" decoding="async" /></button>`
+            : `<span class="nye-dish-tile" aria-hidden="true">✦</span>`;
+          return `<div class="nye-dish-row"><div class="nye-dish-left">${thumbHtml}<span>${escapeHtml(it.name)}</span></div><span class="nye-prices"><b>₹${it.eb}</b><s>₹${it.spot}</s></span></div>`;
+        })
         .join("");
       return `<div class="nye-sec-box"><h4>${escapeHtml(sec.name)}</h4>${rows}</div>`;
     })
@@ -445,7 +466,9 @@ function initNoticeBoard() {
       if (!btn) return;
       const act = btn.dataset.nyeAction;
       if (act === "view-poster") {
-        openPosterLightbox(NYE_POSTER_EVENT.posterSrc, `${NYE_POSTER_EVENT.title} — ${NYE_POSTER_EVENT.deadlineText}`);
+        openPosterLightbox(NYE_POSTER_EVENT.posterSrc, `${NYE_POSTER_EVENT.title} — ${NYE_POSTER_EVENT.deadlineText}`, true);
+      } else if (act === "view-dish") {
+        openPosterLightbox(btn.dataset.img, btn.dataset.caption, true);
       } else if (act === "book") {
         bookNyeEarlyBird();
       } else if (act === "share") {

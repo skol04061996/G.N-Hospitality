@@ -1,4 +1,4 @@
-const CACHE_NAME = "gn-hosp-pwa-v47";
+const CACHE_NAME = "gn-hosp-pwa-v48";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -18,6 +18,19 @@ const APP_SHELL = [
   "./assets/navras.jpg",
   "./assets/banquet.jpg",
   "./assets/nye-2026-poster.jpg",
+  "./assets/menu/tandoori-chicken.jpg",
+  "./assets/menu/paneer-tikka.jpg",
+  "./assets/menu/dahi-kebab.jpg",
+  "./assets/menu/chilli-chicken.jpg",
+  "./assets/menu/crispy-veg.jpg",
+  "./assets/menu/paneer-chilli.jpg",
+  "./assets/menu/papad.jpg",
+  "./assets/menu/fish-starter.jpg",
+  "./assets/menu/soup-chicken.jpg",
+  "./assets/menu/fried-rice.jpg",
+  "./assets/menu/noodles.jpg",
+  "./assets/menu/steamed-rice.jpg",
+  "./assets/menu/dal.jpg",
   "./attendance.html",
   "./admin.html",
   "./id_cards.html",

@@ -427,12 +427,204 @@ function getOutletContact(outletKey) {
     : { key: "cloud9", name: "Cloud 9", phoneDisplay: "+91 75968 27576", whatsappE164: "917596827576", email: "cloud9@gnhost.qd.je" };
 }
 
+const MENU_IMAGE_BASE = "assets/menu/";
+const AVAILABLE_MENU_PHOTOS = new Set([
+  "tandoori-chicken.jpg",
+  "paneer-tikka.jpg",
+  "dahi-kebab.jpg",
+  "chilli-chicken.jpg",
+  "crispy-veg.jpg",
+  "paneer-chilli.jpg",
+  "papad.jpg",
+  "fish-starter.jpg",
+  "soup-chicken.jpg",
+  "fried-rice.jpg",
+  "noodles.jpg",
+  "steamed-rice.jpg",
+  "dal.jpg"
+]);
+
+const CATEGORY_IMAGE_MAP = {
+  all: "tandoori-chicken.jpg",
+  "c9-tandoor": "tandoori-chicken.jpg",
+  "c9-chinese-starters": "chilli-chicken.jpg",
+  "c9-soup": "soup-chicken.jpg",
+  "c9-gravy-chinese": "paneer-chilli.jpg",
+  "c9-main": "fried-rice.jpg",
+  "c9-gravy-indian": "dal.jpg",
+  "c9-breads": "roti-naan.jpg",
+  "c9-naan": "roti-naan.jpg",
+  "c9-salad": "salad.jpg",
+  "c9-mocktail": "mocktail.jpg",
+  "c9-cocktail": "cocktail.jpg",
+  "nv-soup": "soup-chicken.jpg",
+  "nv-veg-starters": "crispy-veg.jpg",
+  "nv-nonveg-starters": "chilli-chicken.jpg",
+  "nv-tandoori-nonveg": "tandoori-chicken.jpg",
+  "nv-tandoori-veg": "paneer-tikka.jpg",
+  "nv-momo": "dahi-kebab.jpg",
+  "nv-breakfast": "dahi-kebab.jpg",
+  "nv-breads": "roti-naan.jpg",
+  "nv-veg-main": "paneer-chilli.jpg",
+  "nv-nonveg-main": "tandoori-chicken.jpg",
+  "nv-chinese-main": "chilli-chicken.jpg",
+  "nv-rice-noodles": "noodles.jpg",
+  "nv-salad": "salad.jpg",
+  "nv-dessert": "dessert.jpg"
+};
+
+const ITEM_IMAGE_OVERRIDES = {
+  // Cloud IX Tandoor
+  "c9-t1": "tandoori-chicken.jpg",
+  "c9-t2": "tandoori-chicken.jpg",
+  "c9-t3": "tandoori-chicken.jpg",
+  "c9-t4": "dahi-kebab.jpg",
+  "c9-t5": "dahi-kebab.jpg",
+  "c9-t6": "tandoori-chicken.jpg",
+  "c9-t7": "paneer-tikka.jpg",
+  // Cloud IX Chinese Starters
+  "c9-cs1": "chilli-chicken.jpg",
+  "c9-cs2": "chilli-chicken.jpg",
+  "c9-cs3": "chilli-chicken.jpg",
+  "c9-cs4": "chilli-chicken.jpg",
+  "c9-cs5": "chilli-chicken.jpg",
+  "c9-cs6": "crispy-veg.jpg",
+  "c9-cs7": "paneer-chilli.jpg",
+  "c9-cs8": "paneer-chilli.jpg",
+  "c9-cs9": "crispy-veg.jpg",
+  "c9-cs10": "crispy-veg.jpg",
+  "c9-cs11": "crispy-veg.jpg",
+  "c9-cs12": "crispy-veg.jpg",
+  "c9-cs13": "crispy-veg.jpg",
+  "c9-cs14": "papad.jpg",
+  "c9-cs15": "papad.jpg",
+  // Cloud IX Soup
+  "c9-sp1": "soup-veg.jpg",
+  "c9-sp2": "soup-veg.jpg",
+  "c9-sp3": "soup-veg.jpg",
+  "c9-sp4": "soup-chicken.jpg",
+  "c9-sp5": "soup-chicken.jpg",
+  "c9-sp6": "soup-chicken.jpg",
+  // Cloud IX Main Course
+  "c9-mc1": "fried-rice.jpg",
+  "c9-mc2": "noodles.jpg",
+  "c9-mc3": "steamed-rice.jpg",
+  "c9-mc4": "steamed-rice.jpg",
+  "c9-mc5": "fried-rice.jpg",
+  // Cloud IX Indian Gravy
+  "c9-gi1": "dal.jpg",
+  "c9-gi2": "paneer-chilli.jpg",
+  "c9-gi3": "paneer-chilli.jpg",
+  "c9-gi4": "paneer-chilli.jpg",
+  "c9-gi5": "paneer-chilli.jpg",
+  "c9-gi6": "paneer-chilli.jpg",
+  "c9-gi7": "dal.jpg",
+  "c9-gi8": "dal.jpg",
+  "c9-gi9": "dal.jpg",
+  "c9-gi10": "tandoori-chicken.jpg",
+  "c9-gi11": "tandoori-chicken.jpg",
+  "c9-gi12": "tandoori-chicken.jpg",
+  "c9-gi13": "tandoori-chicken.jpg",
+  // Navras Soup
+  "nv-sp1": "soup-chicken.jpg",
+  "nv-sp2": "soup-chicken.jpg",
+  "nv-sp3": "soup-chicken.jpg",
+  "nv-sp4": "soup-veg.jpg",
+  "nv-sp5": "soup-veg.jpg",
+  "nv-sp6": "soup-chicken.jpg",
+  // Navras Veg Starters
+  "nv-vs1": "paneer-chilli.jpg",
+  "nv-vs2": "paneer-chilli.jpg",
+  "nv-vs3": "paneer-chilli.jpg",
+  "nv-vs4": "paneer-chilli.jpg",
+  "nv-vs5": "crispy-veg.jpg",
+  "nv-vs6": "paneer-chilli.jpg",
+  "nv-vs7": "crispy-veg.jpg",
+  "nv-vs8": "crispy-veg.jpg",
+  "nv-vs9": "papad.jpg",
+  "nv-vs10": "papad.jpg",
+  "nv-vs11": "papad.jpg",
+  "nv-vs12": "crispy-veg.jpg",
+  "nv-vs13": "crispy-veg.jpg",
+  "nv-vs14": "crispy-veg.jpg",
+  // Navras Non-Veg Starters
+  "nv-nvs1": "chilli-chicken.jpg",
+  "nv-nvs2": "chilli-chicken.jpg",
+  "nv-nvs3": "chilli-chicken.jpg",
+  "nv-nvs4": "fish-starter.jpg",
+  "nv-nvs5": "fish-starter.jpg",
+  "nv-nvs6": "fish-starter.jpg",
+  // Navras Breakfast
+  "nv-bf1": "dahi-kebab.jpg",
+  "nv-bf2": "dahi-kebab.jpg",
+  "nv-bf3": "dahi-kebab.jpg",
+  "nv-bf4": "dahi-kebab.jpg",
+  "nv-bf5": "dahi-kebab.jpg",
+  "nv-bf6": "dahi-kebab.jpg",
+  "nv-bf7": "dahi-kebab.jpg",
+  // Navras Veg Main
+  "nv-vm1": "paneer-chilli.jpg",
+  "nv-vm2": "paneer-chilli.jpg",
+  "nv-vm3": "paneer-chilli.jpg",
+  "nv-vm4": "paneer-chilli.jpg",
+  "nv-vm5": "dal.jpg",
+  "nv-vm6": "dal.jpg",
+  "nv-vm7": "dal.jpg",
+  "nv-vm8": "dal.jpg",
+  "nv-vm9": "dal.jpg",
+  // Navras Non-Veg Main
+  "nv-nvm1": "tandoori-chicken.jpg",
+  "nv-nvm2": "tandoori-chicken.jpg",
+  "nv-nvm3": "tandoori-chicken.jpg",
+  "nv-nvm4": "tandoori-chicken.jpg",
+  "nv-nvm5": "tandoori-chicken.jpg",
+  "nv-nvm6": "dal.jpg",
+  "nv-nvm7": "fish-starter.jpg",
+  // Navras Chinese Main
+  "nv-cm1": "chilli-chicken.jpg",
+  "nv-cm2": "chilli-chicken.jpg",
+  "nv-cm3": "fish-starter.jpg",
+  "nv-cm4": "paneer-chilli.jpg",
+  "nv-cm5": "chilli-chicken.jpg",
+  "nv-cm6": "fish-starter.jpg",
+  // Navras Rice & Noodles
+  "nv-rn1": "fried-rice.jpg",
+  "nv-rn2": "fried-rice.jpg",
+  "nv-rn3": "fried-rice.jpg",
+  "nv-rn4": "noodles.jpg",
+  "nv-rn5": "noodles.jpg",
+  "nv-rn6": "noodles.jpg",
+  "nv-rn7": "steamed-rice.jpg"
+};
+
+function hasMenuPhoto(fileOrPath) {
+  const slug = String(fileOrPath || "").replace(/^assets\/menu\//, "");
+  return AVAILABLE_MENU_PHOTOS.has(slug);
+}
+
+function getCategoryImage(catId) {
+  const file = CATEGORY_IMAGE_MAP[String(catId || "").toLowerCase()] || "tandoori-chicken.jpg";
+  return hasMenuPhoto(file) ? `${MENU_IMAGE_BASE}${file}` : "";
+}
+
+function getDishImage(outletKey, item, categoryId) {
+  const file = (item && ITEM_IMAGE_OVERRIDES[item.id]) || CATEGORY_IMAGE_MAP[String(categoryId || "").toLowerCase()] || "tandoori-chicken.jpg";
+  return hasMenuPhoto(file) ? `${MENU_IMAGE_BASE}${file}` : "";
+}
+
+function getCartRowImage(outletKey, row) {
+  if (row && row.img && hasMenuPhoto(row.img)) return row.img;
+  const found = findMenuItem(outletKey, row && row.itemId);
+  if (found) return getDishImage(outletKey, found.item, found.categoryId);
+  return "";
+}
+
 function findMenuItem(outletKey, itemId) {
   const catObj = OUTLET_CATALOGS[outletKey];
   if (!catObj) return null;
   for (const cat of catObj.categories) {
     const found = cat.items.find(it => it.id === itemId);
-    if (found) return { item: found, categoryName: cat.name, noPacking: Boolean(cat.noPacking) };
+    if (found) return { item: found, categoryId: cat.id, categoryName: cat.name, noPacking: Boolean(cat.noPacking) };
   }
   return null;
 }
@@ -655,7 +847,7 @@ function selectMenuVariant(outletKey, itemId, vIdx) {
 function addItemToCart(outletKey, itemId) {
   const found = findMenuItem(outletKey, itemId);
   if (!found) return;
-  const { item, categoryName, noPacking } = found;
+  const { item, categoryId, categoryName, noPacking } = found;
   if (item.barOnly && deliveryState.mode !== "prebook") {
     showToast("Bar cocktails are available for Dine-In Prebook only.");
     return;
@@ -676,6 +868,7 @@ function addItemToCart(outletKey, itemId) {
       price: unitPrice,
       diet,
       category: categoryName,
+      img: getDishImage(outletKey, item, categoryId),
       barOnly: Boolean(item.barOnly),
       noPacking: Boolean(noPacking),
       qty: 1
@@ -774,18 +967,20 @@ function renderMenuSection() {
   const pillsWrap = document.getElementById("menuCatPills");
   if (pillsWrap && catObj) {
     const totalDishes = catObj.categories.reduce((s, c) => s + c.items.length, 0);
+    const allImg = getCategoryImage("all");
     const pills = [
       `<button type="button" class="cat-chip ${deliveryState.activeCategory === "all" ? "active" : ""}" data-cat="all" aria-pressed="${deliveryState.activeCategory === "all"}">
-         <span class="cat-ico">${getCategoryIconSvg("all")}</span>
+         ${allImg ? `<img class="cat-thumb" src="${escapeHtml(allImg)}" alt="" width="28" height="28" loading="lazy" decoding="async" />` : `<span class="cat-ico">${getCategoryIconSvg("all")}</span>`}
          <span class="cat-name">All Dishes</span>
          <span class="cat-cnt">${totalDishes}</span>
        </button>`
     ];
     catObj.categories.forEach(cat => {
       const act = deliveryState.activeCategory === cat.id;
+      const catImg = getCategoryImage(cat.id);
       pills.push(
         `<button type="button" class="cat-chip ${act ? "active" : ""}" data-cat="${escapeHtml(cat.id)}" aria-pressed="${act}">
-           <span class="cat-ico">${getCategoryIconSvg(cat.id)}</span>
+           ${catImg ? `<img class="cat-thumb" src="${escapeHtml(catImg)}" alt="" width="28" height="28" loading="lazy" decoding="async" />` : `<span class="cat-ico">${getCategoryIconSvg(cat.id)}</span>`}
            <span class="cat-name">${escapeHtml(cat.name)}</span>
            <span class="cat-cnt">${cat.items.length}</span>
          </button>`
@@ -864,19 +1059,31 @@ function renderMenuItems() {
         ? `<span class="pack-fee-txt">+₹${packRate} pack</span>`
         : "";
 
+      const dishImg = getDishImage(outletKey, item, cat.id);
+      const previewCaption = `${item.name}${variantLabel ? ` (${variantLabel})` : ""} — ${fmtPrice(dispPrice)} · ${cat.name}`;
+      const thumbHtml = dishImg
+        ? `<button type="button" class="menu-thumb-btn" data-action="preview-dish" data-img="${escapeHtml(dishImg)}" data-caption="${escapeHtml(previewCaption)}" aria-label="View photo of ${escapeHtml(item.name)}">
+             <img class="menu-item-thumb" src="${escapeHtml(dishImg)}" alt="${escapeHtml(item.name)}" width="84" height="84" loading="lazy" decoding="async" />
+           </button>`
+        : `<div class="menu-thumb-tile" aria-hidden="true">${getCategoryIconSvg(cat.id)}</div>`;
       return `
         <article class="menu-item-card">
-          <div class="menu-item-top">
-            <div class="menu-item-title-wrap">
-              ${renderDietBadge(dispDiet)}
-              <div>
-                <h4>${escapeHtml(item.name)}</h4>
-                ${item.tag ? `<span class="chef-tag">${escapeHtml(item.tag)}</span>` : ""}
-                ${item.barOnly ? `<span class="bar-tag">Silver Lining Bar</span>` : ""}
-                ${packBadge}
+          <div class="menu-item-main">
+            ${thumbHtml}
+            <div class="menu-item-info">
+              <div class="menu-item-top">
+                <div class="menu-item-title-wrap">
+                  ${renderDietBadge(dispDiet)}
+                  <div>
+                    <h4>${escapeHtml(item.name)}</h4>
+                    ${item.tag ? `<span class="chef-tag">${escapeHtml(item.tag)}</span>` : ""}
+                    ${item.barOnly ? `<span class="bar-tag">Silver Lining Bar</span>` : ""}
+                    ${packBadge}
+                  </div>
+                </div>
+                <div class="menu-item-price">${fmtPrice(dispPrice)}</div>
               </div>
             </div>
-            <div class="menu-item-price">${fmtPrice(dispPrice)}</div>
           </div>
           ${variantsHtml}
           <div class="menu-item-foot">
@@ -887,11 +1094,12 @@ function renderMenuItems() {
       `;
     });
 
+    const catHeadImg = getCategoryImage(cat.id);
     blocks.push(`
       <div class="menu-cat-group">
         <div class="menu-cat-head">
           <div class="menu-cat-title-row">
-            <span class="cat-head-ico">${getCategoryIconSvg(cat.id)}</span>
+            ${catHeadImg ? `<img class="cat-head-thumb" src="${escapeHtml(catHeadImg)}" alt="${escapeHtml(cat.name)}" width="44" height="44" loading="lazy" decoding="async" />` : `<span class="cat-head-ico">${getCategoryIconSvg(cat.id)}</span>`}
             <div>
               <h3>${escapeHtml(cat.name)}</h3>
               ${cat.noPacking ? `<small class="cat-head-note">No extra packing charge for this category</small>` : ""}
@@ -1040,12 +1248,17 @@ function renderCartModal() {
             : noPack
             ? " · No extra packing charge"
             : ` · +₹${totals.packRate} packing`;
+        const cartImg = getCartRowImage(outletKey, row);
+        const foundCat = findMenuItem(outletKey, row.itemId);
+        const cartThumbHtml = cartImg
+          ? `<img class="cart-item-thumb" src="${escapeHtml(cartImg)}" alt="${escapeHtml(row.name)}" width="48" height="48" loading="lazy" decoding="async" />`
+          : `<div class="cart-item-tile" aria-hidden="true">${getCategoryIconSvg(foundCat ? foundCat.categoryId : "all")}</div>`;
         return `
           <div class="cart-line">
             <div class="cart-line-info">
-              ${renderDietBadge(row.diet)}
-              <div>
-                <strong>${escapeHtml(label)}</strong>
+              ${cartThumbHtml}
+              <div class="cart-line-text">
+                <div class="cart-line-title">${renderDietBadge(row.diet)}<strong>${escapeHtml(label)}</strong></div>
                 <span>${fmtPrice(row.price)} each${row.barOnly ? " · Bar Only" : ""}${packNote}</span>
               </div>
             </div>
@@ -1265,6 +1478,9 @@ function initDeliverySystem() {
     else if (act === "inc-item") adjustCartItemQty(outlet, btn.dataset.line, 1);
     else if (act === "dec-item") adjustCartItemQty(outlet, btn.dataset.line, -1);
     else if (act === "pick-variant") selectMenuVariant(outlet, btn.dataset.item, Number(btn.dataset.vidx));
+    else if (act === "preview-dish" && typeof openPosterLightbox === "function") {
+      openPosterLightbox(btn.dataset.img, btn.dataset.caption, true);
+    }
     else if (act === "switch-prebook") {
       setOrderMode("prebook");
       showToast("Switched to Dine-In Prebook — cocktails unlocked");
