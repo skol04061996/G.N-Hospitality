@@ -723,6 +723,17 @@
   .wk-summary { text-align: center; font-size: 11px; font-weight: 620; color: var(--muted); white-space: nowrap; }
   .wk-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
   .wk-print-head { display: none; }
+  .wk-receipt { display: none; }
+  .wk-rcpt-head { text-align: center; border-bottom: 1.5px dashed #000; padding-bottom: 6px; margin-bottom: 6px; }
+  .wk-rcpt-title { font-size: 14px; font-weight: 800; letter-spacing: 0.4px; }
+  .wk-rcpt-sub { font-size: 10.5px; font-weight: 600; margin-top: 1px; }
+  .wk-rcpt-day { border-bottom: 1px dashed #000; padding: 5px 0; break-inside: avoid; page-break-inside: avoid; }
+  .wk-rcpt-day-hdr { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px; }
+  .wk-rcpt-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 10.5px; line-height: 1.38; padding: 1px 0; }
+  .wk-rcpt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .wk-rcpt-val { font-weight: 700; white-space: nowrap; flex-shrink: 0; text-align: right; }
+  .wk-rcpt-empty { font-size: 10px; font-style: italic; color: #333; }
+  .wk-rcpt-foot { text-align: center; font-size: 9.5px; line-height: 1.35; padding-top: 6px; }
 
   /* StaffPay Admin Sidebar (Desktop) & Bottom Bar (Mobile) */
   #viewAdmin > .card {
@@ -1562,8 +1573,38 @@
     body.printing-roster .wk-table td.wk-sticky { position: static !important; }
     body.printing-roster .wk-cell { min-height: 36px; border: 1px solid #cbd5e1; color: #14171c !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body.printing-roster .wk-print-head { display: block !important; margin-bottom: 10px; }
+    /* 80mm thermal receipt layout (~72mm printable width) */
+    body.printing-roster-80mm { margin: 0 !important; padding: 0 !important; width: 80mm !important; background: #fff !important; color: #000 !important; }
+    body.printing-roster-80mm main { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+    body.printing-roster-80mm #storageAlertBanner,
+    body.printing-roster-80mm #viewAdmin > .card > div:first-child,
+    body.printing-roster-80mm #panelRoster .page-head,
+    body.printing-roster-80mm #rosterDailyView,
+    body.printing-roster-80mm #weeklyRosterPrintHead,
+    body.printing-roster-80mm #weeklyRosterShareBar,
+    body.printing-roster-80mm #weeklyRosterTableWrap,
+    body.printing-roster-80mm .wk-toolbar,
+    body.printing-roster-80mm .wk-legend,
+    body.printing-roster-80mm #rosterMsg,
+    body.printing-roster-80mm #weeklyCellModal,
+    body.printing-roster-80mm #editLogModal,
+    body.printing-roster-80mm #payslipModal { display: none !important; }
+    body.printing-roster-80mm #viewAdmin > .card { display: block !important; border: none !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+    body.printing-roster-80mm #panelRoster { padding: 0 !important; margin: 0 !important; }
+    body.printing-roster-80mm #rosterWeeklyView { display: block !important; margin: 0 !important; padding: 0 !important; }
+    body.printing-roster-80mm #weeklyRosterReceipt {
+      display: block !important;
+      width: 72mm !important;
+      max-width: 72mm !important;
+      margin: 0 auto !important;
+      padding: 0 0 6mm !important;
+      color: #000 !important;
+      background: #fff !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace !important;
+    }
   }
 </style>
+<style id="rosterPrintPageStyle"></style>
 </head>
 <body>
 
@@ -1927,7 +1968,8 @@
             <div class="wk-actions">
               <button type="button" class="btn btn-secondary btn-sm" onclick="copyPreviousWeekRoster()">Copy Last Week</button>
               <button type="button" class="btn btn-in btn-sm" onclick="shareWeeklyRosterWhatsApp()">WhatsApp Share</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="printWeeklyRoster()">Print Roster</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printWeeklyRoster('80mm')">Print 80mm</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printWeeklyRoster('a4')">Print A4</button>
             </div>
           </div>
           <div id="weeklyRosterShareBar" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
@@ -1937,6 +1979,7 @@
               <tbody id="weeklyRosterBody"></tbody>
             </table>
           </div>
+          <div id="weeklyRosterReceipt" class="wk-receipt" aria-hidden="true"></div>
           <div class="wk-legend">
             <span><strong>C9</strong> = Cloud 9 · <strong>NV</strong> = Navras</span>
             <span><strong>Break / Afternoon</strong> = Scheduled Shift</span>
@@ -6407,6 +6450,7 @@ function renderWeeklyRosterTable() {
     `;
     tbody.appendChild(tr);
   });
+  renderWeeklyRosterReceipt();
 }
 
 function openWeeklyCellModal(date, staffId) {
@@ -6622,12 +6666,101 @@ function shareWeeklyRosterWhatsApp() {
   renderShareBar("weeklyRosterShareBar", text, "Weekly roster");
 }
 
-function printWeeklyRoster() {
+function renderWeeklyRosterReceipt() {
+  const host = document.getElementById("weeklyRosterReceipt");
+  if (!host) return;
+  const startInput = document.getElementById("rosterWeekStart");
+  const mon = getMondayOfWeek((startInput && startInput.value) || todayStr());
+  const days = getWeekDates(mon);
+  const rangeText = `${getWeekdayShortFromYmd(days[0])} ${formatShortDayDate(days[0])} - ${getWeekdayShortFromYmd(days[6])} ${formatShortDayDate(days[6])}`;
+  const visibleStaff = state.staff.filter(st =>
+    !isExcludedFromRoster(st) &&
+    (st.active !== false || state.attendance.some(r => days.includes(r.Date) && r.StaffID === st.id))
+  );
+
+  const dayBlocks = days.map(d => {
+    const wd = getWeekdayShortFromYmd(d);
+    const lines = [];
+    visibleStaff.forEach(st => {
+      const rec = state.attendance.find(r => r.Date === d && r.StaffID === st.id);
+      const rawStatus = rec ? (isOffStatus(rec.Status) ? "OFF" : (rec.Status || "")) : "";
+      const rawShift = rec && rec.Shift ? normalizeShiftName(rec.Shift) : "";
+      const isAutoWo = !rawStatus && !rawShift && st.weekOff && st.weekOff === wd;
+      let val = "";
+      if (rawStatus === "OFF") {
+        val = "OFF";
+      } else if (isAutoWo) {
+        val = "WO";
+      } else if (rawShift) {
+        const outShort = (rec && rec.Outlet === "Navras") ? "NV" : "C9";
+        const shShort = rawShift === "Afternoon" ? "Aft" : "Brk";
+        const stMini = statusMiniBadge(rawStatus);
+        val = `${shShort} ${outShort}${stMini ? " [" + stMini.txt + "]" : ""}`;
+      } else if (rawStatus) {
+        const outShort = (rec && rec.Outlet === "Navras") ? "NV" : "C9";
+        const stMini = statusMiniBadge(rawStatus);
+        val = rawStatus === "Absent" ? "ABS" : `${stMini ? stMini.txt : rawStatus} ${outShort}`;
+      }
+      if (val) {
+        lines.push(`<div class="wk-rcpt-row"><span class="wk-rcpt-name">${escapeHtml(st.name)}</span><span class="wk-rcpt-val">${escapeHtml(val)}</span></div>`);
+      }
+    });
+    return `<div class="wk-rcpt-day">
+      <div class="wk-rcpt-day-hdr">${escapeHtml(wd)} · ${escapeHtml(formatShortDayDate(d))}</div>
+      ${lines.length ? lines.join("") : `<div class="wk-rcpt-empty">No shifts scheduled</div>`}
+    </div>`;
+  }).join("");
+
+  const printedAt = `${todayStr()} ${nowTimeStr()}`;
+  host.innerHTML = `
+    <div class="wk-rcpt-head">
+      <div class="wk-rcpt-title">GN HOSPITALITY</div>
+      <div class="wk-rcpt-sub">WEEKLY STAFF ROSTER</div>
+      <div class="wk-rcpt-sub">${escapeHtml(rangeText)}</div>
+      <div style="font-size:9.5px; margin-top:2px;">Cloud 9 &amp; Navras</div>
+    </div>
+    ${dayBlocks}
+    <div class="wk-rcpt-foot">
+      <div>Brk=Break · Aft=Afternoon · C9=Cloud 9 · NV=Navras</div>
+      <div>OFF=Scheduled Off · WO=Weekly Off</div>
+      <div style="margin-top:3px;">Printed: ${escapeHtml(printedAt)}</div>
+    </div>
+  `;
+}
+
+function cleanupRosterPrint() {
+  document.body.classList.remove("printing-roster");
+  document.body.classList.remove("printing-roster-80mm");
+  const dynStyle = document.getElementById("rosterPrintPageStyle");
+  if (dynStyle) dynStyle.textContent = "";
+}
+
+function printWeeklyRoster(paperSize) {
+  const mode = paperSize === "a4" ? "a4" : "80mm";
   if (currentRosterView !== "weekly") setRosterView("weekly");
   renderWeeklyRosterTable();
-  document.body.classList.add("printing-roster");
+  renderWeeklyRosterReceipt();
+  cleanupRosterPrint();
+
+  const dynStyle = document.getElementById("rosterPrintPageStyle");
+  if (dynStyle) {
+    dynStyle.textContent = mode === "80mm"
+      ? "@media print { @page { size: 80mm auto; margin: 2mm 3mm; } }"
+      : "@media print { @page { size: A4 landscape; margin: 8mm; } }";
+  }
+
+  document.body.classList.add(mode === "80mm" ? "printing-roster-80mm" : "printing-roster");
+  const onDone = () => {
+    cleanupRosterPrint();
+    if (typeof window.removeEventListener === "function") window.removeEventListener("afterprint", onDone);
+  };
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("afterprint", onDone);
+  }
   window.print();
-  setTimeout(() => document.body.classList.remove("printing-roster"), 400);
+  if (!("onafterprint" in window)) {
+    setTimeout(onDone, 5000);
+  }
 }
 
 function setRosterWeekOff(staffId, dayVal) {
