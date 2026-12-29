@@ -504,6 +504,10 @@
     .btn-out { background: var(--surface-2); border-color: var(--line-strong); color: var(--ink); }
   }
   .btn-out:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn-break-out { background: var(--warn-bg); border: 1.5px solid var(--warn); color: var(--warn); }
+  .btn-break-out:hover:not(:disabled) { filter: brightness(0.97); }
+  .btn-break-in { background: var(--surface-2); border: 1.5px solid var(--primary); color: var(--primary); }
+  .btn-break-in:hover:not(:disabled) { filter: brightness(0.97); }
   .btn-secondary { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
   .btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
   .btn-danger:hover:not(:disabled) { background: var(--bad); filter: brightness(1.08); }
@@ -1593,6 +1597,19 @@
             <span class="i18n-lbl">CHECK OUT</span>
           </button>
         </div>
+        <div class="action-row" style="margin-top:8px;">
+          <button id="btnBreakOut" type="button" class="btn btn-break-out" onclick="handlePunch('BREAK_OUT')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+            <span class="i18n-lbl">BREAK OUT</span>
+          </button>
+          <button id="btnBreakIn" type="button" class="btn btn-break-in" onclick="handlePunch('BREAK_IN')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span class="i18n-lbl">BREAK IN</span>
+          </button>
+        </div>
+        <div style="text-align:center; font-size:11px; color:var(--muted); margin-top:5px;">
+          Break / split shift: tap <strong>BREAK OUT</strong> when leaving for break, then <strong>BREAK IN</strong> when back.
+        </div>
 
         <div id="kioskMsg" class="status-msg"></div>
         <div id="kioskDeviceHelpRow" class="hidden" style="margin-top:8px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
@@ -1824,6 +1841,7 @@
                 <th>Designation</th>
                 <th>Outlet</th>
                 <th>Check-In</th>
+                <th>Break</th>
                 <th>Check-Out</th>
                 <th>Status</th>
                 <th>OT</th>
@@ -2330,6 +2348,14 @@
         <div class="field">
           <label for="editLogOut">Check-Out (HH:MM)</label>
           <input id="editLogOut" type="time" />
+        </div>
+        <div class="field">
+          <label for="editLogBreakOut">Break-Out (HH:MM)</label>
+          <input id="editLogBreakOut" type="time" />
+        </div>
+        <div class="field">
+          <label for="editLogBreakIn">Break-In (HH:MM)</label>
+          <input id="editLogBreakIn" type="time" />
         </div>
       </div>
       <div class="field" style="margin-bottom:0;">
@@ -2868,6 +2894,8 @@ const I18N = {
     kioskPinLbl: "4-Digit Staff PIN",
     btnCheckIn: "CHECK IN",
     btnCheckOut: "CHECK OUT",
+    btnBreakOut: "BREAK OUT",
+    btnBreakIn: "BREAK IN",
     btnShareDailyWa: "WhatsApp Summary",
     kpiLblStaff: "Active Staff",
     kpiLblC9: "Cloud 9 Today",
@@ -2892,6 +2920,8 @@ const I18N = {
     kioskPinLbl: "৪-অঙ্কের স্টাফ পিন",
     btnCheckIn: "চেক ইন (IN)",
     btnCheckOut: "চেক আউট (OUT)",
+    btnBreakOut: "ব্রেক আউট",
+    btnBreakIn: "ব্রেক ইন",
     btnShareDailyWa: "WhatsApp রিপোর্ট",
     kpiLblStaff: "মোট স্টাফ",
     kpiLblC9: "আজ Cloud 9",
@@ -2916,6 +2946,8 @@ const I18N = {
     kioskPinLbl: "4-अंक का स्टाफ पिन",
     btnCheckIn: "चेक इन (IN)",
     btnCheckOut: "चेक आउट (OUT)",
+    btnBreakOut: "ब्रेक आउट",
+    btnBreakIn: "ब्रेक इन",
     btnShareDailyWa: "WhatsApp रिपोर्ट",
     kpiLblStaff: "कुल स्टाफ",
     kpiLblC9: "आज Cloud 9",
@@ -3088,7 +3120,19 @@ function timeToMinutes(hhmm) {
   return h * 60 + m;
 }
 
-function computeWorkMetrics(checkIn, checkOut, staffObj) {
+function computeBreakMinutes(breakOut, breakIn) {
+  const bo = normalizeTimeStr(breakOut);
+  const bi = normalizeTimeStr(breakIn);
+  if (!bo || !bi) return 0;
+  const [bh, bm] = bo.split(":").map(Number);
+  const [ih, im] = bi.split(":").map(Number);
+  if ([bh, bm, ih, im].some(Number.isNaN)) return 0;
+  let mins = (ih * 60 + im) - (bh * 60 + bm);
+  if (mins < 0) mins += 1440;
+  return Math.max(0, mins);
+}
+
+function computeWorkMetrics(checkIn, checkOut, staffObj, breakMinutes) {
   const inTime = normalizeTimeStr(checkIn);
   const outTime = normalizeTimeStr(checkOut);
   if (!inTime || !outTime) return { workMinutes: 0, overtimeHours: 0 };
@@ -3097,9 +3141,10 @@ function computeWorkMetrics(checkIn, checkOut, staffObj) {
   if ([ih, im, oh, om].some(Number.isNaN)) return { workMinutes: 0, overtimeHours: 0 };
   let mins = (oh * 60 + om) - (ih * 60 + im);
   if (mins < 0) mins += 1440;
+  const net = Math.max(0, mins - (Number(breakMinutes) || 0));
   const stdMins = getStandardShiftMins(staffObj);
-  const ot = mins > stdMins ? Number(((mins - stdMins) / 60).toFixed(1)) : 0;
-  return { workMinutes: mins, overtimeHours: ot };
+  const ot = net > stdMins ? Number(((net - stdMins) / 60).toFixed(1)) : 0;
+  return { workMinutes: net, overtimeHours: ot };
 }
 
 function parseTimestampMs(iso) {
@@ -4344,8 +4389,12 @@ function updateSecurityUI() {
   if (lockBanner) lockBanner.classList.toggle("hidden", isAuth);
   const btnIn = document.getElementById("btnCheckIn");
   const btnOut = document.getElementById("btnCheckOut");
+  const btnBrkOut = document.getElementById("btnBreakOut");
+  const btnBrkIn = document.getElementById("btnBreakIn");
   if (btnIn) btnIn.disabled = !isAuth;
   if (btnOut) btnOut.disabled = !isAuth;
+  if (btnBrkOut) btnBrkOut.disabled = !isAuth;
+  if (btnBrkIn) btnBrkIn.disabled = !isAuth;
 
   const qrBadge = document.getElementById("kioskQrStatusBadge");
   if (qrBadge) {
@@ -4856,8 +4905,12 @@ function setKioskPunchButtonsBusy(busy) {
   const locked = !isCurrentDeviceAuthorized();
   const btnIn = document.getElementById("btnCheckIn");
   const btnOut = document.getElementById("btnCheckOut");
+  const btnBrkOut = document.getElementById("btnBreakOut");
+  const btnBrkIn = document.getElementById("btnBreakIn");
   if (btnIn) btnIn.disabled = Boolean(busy || locked);
   if (btnOut) btnOut.disabled = Boolean(busy || locked);
+  if (btnBrkOut) btnBrkOut.disabled = Boolean(busy || locked);
+  if (btnBrkIn) btnBrkIn.disabled = Boolean(busy || locked);
 }
 
 function handlePunch(type, forceConfirm, geoInfo) {
@@ -5032,7 +5085,13 @@ function handlePunch(type, forceConfirm, geoInfo) {
       const shiftLabel = data.isOvernight && data.record ? ` (closed shift from ${data.record.Date})` : "";
       const refTag = data.refId ? ` · Ref #${data.refId}` : "";
       const boundNote = data.autoBoundDevice ? ` · Phone ${data.autoBoundDevice} registered` : "";
-      showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${data.serverTime || nowTimeStr()} (${(data.record && data.record.Outlet) || outlet})${shiftLabel}${boundNote}${refTag}`);
+      const actionVerb = type === "IN"
+        ? "Check-In"
+        : (type === "BREAK_OUT" ? "Break-Out" : (type === "BREAK_IN" ? "Break-In" : "Check-Out"));
+      const brkDur = (type === "BREAK_IN" && data.record && Number(data.record.BreakMinutes) > 0)
+        ? ` (${data.record.BreakMinutes} min break)`
+        : "";
+      showMsg("kioskMsg", "ok", `${st.name} — ${actionVerb} recorded at ${data.serverTime || nowTimeStr()} (${(data.record && data.record.Outlet) || outlet})${brkDur}${shiftLabel}${boundNote}${refTag}`);
     });
     return;
   }
@@ -5078,9 +5137,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
     return;
   }
 
-  // Guard 2: Check-Out — check overnight open shift from yesterday (max 16h); hard-block without Check-In
+  // Guard 2: Check-Out / Break — check overnight open shift from yesterday (max 16h); hard-block without Check-In
+  const isBreakType = type === "BREAK_OUT" || type === "BREAK_IN";
+  const actLabel = type === "BREAK_OUT" ? "BREAK OUT" : (type === "BREAK_IN" ? "BREAK IN" : "CHECK OUT");
   let isOvernight = false;
-  if (type === "OUT" && (!targetRec || !targetRec.CheckIn)) {
+  if (type !== "IN" && (!targetRec || !targetRec.CheckIn)) {
     const openYesterday = findOpenYesterdayShift(st.id);
     if (openYesterday) {
       const prevInM = timeToMinutes(openYesterday.CheckIn);
@@ -5094,34 +5155,53 @@ function handlePunch(type, forceConfirm, geoInfo) {
       targetRec = openYesterday;
       isOvernight = true;
     } else {
-      showMsg("kioskMsg", "err", `CHECK OUT blocked: no Check-In found for ${st.name}. Tap CHECK IN first or ask Admin to fix.`);
+      showMsg("kioskMsg", "err", `${actLabel} blocked: no Check-In found for ${st.name}. Tap CHECK IN first or ask Admin to fix.`);
       clearPin();
       return;
     }
   }
 
-  // Guard 2b: Check-Out must come from the exact same phone used for Check-In
+  // Guard 2b: Check-Out / Break must come from the exact same phone used for Check-In
   // (Universal exception: any Management / Counter Kiosk device can Check-Out across phones/counters)
-  if (type === "OUT" && targetRec && !isSharedKioskDev) {
+  if (type !== "IN" && targetRec && !isSharedKioskDev) {
     const inDevId = String(targetRec.DeviceID || "").trim().toUpperCase();
     if (inDevId && normDevId !== inDevId) {
-      showMsg("kioskMsg", "err", `CHECK OUT blocked: ${st.name} checked IN from a different phone (${inDevId}). Use the same phone or a Counter/Management device.`);
+      showMsg("kioskMsg", "err", `${actLabel} blocked: ${st.name} checked IN from a different phone (${inDevId}). Use the same phone or a Counter/Management device.`);
       clearPin();
       return;
     }
   }
 
   // Guard 3: Existing Check-Out cannot be overwritten from employee Kiosk
-  if (type === "OUT" && targetRec && targetRec.CheckOut) {
+  if (type !== "IN" && targetRec && targetRec.CheckOut) {
     showMsg("kioskMsg", "err", `${st.name} already checked OUT at ${targetRec.CheckOut}. Only Admin can change out time.`);
     clearPin();
     return;
   }
 
+  // Guard 3b/3c: Break-Out / Break-In sequence validation
+  if (type === "BREAK_OUT" && targetRec && targetRec.BreakOut) {
+    showMsg("kioskMsg", "warn", `${st.name} already started break at ${targetRec.BreakOut}. Tap BREAK IN when back on duty.`);
+    clearPin();
+    return;
+  }
+  if (type === "BREAK_IN") {
+    if (!targetRec || !targetRec.BreakOut) {
+      showMsg("kioskMsg", "err", `BREAK IN blocked: no Break-Out found for ${st.name}. Tap BREAK OUT first.`);
+      clearPin();
+      return;
+    }
+    if (targetRec.BreakIn) {
+      showMsg("kioskMsg", "warn", `${st.name} already returned from break at ${targetRec.BreakIn}. Tap CHECK OUT at end of shift.`);
+      clearPin();
+      return;
+    }
+  }
+
   const isSharedKioskTag = Boolean(
     isSharedKioskDev && (
       (normDevId && normDevId !== stAssignedDev) ||
-      (type === "OUT" && targetRec && targetRec.DeviceID && String(targetRec.DeviceID).trim().toUpperCase() !== normDevId)
+      (type !== "IN" && targetRec && targetRec.DeviceID && String(targetRec.DeviceID).trim().toUpperCase() !== normDevId)
     )
   );
   const lateCutoff = getLateCutoff(st);
@@ -5139,6 +5219,9 @@ function handlePunch(type, forceConfirm, geoInfo) {
       Status: status,
       CheckIn: type === "IN" ? time : "",
       CheckOut: type === "OUT" ? time : "",
+      BreakOut: "",
+      BreakIn: "",
+      BreakMinutes: 0,
       WorkMinutes: 0,
       OvertimeHours: 0,
       DeviceID: deviceId,
@@ -5152,7 +5235,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
     if (!isOvernight) targetRec.Outlet = outlet;
     targetRec.StaffName = st.name;
     targetRec.Role = st.role || targetRec.Role;
-    targetRec.DeviceID = (type === "OUT" && targetRec.DeviceID) ? String(targetRec.DeviceID).trim().toUpperCase() : deviceId;
+    targetRec.DeviceID = (type !== "IN" && targetRec.DeviceID) ? String(targetRec.DeviceID).trim().toUpperCase() : deviceId;
     targetRec.ClientTimeISO = nowIso;
     if (geoNote) targetRec.GeoNote = geoNote;
     if (isSharedKioskTag) {
@@ -5167,13 +5250,28 @@ function handlePunch(type, forceConfirm, geoInfo) {
       if (!targetRec.Status || targetRec.Status === "Absent" || isOffStatus(targetRec.Status)) {
         targetRec.Status = time > lateCutoff ? "Late" : "Present";
       }
+    } else if (type === "BREAK_OUT") {
+      targetRec.BreakOut = time;
+    } else if (type === "BREAK_IN") {
+      targetRec.BreakIn = time;
+      targetRec.BreakMinutes = computeBreakMinutes(targetRec.BreakOut, targetRec.BreakIn);
+      if (targetRec.BreakMinutes > 300) {
+        const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+        if (!ef.includes("LONG_BREAK")) ef.push("LONG_BREAK");
+        targetRec.AuditFlag = ef.join(",");
+      }
     } else {
       targetRec.CheckOut = time;
+      if (targetRec.BreakOut && !targetRec.BreakIn) {
+        const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+        if (!ef.includes("BREAK_OPEN")) ef.push("BREAK_OPEN");
+        targetRec.AuditFlag = ef.join(",");
+      }
       if (!targetRec.Status || targetRec.Status === "Absent" || isOffStatus(targetRec.Status)) {
         targetRec.Status = "Present";
       }
       if (targetRec.CheckIn) {
-        const metrics = computeWorkMetrics(targetRec.CheckIn, targetRec.CheckOut, st);
+        const metrics = computeWorkMetrics(targetRec.CheckIn, targetRec.CheckOut, st, targetRec.BreakMinutes);
         targetRec.WorkMinutes = metrics.workMinutes;
         targetRec.OvertimeHours = metrics.overtimeHours;
       }
@@ -5195,7 +5293,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
   renderPayrollTable();
 
   const shiftLabel = isOvernight ? ` (closed shift from ${targetRec.Date})` : "";
-  showMsg("kioskMsg", "ok", `${st.name} — ${type === "IN" ? "Check-In" : "Check-Out"} recorded at ${time} (${targetRec.Outlet})${shiftLabel}.`);
+  const localVerb = type === "IN"
+    ? "Check-In"
+    : (type === "BREAK_OUT" ? "Break-Out" : (type === "BREAK_IN" ? "Break-In" : "Check-Out"));
+  const localBrkDur = (type === "BREAK_IN" && targetRec.BreakMinutes > 0) ? ` (${targetRec.BreakMinutes} min break)` : "";
+  showMsg("kioskMsg", "ok", `${st.name} — ${localVerb} recorded at ${time} (${targetRec.Outlet})${localBrkDur}${shiftLabel}.`);
   enqueueSyncOperation("upsertAttendance", targetRec.RecordID, targetRec);
 }
 
@@ -5293,15 +5395,20 @@ function renderTodaySummary() {
   rows.forEach(r => {
     const stCode = r.Status === "Half-Day" ? "HD" : (isOffStatus(r.Status) ? "OFF" : (r.Status || "P").charAt(0).toUpperCase());
     const stLabel = isOffStatus(r.Status) ? "OFF" : (r.Status || "Present");
+    const isOnBreak = Boolean(r.CheckIn && !r.CheckOut && r.BreakOut && !r.BreakIn && !isOffStatus(r.Status) && r.Status !== "Absent");
     const isWorkingNow = Boolean(r.CheckIn && !r.CheckOut && !isOffStatus(r.Status) && r.Status !== "Absent");
-    const badgeCls = `badge b-${escapeHtml(stCode)}${isWorkingNow ? " live" : ""}`;
+    const displayStatus = isOnBreak ? "On Break" : stLabel;
+    const badgeCls = `badge ${isOnBreak ? "b-L" : `b-${escapeHtml(stCode)}`}${isWorkingNow ? " live" : ""}`;
+    const brkSub = r.BreakOut
+      ? `<div style="font-size:10.5px; color:var(--muted);">Break ${escapeHtml(r.BreakOut)}${r.BreakIn ? `–${escapeHtml(r.BreakIn)} (${Number(r.BreakMinutes) || 0}m)` : " (active)"}</div>`
+      : "";
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${renderStaffIdentityHtml(r.StaffName)}</td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
-      <td style="white-space:nowrap;">${escapeHtml(r.CheckIn || "—")} / ${escapeHtml(r.CheckOut || (isWorkingNow ? "Working" : "—"))}</td>
-      <td><span class="${badgeCls}">${escapeHtml(stLabel)}</span></td>
+      <td style="white-space:nowrap;">${escapeHtml(r.CheckIn || "—")} / ${escapeHtml(r.CheckOut || (isOnBreak ? "On Break" : (isWorkingNow ? "Working" : "—")))}${brkSub}</td>
+      <td><span class="${badgeCls}">${escapeHtml(displayStatus)}</span></td>
     `;
     tbody.appendChild(tr);
   });
@@ -6019,6 +6126,12 @@ function getRecordAnomalies(r) {
   if (rawFlags.includes("SHARED_KIOSK")) out.push({ code: "SHARED_KIOSK", label: "Shared Kiosk", cls: "b-WO", severe: false });
   if (rawFlags.includes("CLOCK_MISMATCH")) out.push({ code: "CLOCK_MISMATCH", label: "Clock!", cls: "b-A", severe: true });
   if (rawFlags.includes("REPEAT_GPS")) out.push({ code: "REPEAT_GPS", label: "Repeat GPS!", cls: "b-A", severe: true });
+  if (rawFlags.includes("BREAK_OPEN") || (r.BreakOut && !r.BreakIn && r.CheckOut)) {
+    out.push({ code: "BREAK_OPEN", label: "Open Break!", cls: "b-A", severe: true });
+  }
+  if (rawFlags.includes("LONG_BREAK") || Number(r.BreakMinutes) > 300) {
+    out.push({ code: "LONG_BREAK", label: "Break >5h", cls: "b-L", severe: false });
+  }
   const mins = Number(r.WorkMinutes) || 0;
   if (rawFlags.includes("LONG_SHIFT") || (r.CheckIn && r.CheckOut && mins > 720)) {
     out.push({ code: "LONG_SHIFT", label: "Long >12h", cls: "b-L", severe: true });
@@ -6162,7 +6275,7 @@ function renderLogsTable() {
     .sort((a, b) => (b.Date || "").localeCompare(a.Date || "") || (b.UpdatedAt || "").localeCompare(a.UpdatedAt || ""));
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty">No attendance logs match filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">No attendance logs match filter.</td></tr>`;
     return;
   }
 
@@ -6187,12 +6300,16 @@ function renderLogsTable() {
     if (anomalies.some(a => a.severe)) {
       tr.style.backgroundColor = "var(--warn-bg)";
     }
+    const breakCell = r.BreakOut
+      ? `${escapeHtml(r.BreakOut)}–${escapeHtml(r.BreakIn || "Open")}${r.BreakIn ? ` <span style="font-size:10.5px; color:var(--muted);">(${Number(r.BreakMinutes) || 0}m)</span>` : ""}`
+      : "-";
     tr.innerHTML = `
       <td>${escapeHtml(r.Date)}</td>
       <td>${renderStaffIdentityHtml(r.StaffName)}${auditHtml}</td>
       <td>${escapeHtml(r.Role || "-")}</td>
       <td>${escapeHtml(r.Outlet || "-")}</td>
       <td>${escapeHtml(r.CheckIn || "-")}</td>
+      <td style="white-space:nowrap;">${breakCell}</td>
       <td>${escapeHtml(r.CheckOut || "-")}</td>
       <td>${escapeHtml(isOffStatus(r.Status) ? "OFF" : (r.Status || "-"))}</td>
       <td>${escapeHtml(r.OvertimeHours || 0)}</td>
@@ -6238,6 +6355,10 @@ function openEditLogModal(recordId) {
   document.getElementById("editLogStatus").value = isOffStatus(rec.Status) ? "OFF" : (rec.Status || "Present");
   document.getElementById("editLogIn").value = normalizeTimeStr(rec.CheckIn);
   document.getElementById("editLogOut").value = normalizeTimeStr(rec.CheckOut);
+  const boEl = document.getElementById("editLogBreakOut");
+  const biEl = document.getElementById("editLogBreakIn");
+  if (boEl) boEl.value = normalizeTimeStr(rec.BreakOut);
+  if (biEl) biEl.value = normalizeTimeStr(rec.BreakIn);
   document.getElementById("editLogOt").value = rec.OvertimeHours || 0;
   document.getElementById("editLogModal").classList.remove("hidden");
 }
@@ -6254,17 +6375,26 @@ function saveEditedLog() {
 
   const newIn = normalizeTimeStr(document.getElementById("editLogIn").value);
   const newOut = normalizeTimeStr(document.getElementById("editLogOut").value);
-  const timesChanged = newIn !== normalizeTimeStr(rec.CheckIn) || newOut !== normalizeTimeStr(rec.CheckOut);
+  const newBrkOut = normalizeTimeStr((document.getElementById("editLogBreakOut") && document.getElementById("editLogBreakOut").value) || "");
+  const newBrkIn = normalizeTimeStr((document.getElementById("editLogBreakIn") && document.getElementById("editLogBreakIn").value) || "");
+  const newBrkMins = (newBrkOut && newBrkIn) ? computeBreakMinutes(newBrkOut, newBrkIn) : 0;
+  const timesChanged = newIn !== normalizeTimeStr(rec.CheckIn) ||
+    newOut !== normalizeTimeStr(rec.CheckOut) ||
+    newBrkOut !== normalizeTimeStr(rec.BreakOut) ||
+    newBrkIn !== normalizeTimeStr(rec.BreakIn);
 
   rec.Outlet = document.getElementById("editLogOutlet").value;
   rec.Status = document.getElementById("editLogStatus").value;
   rec.CheckIn = newIn;
   rec.CheckOut = newOut;
+  rec.BreakOut = newBrkOut;
+  rec.BreakIn = newBrkIn;
+  rec.BreakMinutes = newBrkMins;
 
   const manualOt = Math.max(0, Number(document.getElementById("editLogOt").value) || 0);
   const stObj = state.staff.find(s => s.id === rec.StaffID) || null;
   if (newIn && newOut) {
-    const metrics = computeWorkMetrics(newIn, newOut, stObj);
+    const metrics = computeWorkMetrics(newIn, newOut, stObj, newBrkMins);
     rec.WorkMinutes = metrics.workMinutes;
     rec.OvertimeHours = timesChanged ? metrics.overtimeHours : manualOt;
   } else {
@@ -7197,6 +7327,9 @@ function sanitizeAttendanceForSheet(r) {
     Status: r.Status || "",
     CheckIn: normalizeTimeStr(r.CheckIn),
     CheckOut: normalizeTimeStr(r.CheckOut),
+    BreakOut: normalizeTimeStr(r.BreakOut),
+    BreakIn: normalizeTimeStr(r.BreakIn),
+    BreakMinutes: Number(r.BreakMinutes) || 0,
     WorkMinutes: r.WorkMinutes || 0,
     OvertimeHours: r.OvertimeHours || 0,
     UpdatedAt: r.UpdatedAt || new Date().toISOString(),
@@ -7562,6 +7695,9 @@ function mergeSheetData(data) {
         Status: String(rawRow.Status || ""),
         CheckIn: normalizeTimeStr(rawRow.CheckIn),
         CheckOut: normalizeTimeStr(rawRow.CheckOut),
+        BreakOut: normalizeTimeStr(rawRow.BreakOut),
+        BreakIn: normalizeTimeStr(rawRow.BreakIn),
+        BreakMinutes: Number(rawRow.BreakMinutes) || 0,
         WorkMinutes: Number(rawRow.WorkMinutes) || 0,
         OvertimeHours: Number(rawRow.OvertimeHours) || 0,
         DeviceID: String(rawRow.DeviceID || ""),

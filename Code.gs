@@ -36,7 +36,8 @@ const ATT_HEADERS = [
   "RecordID", "Date", "StaffID", "StaffName", "Role",
   "Outlet", "Status", "CheckIn", "CheckOut", "WorkMinutes",
   "OvertimeHours", "UpdatedAt", "DeviceID", "ServerTimestamp",
-  "ClockSkewMins", "AuditFlag", "GeoNote", "Shift"
+  "ClockSkewMins", "AuditFlag", "GeoNote", "Shift",
+  "BreakOut", "BreakIn", "BreakMinutes"
 ];
 const CONFIG_HEADERS = ["Key", "Value", "UpdatedAt"];
 const AUDIT_HEADERS = [
@@ -141,15 +142,25 @@ function timeToMinutes_(hhmm) {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-function computeWorkMetrics_(checkIn, checkOut, standardHours) {
+function computeBreakMinutes_(breakOut, breakIn) {
+  const boMin = timeToMinutes_(breakOut);
+  const biMin = timeToMinutes_(breakIn);
+  if (boMin === null || biMin === null) return 0;
+  let diff = biMin - boMin;
+  if (diff < 0) diff += 24 * 60;
+  return Math.max(0, diff);
+}
+
+function computeWorkMetrics_(checkIn, checkOut, standardHours, breakMinutes) {
   const inMin = timeToMinutes_(checkIn);
   const outMin = timeToMinutes_(checkOut);
   if (inMin === null || outMin === null) return { workMinutes: 0, overtimeHours: 0 };
   let diff = outMin - inMin;
   if (diff < 0) diff += 24 * 60; // overnight shift
+  const net = Math.max(0, diff - (Number(breakMinutes) || 0));
   const stdMins = (Number(standardHours) || 9) * 60;
-  const otHours = diff > stdMins ? Math.round(((diff - stdMins) / 60) * 100) / 100 : 0;
-  return { workMinutes: diff, overtimeHours: otHours };
+  const otHours = net > stdMins ? Math.round(((net - stdMins) / 60) * 100) / 100 : 0;
+  return { workMinutes: net, overtimeHours: otHours };
 }
 
 function calcDistanceMeters_(lat1, lon1, lat2, lon2) {
@@ -992,7 +1003,8 @@ function doPost(e) {
 function handleKioskPunch_(ss, props, payload, clk) {
   const staffId = String(payload.staffId || "").trim();
   const pin = String(payload.pin || "").trim();
-  const type = String(payload.type || "").toUpperCase() === "OUT" ? "OUT" : "IN";
+  const rawType = String(payload.type || "").trim().toUpperCase();
+  const type = (rawType === "OUT" || rawType === "BREAK_OUT" || rawType === "BREAK_IN") ? rawType : "IN";
   const outlet = String(payload.outlet || "").trim() === "Navras" ? "Navras" : "Cloud 9";
   const deviceId = String(payload.deviceId || "").trim().toUpperCase();
   const qrToken = String(payload.qrToken || "").trim().toUpperCase();
@@ -1312,17 +1324,19 @@ function handleKioskPunch_(ss, props, payload, clk) {
       });
     }
   } else {
-    // CHECK OUT on marked OFF/WeekOff day is only allowed if closing yesterday's overnight shift
+    const isBreakAction = type === "BREAK_OUT" || type === "BREAK_IN";
+    const actionLabel = type === "BREAK_OUT" ? "BREAK OUT" : (type === "BREAK_IN" ? "BREAK IN" : "CHECK OUT");
+    // CHECK OUT / BREAK punches on marked OFF/WeekOff day are only allowed if closing yesterday's overnight shift
     if (!todayCheckIn && !isYesterdayOpen) {
       if (isOffStatus_(todayStatus) || todayStatus === "Absent") {
         const lbl = isOffStatus_(todayStatus) ? "OFF" : "Absent";
         const refId = appendAudit_(ss, {
-          action: "PUNCH_OUT",
+          action: "PUNCH_" + type,
           staffId,
           staffName,
           outlet,
           result: "BLOCKED_OFF_DAY",
-          details: "Blocked CHECK OUT on marked " + lbl + " day (" + clk.dateStr + ").",
+          details: "Blocked " + actionLabel + " on marked " + lbl + " day (" + clk.dateStr + ").",
           deviceId,
           geoNote
         });
@@ -1330,66 +1344,66 @@ function handleKioskPunch_(ss, props, payload, clk) {
       }
       if (weekOff && weekOff === clk.weekday && (!todayStatus || isOffStatus_(todayStatus) || todayStatus === "Absent")) {
         const refId = appendAudit_(ss, {
-          action: "PUNCH_OUT",
+          action: "PUNCH_" + type,
           staffId,
           staffName,
           outlet,
           result: "BLOCKED_WEEK_OFF",
-          details: "Blocked CHECK OUT on scheduled " + weekOff + " OFF day (" + clk.dateStr + ").",
+          details: "Blocked " + actionLabel + " on scheduled " + weekOff + " OFF day (" + clk.dateStr + ").",
           deviceId,
           geoNote
         });
         return jsonOut_({ ok: false, refId, error: "Today (" + clk.weekday + ", " + clk.dateStr + ") is " + staffName + "'s scheduled OFF day. Contact Admin." });
       }
       const refId = appendAudit_(ss, {
-        action: "PUNCH_OUT",
+        action: "PUNCH_" + type,
         staffId,
         staffName,
         outlet,
         result: "BLOCKED_NO_CHECK_IN",
-        details: "Blocked CHECK OUT without Check-In (" + clk.dateStr + ").",
+        details: "Blocked " + actionLabel + " without Check-In (" + clk.dateStr + ").",
         deviceId,
         geoNote
       });
       return jsonOut_({
         ok: false,
         refId,
-        error: "CHECK OUT blocked: no Check-In found for " + staffName + ". Tap CHECK IN first or ask Admin to fix."
+        error: actionLabel + " blocked: no Check-In found for " + staffName + ". Tap CHECK IN first or ask Admin to fix."
       });
     }
     const activeTargetMatch = (!todayCheckIn && isYesterdayOpen) ? yesterdayMatch : todayMatch;
     const inDeviceId = activeTargetMatch ? String(activeTargetMatch.vals[12] || "").trim().toUpperCase() : "";
     const activeFlag = activeTargetMatch ? String(activeTargetMatch.vals[15] || "") : "";
     const wasPhoneReset = activeFlag.indexOf("PHONE_RESET") !== -1;
-    // Guard 6c: CHECK OUT must come from the exact same phone that checked IN
+    // Guard 6c: CHECK OUT / BREAK punches must come from the exact same phone that checked IN
     // (Exceptions: Management / Counter Kiosk devices, or an Admin-approved Reset Phone)
     if (inDeviceId && normDeviceId !== inDeviceId && !isSharedKioskDevice && !wasPhoneReset) {
       const refId = appendAudit_(ss, {
-        action: "PUNCH_OUT",
+        action: "PUNCH_" + type,
         staffId,
         staffName,
         outlet,
-        result: "BLOCKED_CHECKOUT_DEVICE",
-        details: "CHECK OUT from " + (normDeviceId || "unknown") + " blocked; Check-In phone was " + inDeviceId + ".",
+        result: isBreakAction ? "BLOCKED_BREAK_DEVICE" : "BLOCKED_CHECKOUT_DEVICE",
+        details: actionLabel + " from " + (normDeviceId || "unknown") + " blocked; Check-In phone was " + inDeviceId + ".",
         deviceId,
         geoNote
       });
       return jsonOut_({
         ok: false,
         refId,
-        error: "CHECK OUT blocked: " + staffName + " checked IN from a different phone (" + inDeviceId + "). Use the same phone or a Counter/Management device."
+        error: actionLabel + " blocked: " + staffName + " checked IN from a different phone (" + inDeviceId + "). Use the same phone or a Counter/Management device."
       });
     }
     const targetCheckOut = (!todayCheckIn && isYesterdayOpen) ? "" : todayCheckOut;
     // Guard 6d: Existing Check-Out cannot be overwritten from employee Kiosk
     if (targetCheckOut) {
       const refId = appendAudit_(ss, {
-        action: "PUNCH_OUT",
+        action: "PUNCH_" + type,
         staffId,
         staffName,
         outlet,
         result: "BLOCKED_ALREADY_OUT",
-        details: "Blocked overwriting Check-Out " + targetCheckOut + " from Kiosk.",
+        details: "Blocked " + actionLabel + " after Check-Out " + targetCheckOut + " from Kiosk.",
         deviceId,
         geoNote
       });
@@ -1399,17 +1413,74 @@ function handleKioskPunch_(ss, props, payload, clk) {
         error: staffName + " already checked OUT at " + targetCheckOut + ". Only Admin can change out time."
       });
     }
+    const curBreakOut = activeTargetMatch ? normalizeTimeCell_(activeTargetMatch.vals[18]) : "";
+    const curBreakIn = activeTargetMatch ? normalizeTimeCell_(activeTargetMatch.vals[19]) : "";
+    // Guard 6e: Break-Out cannot be repeated
+    if (type === "BREAK_OUT" && curBreakOut) {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_BREAK_OUT",
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_ALREADY_BREAK_OUT",
+        details: "Break-Out already recorded at " + curBreakOut + ".",
+        deviceId,
+        geoNote
+      });
+      return jsonOut_({
+        ok: false,
+        refId,
+        error: staffName + " already started break at " + curBreakOut + ". Tap BREAK IN when back on duty."
+      });
+    }
+    // Guard 6f: Break-In requires Break-Out first and cannot be repeated
+    if (type === "BREAK_IN") {
+      if (!curBreakOut) {
+        const refId = appendAudit_(ss, {
+          action: "PUNCH_BREAK_IN",
+          staffId,
+          staffName,
+          outlet,
+          result: "BLOCKED_NO_BREAK_OUT",
+          details: "Blocked BREAK IN without prior BREAK OUT.",
+          deviceId,
+          geoNote
+        });
+        return jsonOut_({
+          ok: false,
+          refId,
+          error: "BREAK IN blocked: no Break-Out found for " + staffName + ". Tap BREAK OUT first."
+        });
+      }
+      if (curBreakIn) {
+        const refId = appendAudit_(ss, {
+          action: "PUNCH_BREAK_IN",
+          staffId,
+          staffName,
+          outlet,
+          result: "BLOCKED_ALREADY_BREAK_IN",
+          details: "Break-In already recorded at " + curBreakIn + ".",
+          deviceId,
+          geoNote
+        });
+        return jsonOut_({
+          ok: false,
+          refId,
+          error: staffName + " already returned from break at " + curBreakIn + ". Tap CHECK OUT at end of shift."
+        });
+      }
+    }
   }
 
   // Write the punch using SERVER IST DATE & TIME
-  const isOvernight = type === "OUT" && !todayCheckIn && isYesterdayOpen;
+  const isOvernight = type !== "IN" && !todayCheckIn && isYesterdayOpen;
   if (isOvernight) {
     const prevInMin = timeToMinutes_(normalizeTimeCell_(yesterdayMatch.vals[7]));
     const nowMin = timeToMinutes_(clk.timeStr);
     const elapsedMins = (prevInMin !== null && nowMin !== null) ? ((24 * 60 - prevInMin) + nowMin) : 0;
     if (elapsedMins > 16 * 60) {
       const refId = appendAudit_(ss, {
-        action: "PUNCH_OUT",
+        action: "PUNCH_" + type,
         staffId,
         staffName,
         outlet: String(yesterdayMatch.vals[5] || outlet),
@@ -1430,7 +1501,7 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const targetDate = isOvernight ? clk.yesterdayStr : clk.dateStr;
   const lateCutoff = sec.lateCutoff || "10:15";
   const stdHours = sec.standardShiftHours || 9;
-  const preservedDeviceId = (type === "OUT" && targetMatch && String(targetMatch.vals[12] || "").trim())
+  const preservedDeviceId = (type !== "IN" && targetMatch && String(targetMatch.vals[12] || "").trim())
     ? String(targetMatch.vals[12] || "").trim().toUpperCase()
     : deviceId;
 
@@ -1438,12 +1509,20 @@ function handleKioskPunch_(ss, props, payload, clk) {
   let outStatus = targetMatch ? String(targetMatch.vals[6] || "") : "";
   let outCheckIn = targetMatch ? normalizeTimeCell_(targetMatch.vals[7]) : "";
   let outCheckOut = targetMatch ? normalizeTimeCell_(targetMatch.vals[8]) : "";
+  let outBreakOut = targetMatch ? normalizeTimeCell_(targetMatch.vals[18]) : "";
+  let outBreakIn = targetMatch ? normalizeTimeCell_(targetMatch.vals[19]) : "";
+  let outBreakMinutes = targetMatch ? (Number(targetMatch.vals[20]) || 0) : 0;
 
   if (type === "IN") {
     outCheckIn = clk.timeStr;
     if (!outStatus || outStatus === "Absent" || isOffStatus_(outStatus)) {
       outStatus = clk.timeStr > lateCutoff ? "Late" : "Present";
     }
+  } else if (type === "BREAK_OUT") {
+    outBreakOut = clk.timeStr;
+  } else if (type === "BREAK_IN") {
+    outBreakIn = clk.timeStr;
+    outBreakMinutes = computeBreakMinutes_(outBreakOut, outBreakIn);
   } else {
     outCheckOut = clk.timeStr;
     if (!outStatus || outStatus === "Absent" || isOffStatus_(outStatus)) {
@@ -1452,16 +1531,18 @@ function handleKioskPunch_(ss, props, payload, clk) {
   }
 
   const metrics = (outCheckIn && outCheckOut)
-    ? computeWorkMetrics_(outCheckIn, outCheckOut, stdHours)
+    ? computeWorkMetrics_(outCheckIn, outCheckOut, stdHours, outBreakMinutes)
     : { workMinutes: Number(targetMatch && targetMatch.vals[9]) || 0, overtimeHours: Number(targetMatch && targetMatch.vals[10]) || 0 };
 
   const clientIso = String(payload.clientTimeISO || clk.iso);
   const skewMins = Math.round((clk.now.getTime() - (Date.parse(clientIso) || clk.now.getTime())) / 60000);
   const newFlags = [];
-  const isCrossDeviceKioskOut = Boolean(type === "OUT" && isSharedKioskDevice && preservedDeviceId && preservedDeviceId !== normDeviceId);
+  const isCrossDeviceKioskOut = Boolean(type !== "IN" && isSharedKioskDevice && preservedDeviceId && preservedDeviceId !== normDeviceId);
   if (isSharedKioskPunch || isCrossDeviceKioskOut) newFlags.push("SHARED_KIOSK");
   if (Math.abs(skewMins) > 5) newFlags.push("CLOCK_MISMATCH");
   if (repeatGpsFlag) newFlags.push("REPEAT_GPS");
+  if (type === "BREAK_IN" && outBreakMinutes > 300) newFlags.push("LONG_BREAK");
+  if (type === "OUT" && outBreakOut && !outBreakIn) newFlags.push("BREAK_OPEN");
   if (outCheckIn && outCheckOut && metrics.workMinutes > 720) newFlags.push("LONG_SHIFT");
   if (outCheckIn && outCheckOut && metrics.workMinutes >= 0 && metrics.workMinutes < 300) newFlags.push("SHORT_SHIFT");
   const auditFlag = mergeAuditFlags_(targetMatch && targetMatch.vals[15], newFlags);
@@ -1484,7 +1565,10 @@ function handleKioskPunch_(ss, props, payload, clk) {
     skewMins,
     sanitizeFormula_(auditFlag),
     sanitizeFormula_(geoNote || String((targetMatch && targetMatch.vals[16]) || "")),
-    sanitizeFormula_(String((targetMatch && targetMatch.vals[17]) || ""))
+    sanitizeFormula_(String((targetMatch && targetMatch.vals[17]) || "")),
+    outBreakOut,
+    outBreakIn,
+    outBreakMinutes
   ];
 
   if (targetMatch) {
@@ -1493,13 +1577,17 @@ function handleKioskPunch_(ss, props, payload, clk) {
     attSh.appendRow(rowValues);
   }
 
+  const auditVerb = type === "IN"
+    ? "Checked IN "
+    : (type === "BREAK_OUT" ? "Break OUT " : (type === "BREAK_IN" ? "Break IN " : "Checked OUT "));
+  const breakSuffix = type === "BREAK_IN" ? " (" + outBreakMinutes + "m break)" : "";
   const refId = appendAudit_(ss, {
     action: "PUNCH_" + type,
     staffId,
     staffName,
     outlet: outOutlet,
     result: "OK",
-    details: (type === "IN" ? "Checked IN " : "Checked OUT ") + clk.timeStr + (isOvernight ? " (closed " + targetDate + ")" : "") + (auditFlag ? " [" + auditFlag + "]" : ""),
+    details: auditVerb + clk.timeStr + breakSuffix + (isOvernight ? " (closed " + targetDate + ")" : "") + (auditFlag ? " [" + auditFlag + "]" : ""),
     deviceId,
     geoNote
   });
@@ -1522,7 +1610,10 @@ function handleKioskPunch_(ss, props, payload, clk) {
     ClockSkewMins: skewMins,
     AuditFlag: auditFlag,
     GeoNote: rowValues[16],
-    Shift: rowValues[17]
+    Shift: rowValues[17],
+    BreakOut: outBreakOut,
+    BreakIn: outBreakIn,
+    BreakMinutes: outBreakMinutes
   };
 
   // HR Strict First-Punch Auto-Bind: if employee has no bound phone yet and passed
@@ -1599,7 +1690,10 @@ function upsertAttendanceRows_(sh, records, isAdminEdit) {
           updatedAtMs: Date.parse(data[i][11] || "") || 0,
           skewMins: Number(data[i][14]) || 0,
           auditFlag: String(data[i][15] || ""),
-          shift: String(data[i][17] || "")
+          shift: String(data[i][17] || ""),
+          breakOut: normalizeTimeCell_(data[i][18]),
+          breakIn: normalizeTimeCell_(data[i][19]),
+          breakMinutes: Number(data[i][20]) || 0
         };
       }
     }
@@ -1622,6 +1716,11 @@ function upsertAttendanceRows_(sh, records, isAdminEdit) {
     const existingFlag = r.AuditFlag !== undefined ? String(r.AuditFlag || "") : (match ? match.auditFlag : "");
     const auditFlag = mergeAuditFlags_(existingFlag, autoFlag ? [autoFlag] : []);
     const shiftVal = r.Shift !== undefined ? String(r.Shift || "") : (match ? match.shift : "");
+    const breakOutVal = r.BreakOut !== undefined ? normalizeTimeCell_(r.BreakOut) : (match ? match.breakOut : "");
+    const breakInVal = r.BreakIn !== undefined ? normalizeTimeCell_(r.BreakIn) : (match ? match.breakIn : "");
+    const breakMinsVal = (breakOutVal && breakInVal)
+      ? computeBreakMinutes_(breakOutVal, breakInVal)
+      : (r.BreakMinutes !== undefined ? (Number(r.BreakMinutes) || 0) : (match ? match.breakMinutes : 0));
     const rowValues = [
       sanitizeFormula_(String(r.RecordID)),
       sanitizeFormula_(String(r.Date || "")),
@@ -1640,7 +1739,10 @@ function upsertAttendanceRows_(sh, records, isAdminEdit) {
       skewMins,
       sanitizeFormula_(auditFlag),
       sanitizeFormula_(String(r.GeoNote || "")),
-      sanitizeFormula_(shiftVal)
+      sanitizeFormula_(shiftVal),
+      sanitizeFormula_(breakOutVal),
+      sanitizeFormula_(breakInVal),
+      breakMinsVal
     ];
     const incomingMs = Date.parse(rowValues[11]) || 0;
     if (match) {
