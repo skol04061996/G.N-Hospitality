@@ -630,6 +630,100 @@
   .r-btn:hover { background: var(--surface-2); color: var(--ink); }
   .r-btn.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 
+  /* 7-Day Weekly Roster */
+  .roster-mode-toggle {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .roster-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 620;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .roster-mode-btn:hover { color: var(--ink); }
+  .roster-mode-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .wk-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .wk-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .wk-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .wk-range-label { font-size: 13px; font-weight: 650; color: var(--ink); padding: 0 4px; }
+  .wk-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 780px; }
+  .wk-table th, .wk-table td { border-bottom: 1px solid var(--line); padding: 6px 5px; vertical-align: middle; }
+  .wk-table thead th { background: var(--surface-2); font-size: 11.5px; text-align: center; }
+  .wk-table th.wk-sticky, .wk-table td.wk-sticky {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    text-align: left;
+    min-width: 150px;
+    max-width: 190px;
+    padding: 7px 10px;
+    border-right: 1px solid var(--line);
+  }
+  .wk-table thead th.wk-sticky { background: var(--surface-2); z-index: 3; }
+  .wk-day-th.today { background: var(--primary-soft) !important; color: var(--primary); }
+  .wk-day-name { font-weight: 700; display: block; font-size: 11.5px; }
+  .wk-day-num { font-weight: 500; font-size: 10.5px; color: var(--muted); }
+  .wk-day-th.today .wk-day-num { color: var(--primary); }
+  .wk-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 3px;
+    transition: border-color 0.12s ease, transform 0.08s ease;
+  }
+  .wk-cell:hover { border-color: var(--primary); color: var(--ink); }
+  .wk-cell.wk-today { box-shadow: inset 0 0 0 1px var(--primary-soft); }
+  .wk-cell.wk-break { background: var(--warn-bg); border-color: rgba(217, 119, 6, 0.35); color: var(--warn); }
+  .wk-cell.wk-afternoon { background: var(--info-soft); border-color: rgba(37, 99, 235, 0.3); color: var(--info); }
+  .wk-cell.wk-off { background: var(--leave-soft); border-color: rgba(124, 58, 237, 0.35); color: var(--leave); }
+  .wk-cell.wk-wo { background: var(--surface-2); border-style: dashed; border-color: var(--line-strong); color: var(--leave); }
+  .wk-shift { font-weight: 700; font-size: 11px; line-height: 1.15; }
+  .wk-meta { display: flex; gap: 3px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .wk-outlet { font-size: 9.5px; font-weight: 650; opacity: 0.9; padding: 0 4px; border-radius: 4px; background: rgba(127, 127, 127, 0.14); color: var(--ink); }
+  .wk-status { font-size: 9.5px; font-weight: 750; padding: 0 4px; border-radius: 4px; }
+  .wk-st-P { background: var(--ok-bg); color: var(--ok); }
+  .wk-st-L { background: var(--warn-bg); color: var(--warn); }
+  .wk-st-HD { background: var(--info-soft); color: var(--info); }
+  .wk-st-A { background: var(--bad-bg); color: var(--bad); }
+  .wk-summary { text-align: center; font-size: 11px; font-weight: 620; color: var(--muted); white-space: nowrap; }
+  .wk-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  .wk-print-head { display: none; }
+
   /* StaffPay Admin Sidebar (Desktop) & Bottom Bar (Mobile) */
   #viewAdmin > .card {
     padding: 0;
@@ -1449,6 +1543,25 @@
     body.printing-payslip .modal-card { box-shadow: none; border: none; max-width: 100%; border-radius: 0; }
     body.printing-payslip .dlg-body { padding: 0; overflow: visible; }
     body.printing-payslip .slip { border: none; padding: 0; }
+    body.printing-roster { margin: 0; }
+    body.printing-roster #storageAlertBanner,
+    body.printing-roster #viewAdmin > .card > div:first-child,
+    body.printing-roster #panelRoster .page-head,
+    body.printing-roster #rosterDailyView,
+    body.printing-roster #weeklyRosterShareBar,
+    body.printing-roster .wk-toolbar,
+    body.printing-roster #weeklyCellModal,
+    body.printing-roster #editLogModal,
+    body.printing-roster #payslipModal { display: none !important; }
+    body.printing-roster #viewAdmin > .card { display: block !important; border: none !important; box-shadow: none !important; min-height: 0 !important; }
+    body.printing-roster #panelRoster { padding: 0 !important; }
+    body.printing-roster #rosterWeeklyView { display: block !important; }
+    body.printing-roster #weeklyRosterTableWrap { overflow: visible !important; border: none !important; }
+    body.printing-roster .wk-table { min-width: 0 !important; font-size: 10.5px; }
+    body.printing-roster .wk-table th.wk-sticky,
+    body.printing-roster .wk-table td.wk-sticky { position: static !important; }
+    body.printing-roster .wk-cell { min-height: 36px; border: 1px solid #cbd5e1; color: #14171c !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body.printing-roster .wk-print-head { display: block !important; margin-bottom: 10px; }
   }
 </style>
 </head>
@@ -1761,36 +1874,76 @@
 
       <!-- TAB 1: QUICK ROSTER -->
       <div id="panelRoster">
-        <div class="page-head">
-          <div><h3>Quick Roster</h3><p>Daily shift, weekly off, leave allowance &amp; attendance status</p></div>
-        </div>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
-          <div>
-            <label for="rosterDate">Roster Date</label>
-            <input id="rosterDate" type="date" onchange="renderRosterTable()" />
-          </div>
-          <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
-            <button type="button" class="btn btn-in" style="flex:1;" onclick="markAllPresent()">Mark Unmarked Present</button>
-            <button type="button" class="btn btn-primary" onclick="openRollCallModal()">Roll Call</button>
-            <button id="btnUndoRoster" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
+        <div class="page-head" style="align-items:center; gap:10px; flex-wrap:wrap;">
+          <div><h3>Quick Roster</h3><p>Daily shift, weekly off, leave allowance &amp; 7-day planning</p></div>
+          <div class="roster-mode-toggle" role="group" aria-label="Roster View">
+            <button id="btnRosterViewDaily" type="button" class="roster-mode-btn active" onclick="setRosterView('daily')">Daily</button>
+            <button id="btnRosterViewWeekly" type="button" class="roster-mode-btn" onclick="setRosterView('weekly')">7-Day Week</button>
           </div>
         </div>
-        <div id="rosterTableWrap" class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Staff Name</th>
-                <th>Designation</th>
-                <th>Shift</th>
-                <th>Off</th>
-                <th>Leave/Mo</th>
-                <th>Status</th>
-                <th>OT Hrs</th>
-              </tr>
-            </thead>
-            <tbody id="rosterTableBody"></tbody>
-          </table>
+        <div id="rosterDailyView">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
+            <div>
+              <label for="rosterDate">Roster Date</label>
+              <input id="rosterDate" type="date" onchange="renderRosterTable()" />
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+              <button type="button" class="btn btn-in" style="flex:1;" onclick="markAllPresent()">Mark Unmarked Present</button>
+              <button type="button" class="btn btn-primary" onclick="openRollCallModal()">Roll Call</button>
+              <button id="btnUndoRoster" type="button" class="btn btn-warn hidden" onclick="undoLastAction()">Undo</button>
+            </div>
+          </div>
+          <div id="rosterTableWrap" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Staff Name</th>
+                  <th>Designation</th>
+                  <th>Shift</th>
+                  <th>Off</th>
+                  <th>Leave/Mo</th>
+                  <th>Status</th>
+                  <th>OT Hrs</th>
+                </tr>
+              </thead>
+              <tbody id="rosterTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="rosterWeeklyView" class="hidden">
+          <div id="weeklyRosterPrintHead" class="wk-print-head">
+            <h3 style="margin:0 0 2px;">GN Hospitality — Weekly Staff Roster</h3>
+            <div id="weeklyRosterPrintSub" style="font-size:12px; color:#475569;"></div>
+          </div>
+          <div class="wk-toolbar">
+            <div class="wk-nav">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="shiftRosterWeek(-7)" aria-label="Previous Week">&#8249; Prev</button>
+              <input id="rosterWeekStart" type="date" onchange="renderWeeklyRosterTable()" style="width:auto; padding:5px 8px; font-size:12.5px;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="shiftRosterWeek(7)" aria-label="Next Week">Next &#8250;</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="jumpRosterToThisWeek()">This Week</button>
+              <span id="rosterWeekLabel" class="wk-range-label"></span>
+            </div>
+            <div class="wk-actions">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyPreviousWeekRoster()">Copy Last Week</button>
+              <button type="button" class="btn btn-in btn-sm" onclick="shareWeeklyRosterWhatsApp()">WhatsApp Share</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printWeeklyRoster()">Print Roster</button>
+            </div>
+          </div>
+          <div id="weeklyRosterShareBar" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
+          <div id="weeklyRosterTableWrap" class="table-wrap">
+            <table class="wk-table">
+              <thead id="weeklyRosterThead"></thead>
+              <tbody id="weeklyRosterBody"></tbody>
+            </table>
+          </div>
+          <div class="wk-legend">
+            <span><strong>C9</strong> = Cloud 9 · <strong>NV</strong> = Navras</span>
+            <span><strong>Break / Afternoon</strong> = Scheduled Shift</span>
+            <span><strong>OFF</strong> = Scheduled Off (blocks Kiosk punch)</span>
+            <span><strong>WO</strong> = Repeating Weekly Off</span>
+            <span>Tap any cell to set shift, outlet, off or status (P/L/HD/A/OFF)</span>
+          </div>
         </div>
         <div id="rosterMsg" class="status-msg"></div>
       </div>
@@ -2366,6 +2519,61 @@
     <div class="dlg-foot">
       <button type="button" class="btn btn-secondary" onclick="closeEditLogModal()">Cancel</button>
       <button type="button" class="btn btn-primary" onclick="saveEditedLog()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- WEEKLY ROSTER CELL MODAL -->
+<div id="weeklyCellModal" class="modal-backdrop hidden" onclick="closeWeeklyCellModal()">
+  <div class="modal-card dlg-shell" style="max-width:420px;" onclick="event.stopPropagation()">
+    <div class="dlg-head">
+      <h3 id="wkCellModalTitle">Edit Roster Day</h3>
+      <button type="button" class="dlg-close" aria-label="Close" onclick="closeWeeklyCellModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <input id="wkCellDate" type="hidden" />
+      <input id="wkCellStaffId" type="hidden" />
+      <div id="wkCellSub" style="font-size:12.5px; color:var(--muted); margin-bottom:10px;"></div>
+      <div id="wkCellPunchInfo" class="hidden" style="font-size:12px; padding:7px 10px; border-radius:8px; background:var(--surface-2); margin-bottom:10px;"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field">
+          <label for="wkCellOutlet">Outlet</label>
+          <select id="wkCellOutlet">
+            <option value="Cloud 9">Cloud 9</option>
+            <option value="Navras">Navras</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wkCellShift">Shift Plan</label>
+          <select id="wkCellShift" onchange="onWeeklyCellShiftChange()">
+            <option value="">— (None)</option>
+            <option value="Break">Break</option>
+            <option value="Afternoon">Afternoon</option>
+            <option value="OFF">OFF (Block Kiosk)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:4px;">
+        <label for="wkCellStatus">Attendance Status (Optional)</label>
+        <select id="wkCellStatus" onchange="onWeeklyCellStatusChange()">
+          <option value="">Unmarked (Schedule only)</option>
+          <option value="Present">Present (P)</option>
+          <option value="Late">Late (L)</option>
+          <option value="Half-Day">Half-Day (HD)</option>
+          <option value="Absent">Absent (A)</option>
+          <option value="OFF">OFF (Scheduled / Leave)</option>
+        </select>
+      </div>
+      <div style="font-size:11px; color:var(--muted);">
+        Setting <strong>OFF</strong> blocks Kiosk punch-in on this date. Leave Status as <em>Unmarked</em> for future scheduled days so Payroll only counts actual attendance.
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-secondary" style="margin-right:auto;" onclick="clearWeeklyRosterCell()">Clear Day</button>
+      <button type="button" class="btn btn-secondary" onclick="closeWeeklyCellModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="saveWeeklyRosterCell()">Save</button>
     </div>
   </div>
 </div>
@@ -6008,6 +6216,418 @@ function renderRosterTable() {
     `;
     tbody.appendChild(tr);
   });
+  if (typeof renderWeeklyRosterTable === "function") {
+    const wkView = document.getElementById("rosterWeeklyView");
+    if (wkView && !wkView.classList.contains("hidden")) renderWeeklyRosterTable();
+  }
+}
+
+/* ---------- 7-DAY WEEKLY ROSTER ---------- */
+let currentRosterView = "daily";
+
+function parseYmdUTC(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || "").trim());
+  if (!m) return null;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+}
+
+function formatYmdUTC(d) {
+  const y = d.getUTCFullYear();
+  const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const da = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${mo}-${da}`;
+}
+
+function addDaysYmd(ymd, delta) {
+  const d = parseYmdUTC(ymd);
+  if (!d) return todayStr();
+  d.setUTCDate(d.getUTCDate() + delta);
+  return formatYmdUTC(d);
+}
+
+function getMondayOfWeek(ymd) {
+  const d = parseYmdUTC(ymd) || parseYmdUTC(todayStr());
+  const dow = d.getUTCDay(); // 0=Sun..6=Sat
+  const diff = dow === 0 ? -6 : 1 - dow;
+  d.setUTCDate(d.getUTCDate() + diff);
+  return formatYmdUTC(d);
+}
+
+function getWeekDates(startYmd) {
+  const mon = getMondayOfWeek(startYmd);
+  const out = [];
+  for (let i = 0; i < 7; i++) out.push(addDaysYmd(mon, i));
+  return out;
+}
+
+const WK_MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function formatShortDayDate(ymd) {
+  const d = parseYmdUTC(ymd);
+  if (!d) return ymd;
+  return `${d.getUTCDate()} ${WK_MONTH_SHORT[d.getUTCMonth()]}`;
+}
+
+function getWeekdayShortFromYmd(ymd) {
+  const d = parseYmdUTC(ymd);
+  if (!d) return "";
+  return WEEK_DAYS[d.getUTCDay()];
+}
+
+function setRosterView(mode) {
+  currentRosterView = mode === "weekly" ? "weekly" : "daily";
+  const dailyEl = document.getElementById("rosterDailyView");
+  const weeklyEl = document.getElementById("rosterWeeklyView");
+  const bDaily = document.getElementById("btnRosterViewDaily");
+  const bWeekly = document.getElementById("btnRosterViewWeekly");
+  if (dailyEl) dailyEl.classList.toggle("hidden", currentRosterView === "weekly");
+  if (weeklyEl) weeklyEl.classList.toggle("hidden", currentRosterView !== "weekly");
+  if (bDaily) bDaily.classList.toggle("active", currentRosterView !== "weekly");
+  if (bWeekly) bWeekly.classList.toggle("active", currentRosterView === "weekly");
+  if (currentRosterView === "weekly") {
+    const startInput = document.getElementById("rosterWeekStart");
+    if (startInput && !startInput.value) startInput.value = getMondayOfWeek(document.getElementById("rosterDate").value || todayStr());
+    renderWeeklyRosterTable();
+  }
+}
+
+function shiftRosterWeek(deltaDays) {
+  const startInput = document.getElementById("rosterWeekStart");
+  if (!startInput) return;
+  const cur = startInput.value ? getMondayOfWeek(startInput.value) : getMondayOfWeek(todayStr());
+  startInput.value = addDaysYmd(cur, deltaDays);
+  renderWeeklyRosterTable();
+}
+
+function jumpRosterToThisWeek() {
+  const startInput = document.getElementById("rosterWeekStart");
+  if (!startInput) return;
+  startInput.value = getMondayOfWeek(todayStr());
+  renderWeeklyRosterTable();
+}
+
+function statusMiniBadge(status) {
+  if (status === "Present") return { txt: "P", cls: "wk-st-P" };
+  if (status === "Late") return { txt: "L", cls: "wk-st-L" };
+  if (status === "Half-Day") return { txt: "HD", cls: "wk-st-HD" };
+  if (status === "Absent") return { txt: "A", cls: "wk-st-A" };
+  return null;
+}
+
+function renderWeeklyRosterTable() {
+  const thead = document.getElementById("weeklyRosterThead");
+  const tbody = document.getElementById("weeklyRosterBody");
+  const startInput = document.getElementById("rosterWeekStart");
+  if (!thead || !tbody || !startInput) return;
+
+  const baseInput = startInput.value || document.getElementById("rosterDate").value || todayStr();
+  const mon = getMondayOfWeek(baseInput);
+  if (startInput.value !== mon) startInput.value = mon;
+  const days = getWeekDates(mon);
+  const tStr = todayStr();
+
+  const rangeText = `${getWeekdayShortFromYmd(days[0])} ${formatShortDayDate(days[0])} – ${getWeekdayShortFromYmd(days[6])} ${formatShortDayDate(days[6])}`;
+  const lbl = document.getElementById("rosterWeekLabel");
+  if (lbl) lbl.textContent = rangeText;
+  const pSub = document.getElementById("weeklyRosterPrintSub");
+  if (pSub) pSub.textContent = `Week: ${rangeText} · Cloud 9 & Navras`;
+
+  thead.innerHTML = `<tr>
+    <th class="wk-sticky">Staff</th>
+    ${days.map(d => {
+      const wd = getWeekdayShortFromYmd(d);
+      const isT = d === tStr;
+      return `<th class="wk-day-th${isT ? " today" : ""}"><span class="wk-day-name">${escapeHtml(wd)}</span><span class="wk-day-num">${escapeHtml(formatShortDayDate(d))}</span></th>`;
+    }).join("")}
+    <th style="min-width:68px;">Total</th>
+  </tr>`;
+
+  const visibleStaff = state.staff.filter(st =>
+    !isExcludedFromRoster(st) &&
+    (st.active !== false || state.attendance.some(r => days.includes(r.Date) && r.StaffID === st.id))
+  );
+
+  tbody.innerHTML = "";
+  visibleStaff.forEach(st => {
+    let workCount = 0;
+    let offCount = 0;
+    const cellsHtml = days.map(d => {
+      const rec = state.attendance.find(r => r.Date === d && r.StaffID === st.id);
+      const wd = getWeekdayShortFromYmd(d);
+      const isToday = d === tStr;
+      const rawStatus = rec ? (isOffStatus(rec.Status) ? "OFF" : (rec.Status || "")) : "";
+      const rawShift = rec && rec.Shift ? normalizeShiftName(rec.Shift) : "";
+      const isAutoWo = !rawStatus && !rawShift && st.weekOff && st.weekOff === wd;
+
+      let cellCls = "wk-cell";
+      if (isToday) cellCls += " wk-today";
+      let topTxt = "+";
+      let showOutlet = false;
+
+      if (rawStatus === "OFF") {
+        cellCls += " wk-off";
+        topTxt = "OFF";
+        offCount += 1;
+      } else if (isAutoWo) {
+        cellCls += " wk-wo";
+        topTxt = "WO";
+        offCount += 1;
+      } else if (rawShift === "Break") {
+        cellCls += " wk-break";
+        topTxt = "Break";
+        showOutlet = true;
+        workCount += 1;
+      } else if (rawShift === "Afternoon") {
+        cellCls += " wk-afternoon";
+        topTxt = "Afternoon";
+        showOutlet = true;
+        workCount += 1;
+      } else if (rawStatus && rawStatus !== "Absent") {
+        topTxt = rawStatus;
+        showOutlet = true;
+        workCount += 1;
+      } else if (rawStatus === "Absent") {
+        topTxt = "Absent";
+      }
+
+      const outletShort = (rec && rec.Outlet === "Navras") ? "NV" : "C9";
+      const stMini = statusMiniBadge(rawStatus);
+      const metaParts = [];
+      if (showOutlet && rec && rec.Outlet) metaParts.push(`<span class="wk-outlet">${outletShort}</span>`);
+      if (stMini) metaParts.push(`<span class="wk-status ${stMini.cls}">${stMini.txt}</span>`);
+      const metaHtml = metaParts.length ? `<span class="wk-meta">${metaParts.join("")}</span>` : "";
+
+      return `<td><button type="button" class="${cellCls}" data-action="wk-cell" data-date="${escapeHtml(d)}" data-staff-id="${escapeHtml(st.id)}" title="${escapeHtml(st.name)} — ${escapeHtml(d)}"><span class="wk-shift">${escapeHtml(topTxt)}</span>${metaHtml}</button></td>`;
+    }).join("");
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="wk-sticky">${renderStaffIdentityHtml(st.name, "", st.active === false ? ' <span class="badge b-A">Inactive</span>' : "")}<div style="font-size:10.5px; color:var(--muted); margin-top:1px;">${escapeHtml(st.role || "-")}</div></td>
+      ${cellsHtml}
+      <td class="wk-summary">${workCount}d · ${offCount} off</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function openWeeklyCellModal(date, staffId) {
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st) return;
+  const rec = state.attendance.find(r => r.Date === date && r.StaffID === staffId) || null;
+  document.getElementById("wkCellDate").value = date;
+  document.getElementById("wkCellStaffId").value = staffId;
+  document.getElementById("wkCellModalTitle").textContent = st.name;
+  document.getElementById("wkCellSub").textContent = `${getWeekdayShortFromYmd(date)}, ${formatShortDayDate(date)} (${date}) · ${st.role || "-"}`;
+
+  const pInfo = document.getElementById("wkCellPunchInfo");
+  if (rec && (rec.CheckIn || rec.CheckOut)) {
+    const brk = rec.BreakOut ? ` · Break ${rec.BreakOut}${rec.BreakIn ? `–${rec.BreakIn}` : ""}` : "";
+    pInfo.textContent = `Recorded punch: IN ${rec.CheckIn || "—"} / OUT ${rec.CheckOut || "—"}${brk}`;
+    pInfo.classList.remove("hidden");
+  } else {
+    pInfo.classList.add("hidden");
+  }
+
+  document.getElementById("wkCellOutlet").value = (rec && rec.Outlet === "Navras") ? "Navras" : "Cloud 9";
+  const curStatus = rec ? (isOffStatus(rec.Status) ? "OFF" : (rec.Status || "")) : "";
+  const curShift = rec && rec.Shift ? normalizeShiftName(rec.Shift) : "";
+  document.getElementById("wkCellShift").value = curStatus === "OFF" ? "OFF" : curShift;
+  document.getElementById("wkCellStatus").value = curStatus;
+  document.getElementById("weeklyCellModal").classList.remove("hidden");
+}
+
+function closeWeeklyCellModal() {
+  document.getElementById("weeklyCellModal").classList.add("hidden");
+}
+
+function onWeeklyCellShiftChange() {
+  const shiftVal = document.getElementById("wkCellShift").value;
+  const stEl = document.getElementById("wkCellStatus");
+  if (shiftVal === "OFF") {
+    stEl.value = "OFF";
+  } else if ((shiftVal === "Break" || shiftVal === "Afternoon") && stEl.value === "OFF") {
+    stEl.value = "";
+  }
+}
+
+function onWeeklyCellStatusChange() {
+  const statusVal = document.getElementById("wkCellStatus").value;
+  const shEl = document.getElementById("wkCellShift");
+  if (statusVal === "OFF") {
+    shEl.value = "OFF";
+  } else if (shEl.value === "OFF") {
+    shEl.value = "";
+  }
+}
+
+function saveWeeklyRosterCell() {
+  const date = document.getElementById("wkCellDate").value;
+  const staffId = document.getElementById("wkCellStaffId").value;
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st || !date) return;
+
+  const outlet = document.getElementById("wkCellOutlet").value === "Navras" ? "Navras" : "Cloud 9";
+  const shiftSel = document.getElementById("wkCellShift").value;
+  let statusSel = document.getElementById("wkCellStatus").value;
+  let normShift = "";
+  if (shiftSel === "OFF" || statusSel === "OFF") {
+    statusSel = "OFF";
+    normShift = "";
+  } else if (shiftSel === "Break" || shiftSel === "Afternoon") {
+    normShift = shiftSel;
+  }
+
+  pushUndoSnapshot(`${date}_${st.id}`, `Roster ${st.name}`);
+  const rec = getOrCreateRosterRec(date, st, outlet);
+  rec.Outlet = outlet;
+  rec.Shift = normShift;
+  rec.Status = statusSel;
+  rec.StaffName = st.name;
+  rec.Role = st.role || rec.Role;
+  rec.SkipClockSkew = true;
+  rec.UpdatedAt = new Date().toISOString();
+
+  saveState();
+  closeWeeklyCellModal();
+  renderRosterTable();
+  renderWeeklyRosterTable();
+  renderTodaySummary();
+  renderLogsTable();
+  renderPayrollTable();
+  renderAnalyticsPanel();
+  const label = statusSel === "OFF" ? "OFF (Kiosk blocked)" : `${normShift || "Unscheduled"}${statusSel ? " · " + statusSel : ""} (${outlet})`;
+  showMsg("rosterMsg", "ok", `${st.name} on ${formatShortDayDate(date)}: ${label}.`);
+  enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
+}
+
+function clearWeeklyRosterCell() {
+  const date = document.getElementById("wkCellDate").value;
+  const staffId = document.getElementById("wkCellStaffId").value;
+  const st = state.staff.find(s => s.id === staffId);
+  if (!st || !date) return;
+  const recId = `${date}_${st.id}`;
+  const idx = state.attendance.findIndex(r => r.RecordID === recId);
+  if (idx === -1) {
+    closeWeeklyCellModal();
+    return;
+  }
+  const rec = state.attendance[idx];
+  pushUndoSnapshot(recId, `Clear ${st.name}`);
+  if (rec.CheckIn || rec.CheckOut) {
+    rec.Shift = "";
+    rec.UpdatedAt = new Date().toISOString();
+    rec.SkipClockSkew = true;
+    saveState();
+    enqueueSyncOperation("upsertAttendance", rec.RecordID, rec);
+    showMsg("rosterMsg", "warn", `Cleared shift for ${st.name} on ${formatShortDayDate(date)} (existing Check-In/Out punch kept safe).`);
+  } else {
+    state.attendance.splice(idx, 1);
+    state.deletedIds[recId] = new Date().toISOString();
+    saveState();
+    enqueueSyncOperation("deleteAttendance", recId, { recordId: recId, deletedAt: state.deletedIds[recId] });
+    showMsg("rosterMsg", "ok", `Cleared schedule for ${st.name} on ${formatShortDayDate(date)}.`);
+  }
+  closeWeeklyCellModal();
+  renderRosterTable();
+  renderWeeklyRosterTable();
+  renderTodaySummary();
+  renderLogsTable();
+  renderPayrollTable();
+  renderAnalyticsPanel();
+}
+
+function copyPreviousWeekRoster() {
+  const startInput = document.getElementById("rosterWeekStart");
+  const mon = getMondayOfWeek((startInput && startInput.value) || todayStr());
+  const curDays = getWeekDates(mon);
+  const prevDays = getWeekDates(addDaysYmd(mon, -7));
+  const updated = [];
+  let skipped = 0;
+
+  state.staff.filter(st => st.active !== false && !isExcludedFromRoster(st)).forEach(st => {
+    for (let i = 0; i < 7; i++) {
+      const prevRec = state.attendance.find(r => r.Date === prevDays[i] && r.StaffID === st.id);
+      if (!prevRec) continue;
+      const isPrevOff = isOffStatus(prevRec.Status);
+      const prevShift = prevRec.Shift ? normalizeShiftName(prevRec.Shift) : "";
+      if (!isPrevOff && !prevShift) continue;
+
+      const curRec = state.attendance.find(r => r.Date === curDays[i] && r.StaffID === st.id);
+      if (curRec && (curRec.CheckIn || curRec.CheckOut || (curRec.Status && curRec.Status !== "" && !isOffStatus(curRec.Status)))) {
+        skipped += 1;
+        continue;
+      }
+      const target = getOrCreateRosterRec(curDays[i], st, prevRec.Outlet || "Cloud 9");
+      target.Outlet = prevRec.Outlet === "Navras" ? "Navras" : "Cloud 9";
+      target.Shift = isPrevOff ? "" : prevShift;
+      target.Status = isPrevOff ? "OFF" : "";
+      target.StaffName = st.name;
+      target.Role = st.role || "";
+      target.SkipClockSkew = true;
+      target.UpdatedAt = new Date().toISOString();
+      updated.push(target);
+    }
+  });
+
+  saveState();
+  renderRosterTable();
+  renderWeeklyRosterTable();
+  renderTodaySummary();
+  renderPayrollTable();
+  if (updated.length === 0) {
+    showMsg("rosterMsg", "warn", skipped > 0 ? `Nothing copied (${skipped} day(s) already have punches/marks).` : "No scheduled shifts or OFF days found in the previous week.");
+    return;
+  }
+  showMsg("rosterMsg", "ok", `Copied ${updated.length} schedule slot(s) from previous week${skipped ? ` (${skipped} already-marked day(s) kept)` : ""}.`);
+  updated.forEach(rec => enqueueSyncOperation("upsertAttendance", rec.RecordID, rec, true));
+  flushSyncQueue();
+}
+
+function buildWeeklyRosterWhatsAppText() {
+  const startInput = document.getElementById("rosterWeekStart");
+  const mon = getMondayOfWeek((startInput && startInput.value) || todayStr());
+  const days = getWeekDates(mon);
+  const lines = [
+    `*GN Hospitality — Weekly Roster*`,
+    `${getWeekdayShortFromYmd(days[0])} ${formatShortDayDate(days[0])} – ${getWeekdayShortFromYmd(days[6])} ${formatShortDayDate(days[6])}`,
+    ""
+  ];
+  const visibleStaff = state.staff.filter(st => st.active !== false && !isExcludedFromRoster(st));
+  days.forEach(d => {
+    const wd = getWeekdayShortFromYmd(d);
+    const dayItems = [];
+    visibleStaff.forEach(st => {
+      const rec = state.attendance.find(r => r.Date === d && r.StaffID === st.id);
+      const rawStatus = rec ? (isOffStatus(rec.Status) ? "OFF" : (rec.Status || "")) : "";
+      const rawShift = rec && rec.Shift ? normalizeShiftName(rec.Shift) : "";
+      const isAutoWo = !rawStatus && !rawShift && st.weekOff && st.weekOff === wd;
+      if (rawStatus === "OFF" || isAutoWo) {
+        dayItems.push(`  • ${st.name}: OFF`);
+      } else if (rawShift) {
+        const outTag = (rec && rec.Outlet === "Navras") ? "Navras" : "Cloud 9";
+        dayItems.push(`  • ${st.name}: ${rawShift} (${outTag})`);
+      }
+    });
+    if (dayItems.length > 0) {
+      lines.push(`*${wd}, ${formatShortDayDate(d)}*`);
+      lines.push(...dayItems);
+      lines.push("");
+    }
+  });
+  if (lines.length <= 3) lines.push("No shifts or OFF days scheduled yet.");
+  return lines.join("\n").trim();
+}
+
+function shareWeeklyRosterWhatsApp() {
+  const text = buildWeeklyRosterWhatsAppText();
+  renderShareBar("weeklyRosterShareBar", text, "Weekly roster");
+}
+
+function printWeeklyRoster() {
+  if (currentRosterView !== "weekly") setRosterView("weekly");
+  renderWeeklyRosterTable();
+  document.body.classList.add("printing-roster");
+  window.print();
+  setTimeout(() => document.body.classList.remove("printing-roster"), 400);
 }
 
 function setRosterWeekOff(staffId, dayVal) {
@@ -7950,6 +8570,7 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     const act = btn.dataset.action;
     if (act === "select-sug") selectKioskStaffSuggestion(btn.dataset.staffId);
     else if (act === "roster-status") setRosterStatus(btn.dataset.date, btn.dataset.staffId, btn.dataset.status);
+    else if (act === "wk-cell") openWeeklyCellModal(btn.dataset.date, btn.dataset.staffId);
     else if (act === "edit-log") openEditLogModal(btn.dataset.recId);
     else if (act === "req-del-log") requestDeleteLog(btn.dataset.recId);
     else if (act === "confirm-del-log") confirmDeleteLog(btn.dataset.recId);
