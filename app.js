@@ -21,7 +21,7 @@ const OUTLET_CONTACTS = {
 const SITE_CONFIG = {
   brandName: "G.N Hospitality Services",
   tagline: "Cloud 9 & Navras · Dining, Delivery, Banquets & Event Management",
-  cityRegion: "Kolkata Metro Area",
+  cityRegion: "",
   contactPhoneDisplay: "+91 75968 27576 (Cloud 9) · +91 75968 37576 (Navras)",
   whatsappNumberE164: "917596827576",
   contactEmail: "cloud9@gnhost.qd.je",
@@ -388,7 +388,14 @@ function hydrateConfigBindings() {
     emailEl.removeAttribute("href");
   }
   const cityEl = document.getElementById("footerCityLabel");
-  if (cityEl && SITE_CONFIG.cityRegion) cityEl.textContent = SITE_CONFIG.cityRegion;
+  if (cityEl) {
+    if (SITE_CONFIG.cityRegion) {
+      cityEl.textContent = SITE_CONFIG.cityRegion;
+      cityEl.hidden = false;
+    } else {
+      cityEl.hidden = true;
+    }
+  }
   const heroBadge = document.getElementById("heroStatusBadge");
   if (heroBadge) {
     heroBadge.innerHTML = isCloud9ClosedToday()

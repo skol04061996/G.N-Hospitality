@@ -4,13 +4,13 @@ const NYE_POSTER_EVENT = {
   id: "ntc-spotlight-nye-2026",
   deadlineIso: "2026-12-29T20:00:00+05:30",
   badge: "FEATURED EVENT · 15% OFF",
-  title: "The Grand Countdown — New Year Eve @POI",
+  title: "The Grand Countdown — New Year Eve",
   subtitle: "Midnight Celebration Menu · Early Bird Special Offer (15% Discount!)",
   deadlineText: "Book by 29 Dec 2026 @ 20:00 HRS",
   phoneDisplay: "+91 75968 27576",
   whatsappE164: "917596827576",
   shareText:
-    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE @POI! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full midnight menu: https://skol04061996.github.io/G.N-Hospitality/#notices",
+    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full midnight menu: https://skol04061996.github.io/G.N-Hospitality/#notices",
   sections: [
     {
       name: "1. Chaat GPT",
@@ -333,7 +333,7 @@ function getNyeDishImage(secName, dishName) {
 
 function bookNyeEarlyBird() {
   const msg = [
-    "*NEW YEAR EVE @POI — Early Bird Booking Request*",
+    "*NEW YEAR EVE — Early Bird Booking Request*",
     "Offer: 15% Early Bird Discount (Book by 29 Dec 2026 @ 20:00 HRS)",
     "Guest Name: ",
     "Number of Guests: ",
@@ -389,10 +389,10 @@ function renderNoticeSpotlight() {
   spotWrap.innerHTML = `
     <article class="nye-spotlight">
       <div class="nye-poster-col">
-        <div class="nye-poster-card" aria-label="New Year Eve @POI — 15% Early Bird Discount">
+        <div class="nye-poster-card" aria-label="New Year Eve — 15% Early Bird Discount">
           <span class="nye-card-kicker">G.N HOSPITALITY</span>
           <strong class="nye-card-title">THE GRAND COUNTDOWN</strong>
-          <span class="nye-card-venue">New Year Eve @POI</span>
+          <span class="nye-card-venue">Midnight Celebration</span>
           <span class="nye-card-offer">15% EARLY BIRD OFF</span>
           <span class="nye-card-date">Book by 29 Dec · 20:00 HRS</span>
         </div>
