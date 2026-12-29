@@ -2048,7 +2048,10 @@
               <button type="button" class="btn btn-secondary" onclick="syncNow()">Sync &amp; Flush Queue</button>
               <button type="button" class="btn btn-secondary" onclick="pushAllAttendanceToSheet()">Push All Attendance</button>
             </div>
-            <div id="pendingQueueInfo" style="font-size:12px; color:var(--muted); margin-bottom:6px;">Pending offline changes: 0</div>
+            <div id="pendingQueueInfo" style="font-size:12px; color:var(--muted); margin-bottom:6px; white-space:pre-line;">Pending offline changes: 0</div>
+            <div style="margin-bottom:8px;">
+              <button type="button" id="btnClearPendingQueue" class="btn btn-secondary btn-sm hidden" onclick="clearPendingQueue()">Clear Stuck Queue</button>
+            </div>
             <div id="sheetSyncMsg" class="status-msg"></div>
 
             <hr style="border:none; border-top:1px solid var(--line); margin:16px 0;" />
@@ -3822,8 +3825,31 @@ function updateSyncBadge(statusText, tone) {
   }
   const infoEl = document.getElementById("pendingQueueInfo");
   if (infoEl) {
-    infoEl.textContent = `Pending offline changes: ${pendingCount}`;
+    if (pendingCount === 0) {
+      infoEl.textContent = "Pending offline changes: 0";
+    } else {
+      const details = state.pendingQueue.slice(0, 5).map(q => {
+        const label = String(q.opKey || q.action || "item");
+        return q.lastError ? `• ${label} — ${q.lastError}` : `• ${label}`;
+      });
+      if (pendingCount > 5) details.push(`• ...and ${pendingCount - 5} more`);
+      infoEl.textContent = `Pending offline changes: ${pendingCount}\n${details.join("\n")}`;
+    }
   }
+  const clearBtn = document.getElementById("btnClearPendingQueue");
+  if (clearBtn) clearBtn.classList.toggle("hidden", pendingCount === 0);
+}
+
+function clearPendingQueue() {
+  const count = state.pendingQueue.length;
+  if (!count) {
+    showMsg("sheetSyncMsg", "ok", "No pending queue items to clear.");
+    return;
+  }
+  state.pendingQueue = [];
+  saveState();
+  updateSyncBadge(navigator.onLine ? "Sync: Ready" : "Sync: Offline", navigator.onLine ? "ok" : "warn");
+  showMsg("sheetSyncMsg", "ok", `Cleared ${count} stuck queue item(s). Your local records are safe — use Sync & Flush Queue if you want to pull latest Sheet data.`);
 }
 
 function updateHeaderAndCounts() {
@@ -7309,6 +7335,12 @@ async function flushSyncQueue() {
         if (!res.verified) anyUnverified = true;
       } else if (/Unauthorized/i.test(res.reason || "")) {
         authBlocked = true;
+      } else {
+        const reason = String(res.reason || "sync-failed");
+        upserts.forEach(u => {
+          const idx = state.pendingQueue.findIndex(q => q.opKey === u.opKey);
+          if (idx >= 0) state.pendingQueue[idx].lastError = reason;
+        });
       }
     }
 
@@ -7318,6 +7350,10 @@ async function flushSyncQueue() {
       if (item.action === "deleteAttendance") {
         payload = { action: "deleteAttendance", adminToken: adminSessionToken || "", deviceId: getDeviceId(), recordId: item.data.recordId };
       } else if (item.action === "syncAllStaff") {
+        if (!item.data || !Array.isArray(item.data.staff) || item.data.staff.length === 0) {
+          state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
+          continue;
+        }
         payload = { action: "syncAllStaff", adminToken: adminSessionToken || "", deviceId: getDeviceId(), staff: item.data.staff };
       } else if (item.action === "saveConfig") {
         if (serverSecureMode && (item.data.key === "adminPin" || item.data.key === "recoveryCode")) {
@@ -7332,8 +7368,11 @@ async function flushSyncQueue() {
           value: item.data.value,
           updatedAt: item.data.updatedAt
         };
+      } else {
+        // Drop unknown legacy queue items so they can never jam sync permanently
+        state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
+        continue;
       }
-      if (!payload) continue;
       const res = await postPayloadToSheet(payload);
       if (res.ok) {
         state.pendingQueue = state.pendingQueue.filter(q => q.opKey !== item.opKey);
@@ -7348,6 +7387,9 @@ async function flushSyncQueue() {
         } else if (item.key === "securityConfig") {
           showMsg("securityConfigMsg", "warn", "Saved locally only. Redeploy updated Code.gs in Google Apps Script to sync security rules across devices.");
         }
+      } else {
+        const idx = state.pendingQueue.findIndex(q => q.opKey === item.opKey);
+        if (idx >= 0) state.pendingQueue[idx].lastError = String(res.reason || "sync-failed");
       }
     }
 
@@ -7356,6 +7398,10 @@ async function flushSyncQueue() {
       updateSyncBadge("Admin Login Needed", "warn");
     } else if (state.pendingQueue.length > 0) {
       updateSyncBadge("Sync: Retry Needed", "warn");
+      const firstErr = state.pendingQueue.find(q => q.lastError);
+      if (firstErr) {
+        showMsg("sheetSyncMsg", "warn", `Sync failed for ${firstErr.opKey}: ${firstErr.lastError}`);
+      }
     } else if (anyUnverified) {
       updateSyncBadge("Sync: Sent", "ok");
     } else {
