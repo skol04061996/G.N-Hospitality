@@ -45,9 +45,9 @@ import java.io.FileOutputStream
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val APP_URL = "https://gnhost.qd.je/attendance.html?admin=1"
-        private const val ALLOWED_HOST = "gnhost.qd.je"
-        private val ALLOWED_HOSTS = setOf("gnhost.qd.je", "skol04061996.github.io")
+        private const val APP_URL = "https://skol04061996.github.io/G.N-Hospitality/attendance.html?admin=1"
+        private const val ALLOWED_HOST = "skol04061996.github.io"
+        private val ALLOWED_HOSTS = setOf("skol04061996.github.io")
         private const val MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
         private val ALLOWED_EXTS = setOf("csv", "json", "png", "jpg", "jpeg", "webp", "pdf", "txt")
     }

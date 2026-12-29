@@ -16,10 +16,10 @@
 
 | Target | URL |
 | :--- | :--- |
-| **G.N Hospitality Main Website** | https://gnhost.qd.je/ |
-| **Employee Attendance Kiosk (QR Base URL)** | https://gnhost.qd.je/attendance.html |
-| **Admin Portal (Web / Desktop)** | https://gnhost.qd.je/admin.html |
-| **Staff ID Card Studio** | https://gnhost.qd.je/id_cards.html |
+| **G.N Hospitality Main Website** | https://skol04061996.github.io/G.N-Hospitality/ |
+| **Employee Attendance Kiosk (QR Base URL)** | https://skol04061996.github.io/G.N-Hospitality/attendance.html |
+| **Admin Portal (Web / Desktop)** | https://skol04061996.github.io/G.N-Hospitality/admin.html |
+| **Staff ID Card Studio** | https://skol04061996.github.io/G.N-Hospitality/id_cards.html |
 | **GN Admin Android APK (`1.1.1-beta`)** | https://github.com/skol04061996/G.N-Hospitality/releases/latest/download/GN-Attendance.apk |
 | **APK SHA-256 Checksum** | https://github.com/skol04061996/G.N-Hospitality/releases/download/apk-latest/GN-Attendance.apk.sha256 |
 

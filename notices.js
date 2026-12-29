@@ -10,7 +10,7 @@ const NYE_POSTER_EVENT = {
   phoneDisplay: "+91 75968 27576",
   whatsappE164: "917596827576",
   shareText:
-    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE @POI! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full midnight menu: https://gnhost.qd.je/#notices",
+    "🎉 THE GRAND COUNTDOWN — NEW YEAR EVE @POI! Midnight Celebration Menu with 15% EARLY BIRD DISCOUNT (Book by 29 Dec 2026 @ 20:00 HRS). Book @ +91 75968 27576 · See full midnight menu: https://skol04061996.github.io/G.N-Hospitality/#notices",
   sections: [
     {
       name: "1. Chaat GPT",
@@ -97,7 +97,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "menu",
     ctaOutlet: "cloud9",
     shareText:
-      "Order fresh directly from G.N Hospitality (Cloud IX & Navras): FREE Home Delivery on orders ₹350+ (₹50 under ₹350, no packing charge). Zero app markup! Order now: https://gnhost.qd.je/#menu"
+      "Order fresh directly from G.N Hospitality (Cloud IX & Navras): FREE Home Delivery on orders ₹350+ (₹50 under ₹350, no packing charge). Zero app markup! Order now: https://skol04061996.github.io/G.N-Hospitality/#menu"
   },
   {
     id: "ntc-offer-roti-packing",
@@ -112,7 +112,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "breads",
     ctaOutlet: "navras",
     shareText:
-      "No extra packing charge for Roti, Naan & Naan Puri at Cloud IX & Navras — and packing is waived whenever ₹50 delivery applies! Order direct: https://gnhost.qd.je/#menu"
+      "No extra packing charge for Roti, Naan & Naan Puri at Cloud IX & Navras — and packing is waived whenever ₹50 delivery applies! Order direct: https://skol04061996.github.io/G.N-Hospitality/#menu"
   },
   {
     id: "ntc-offer-qr-only",
@@ -127,7 +127,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "menu",
     ctaOutlet: "cloud9",
     shareText:
-      "Seamless contactless ordering at G.N Hospitality (Cloud IX & Navras) — instant QR / UPI payment with direct kitchen confirmation: https://gnhost.qd.je/#menu"
+      "Seamless contactless ordering at G.N Hospitality (Cloud IX & Navras) — instant QR / UPI payment with direct kitchen confirmation: https://skol04061996.github.io/G.N-Hospitality/#menu"
   },
   {
     id: "ntc-evt-2027-banquet",
@@ -142,7 +142,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "booking",
     ctaService: "Banquet & Wedding Hall",
     shareText:
-      "2027 Banquet & Wedding Bookings are now open at G.N Hospitality Services (Cloud 9 & Navras). Call +91 75968 37576 or enquire at https://gnhost.qd.je/#book"
+      "2027 Banquet & Wedding Bookings are now open at G.N Hospitality Services (Cloud 9 & Navras). Call +91 75968 37576 or enquire at https://skol04061996.github.io/G.N-Hospitality/#book"
   },
   {
     id: "ntc-evt-weekend-lounge",
@@ -157,7 +157,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "booking",
     ctaService: "Cloud 9 Dining",
     shareText:
-      "Spend your evening at Cloud IX Restaurant & Silver Lining Bar! Prebook your lounge table & tandoor platters: +91 75968 27576 · https://gnhost.qd.je/#outlets"
+      "Spend your evening at Cloud IX Restaurant & Silver Lining Bar! Prebook your lounge table & tandoor platters: +91 75968 27576 · https://skol04061996.github.io/G.N-Hospitality/#outlets"
   },
   {
     id: "ntc-evt-navras-daily",
@@ -172,7 +172,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "menu",
     ctaOutlet: "navras",
     shareText:
-      "Breakfast, Hot Momos, Tandoor & Family Dinner spreads ready at Navras Restaurant & Catering! Order direct (+91 75968 37576): https://gnhost.qd.je/#menu"
+      "Breakfast, Hot Momos, Tandoor & Family Dinner spreads ready at Navras Restaurant & Catering! Order direct (+91 75968 37576): https://skol04061996.github.io/G.N-Hospitality/#menu"
   },
   {
     id: "ntc-cmp-eat-good",
@@ -187,7 +187,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "menu",
     ctaOutlet: "cloud9",
     shareText:
-      "Good Food Brings People Together • Eat Good Feel Good! Skip inflated app fees — order directly from Cloud IX (+91 75968 27576) & Navras (+91 75968 37576) at https://gnhost.qd.je/#menu"
+      "Good Food Brings People Together • Eat Good Feel Good! Skip inflated app fees — order directly from Cloud IX (+91 75968 27576) & Navras (+91 75968 37576) at https://skol04061996.github.io/G.N-Hospitality/#menu"
   },
   {
     id: "ntc-cmp-corporate",
@@ -202,7 +202,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "booking",
     ctaService: "Outdoor Catering",
     shareText:
-      "Hosting a house party, birthday, or office lunch? Book custom catering & bulk orders with G.N Hospitality Services (+91 75968 37576): https://gnhost.qd.je/#book"
+      "Hosting a house party, birthday, or office lunch? Book custom catering & bulk orders with G.N Hospitality Services (+91 75968 37576): https://skol04061996.github.io/G.N-Hospitality/#book"
   },
   {
     id: "ntc-cmp-new-look",
@@ -217,7 +217,7 @@ const NOTICE_BOARD_ITEMS = [
     ctaAction: "menu",
     ctaOutlet: "cloud9",
     shareText:
-      "Try the new interactive 3D Scrapbook Menu at G.N Hospitality (Cloud IX & Navras) — every dish has photos & direct QR ordering: https://gnhost.qd.je/#menu"
+      "Try the new interactive 3D Scrapbook Menu at G.N Hospitality (Cloud IX & Navras) — every dish has photos & direct QR ordering: https://skol04061996.github.io/G.N-Hospitality/#menu"
   }
 ];
 

@@ -104,7 +104,7 @@
 </header>
 <div class="wrap">
   <div class="bar">
-    <input id="targetUrl" type="text" aria-label="Kiosk Base URL" value="https://gnhost.qd.je/attendance.html" />
+    <input id="targetUrl" type="text" aria-label="Kiosk Base URL" value="https://skol04061996.github.io/G.N-Hospitality/attendance.html" />
     <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; cursor:pointer;">
       <input id="lockOutletCheck" type="checkbox" checked onchange="renderQRs()" style="min-width:auto; width:auto;" />
       Lock outlet on scan
@@ -173,7 +173,7 @@ function buildOutletUrl(base, outlet, lockOutlet, qrToken) {
 
 let lastBuiltUrls = { "Cloud 9": "", "Navras": "" };
 function sanitizeBaseUrl(raw) {
-  const fallback = "https://gnhost.qd.je/attendance.html";
+  const fallback = "https://skol04061996.github.io/G.N-Hospitality/attendance.html";
   try {
     const parsed = new URL(String(raw || "").trim() || fallback);
     if (parsed.protocol !== "https:") return fallback;
