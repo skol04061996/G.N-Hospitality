@@ -503,7 +503,10 @@ function sanitizePublicAttendance_(rows, todayStr, yesterdayStr) {
       WorkMinutes: Number(r.WorkMinutes) || 0,
       OvertimeHours: Number(r.OvertimeHours) || 0,
       UpdatedAt: String(r.UpdatedAt || ""),
-      Shift: String(r.Shift || "")
+      Shift: String(r.Shift || ""),
+      BreakOut: normalizeTimeCell_(r.BreakOut),
+      BreakIn: normalizeTimeCell_(r.BreakIn),
+      BreakMinutes: Number(r.BreakMinutes) || 0
     });
   }
   return out;
