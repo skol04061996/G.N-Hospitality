@@ -2375,7 +2375,9 @@
               <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">Sandip Mukherjee (Management), any staff with <strong>Management</strong> role, &amp; counter devices below can punch <strong>ALL active staff</strong> (smartphone or No Phone) using their 4-digit PIN — skips QR scan &amp; allows Check-Out across Counter/Management devices (GPS + OFF-day lock still enforced).</div>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="addCurrentSharedKioskDevice()">Set This Device as Counter Kiosk</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="pairCurrentSharedKioskDevice(false)">Pair / Refresh Token</button>
               </div>
+              <div id="sharedKioskPairBadge" style="font-size:11px; color:var(--muted); margin-bottom:6px;"></div>
               <div style="display:flex; gap:6px; margin-bottom:6px;">
                 <input id="sharedKioskDeviceInput" type="text" placeholder="Counter ID e.g. DEV-CNTR01" style="font-size:12px; padding:6px; text-transform:uppercase;" />
                 <button type="button" class="btn btn-primary btn-sm" onclick="addSharedKioskDevice()">Add</button>
@@ -2765,6 +2767,10 @@ const BACKUP_STORAGE_KEY = "gn_hosp_attendance_v8_backup";
 const ADMIN_PIN_KEY = "gn_hosp_admin_pin_v1";
 const SECURE_MODE_KEY = "gn_hosp_server_secured_v1";
 const DEVICE_ID_KEY = "gn_hosp_device_id_v1";
+const KIOSK_TOK_KEY = "gn_hosp_kiosk_tok_v1";
+const KIOSK_TOK_COOKIE = "gn_hosp_ktok";
+const KIOSK_TOK_IDB_KEY = "__gn_kiosk_tok__";
+let cachedKioskToken = "";
 const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ADMIN_IDLE_MS = 5 * 60 * 1000;
 let serverSecureMode = false;
@@ -2906,6 +2912,13 @@ function getDeviceId() {
 }
 
 async function hydrateDeviceIdFromIDB() {
+  try {
+    const kIdb = await idbGet("backups", KIOSK_TOK_IDB_KEY);
+    if (kIdb && typeof kIdb === "string" && kIdb.length >= 16) {
+      cachedKioskToken = kIdb;
+      mirrorSharedKioskToken(kIdb);
+    }
+  } catch (_) {}
   try {
     const idbVal = await idbGet("backups", DEVICE_IDB_KEY);
     const cleanIdb = String(idbVal || "").trim().toUpperCase();
@@ -3676,28 +3689,12 @@ function loadState() {
     state = defaults;
   }
 
-  // Restore Admin PIN mirror ONLY when running against legacy client-side mode
+  // Purge any leftover legacy ADMIN_PIN_KEY mirror (never store plaintext Admin PIN separately)
   try {
     serverSecureMode = localStorage.getItem(SECURE_MODE_KEY) === "1";
+    localStorage.removeItem(ADMIN_PIN_KEY);
   } catch (_) {}
-  if (!serverSecureMode) {
-    try {
-      const rawPin = localStorage.getItem(ADMIN_PIN_KEY);
-      if (rawPin) {
-        const pinObj = JSON.parse(rawPin);
-        const savedPin = String(pinObj.adminPin || "");
-        const savedMs = parseTimestampMs(pinObj.updatedAt);
-        const curMs = parseTimestampMs(state.adminPinUpdatedAt);
-        if (/^\d{4,}$/.test(savedPin) && (savedMs > curMs || (state.adminPin === "1234" && savedPin !== "1234"))) {
-          state.adminPin = savedPin;
-          state.adminPinUpdatedAt = pinObj.updatedAt || state.adminPinUpdatedAt;
-        }
-        if (pinObj.recoveryCode && !state.recoveryCode) {
-          state.recoveryCode = pinObj.recoveryCode;
-        }
-      }
-    } catch (_) {}
-  }
+  try { idbPut("backups", "adminConfig", null); } catch (_) {}
 
   // Apply QR ?outlet= / ?lock=1 / ?qr=TOKEN and private ?admin=1 entry parameters
   outletLockedByQr = false;
@@ -3732,50 +3729,59 @@ function loadState() {
   } catch (_) {}
 }
 
-function persistAdminPinMirror() {
-  if (serverSecureMode) {
-    try { localStorage.removeItem(ADMIN_PIN_KEY); } catch (_) {}
-    return;
-  }
-  const payload = {
-    adminPin: String(state.adminPin || "1234"),
-    updatedAt: state.adminPinUpdatedAt || "",
-    recoveryCode: state.recoveryCode || ""
-  };
+function readCookieValue(name) {
   try {
-    localStorage.setItem(ADMIN_PIN_KEY, JSON.stringify(payload));
+    if (typeof document === "undefined" || !document.cookie) return "";
+    const parts = document.cookie.split(";");
+    const prefix = name + "=";
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i].trim();
+      if (p.startsWith(prefix)) return decodeURIComponent(p.slice(prefix.length)).trim();
+    }
   } catch (_) {}
-  idbPut("backups", "adminConfig", payload);
+  return "";
 }
 
-async function hydrateAdminConfigFromIDB() {
-  if (serverSecureMode) return;
-  const db = await openIDB();
-  if (!db) return;
+function getSharedKioskToken() {
+  if (cachedKioskToken && cachedKioskToken.length >= 16) return cachedKioskToken;
   try {
-    const tx = db.transaction("backups", "readonly");
-    const req = tx.objectStore("backups").get("adminConfig");
-    req.onsuccess = () => {
-      const cfg = req.result;
-      if (!cfg || !cfg.adminPin) return;
-      const savedPin = String(cfg.adminPin);
-      const savedMs = parseTimestampMs(cfg.updatedAt);
-      const curMs = parseTimestampMs(state.adminPinUpdatedAt);
-      if (/^\d{4,}$/.test(savedPin) && (savedMs > curMs || (state.adminPin === "1234" && savedPin !== "1234"))) {
-        state.adminPin = savedPin;
-        state.adminPinUpdatedAt = cfg.updatedAt || state.adminPinUpdatedAt;
-        if (cfg.recoveryCode) state.recoveryCode = cfg.recoveryCode;
-        saveState();
-        updateRecoveryCodeDisplay();
-      }
-    };
+    const ls = String(localStorage.getItem(KIOSK_TOK_KEY) || "").trim();
+    if (ls.length >= 16) {
+      cachedKioskToken = ls;
+      return ls;
+    }
   } catch (_) {}
+  const ck = readCookieValue(KIOSK_TOK_COOKIE);
+  if (ck.length >= 16) {
+    cachedKioskToken = ck;
+    return ck;
+  }
+  return "";
+}
+
+function mirrorSharedKioskToken(tok) {
+  const clean = String(tok || "").trim();
+  cachedKioskToken = clean;
+  try {
+    if (clean) localStorage.setItem(KIOSK_TOK_KEY, clean);
+    else localStorage.removeItem(KIOSK_TOK_KEY);
+  } catch (_) {}
+  try {
+    if (typeof document !== "undefined") {
+      if (clean) {
+        const secAttr = (typeof location !== "undefined" && location.protocol === "https:") ? "; Secure" : "";
+        document.cookie = `${KIOSK_TOK_COOKIE}=${encodeURIComponent(clean)}; max-age=315360000; path=/; SameSite=Lax${secAttr}`;
+      } else {
+        document.cookie = `${KIOSK_TOK_COOKIE}=; max-age=0; path=/; SameSite=Lax`;
+      }
+    }
+  } catch (_) {}
+  try { idbPut("backups", KIOSK_TOK_IDB_KEY, clean); } catch (_) {}
 }
 
 function saveState() {
   const compact = compactStateForLocalStorage(state);
   const serialized = JSON.stringify(compact);
-  persistAdminPinMirror();
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
     try {
@@ -4619,6 +4625,20 @@ function updateSecurityUI() {
     }
   }
 
+  const skBadgeEl = document.getElementById("sharedKioskPairBadge");
+  if (skBadgeEl) {
+    const isThisShared = isCurrentDeviceSharedKiosk();
+    const hasTok = Boolean(getSharedKioskToken());
+    if (isThisShared) {
+      skBadgeEl.textContent = hasTok
+        ? `This device (${devId}): Paired with secret token ✓`
+        : `This device (${devId}): Not paired yet — tap "Pair / Refresh Token" or re-login Admin.`;
+      skBadgeEl.style.color = hasTok ? "var(--ok)" : "var(--warn)";
+    } else {
+      skBadgeEl.textContent = "";
+    }
+  }
+
   const reqDev = document.getElementById("secRequireDevice");
   if (reqDev) reqDev.checked = cfg.requireAuthorizedDevice;
   const reqQr = document.getElementById("secRequireQrScan");
@@ -4871,8 +4891,41 @@ function addSharedKioskDevice() {
   showMsg("securityConfigMsg", "ok", `Added ${raw} as a universal Management / Counter Kiosk device for all active staff.`);
 }
 
-function addCurrentSharedKioskDevice() {
+async function pairCurrentSharedKioskDevice(registerCounter, silent) {
+  if (!serverSecureMode || !adminSessionToken) {
+    if (!silent) showMsg("securityConfigMsg", "err", "Unlock Admin Portal first to pair this device.");
+    return false;
+  }
   const id = getDeviceId();
+  const res = await postPayloadToSheet({
+    action: "adminPairSharedKiosk",
+    adminToken: adminSessionToken,
+    deviceId: id,
+    registerCounter: registerCounter !== false
+  });
+  if (!res.ok || !res.data || !res.data.kioskToken) {
+    if (!silent) showMsg("securityConfigMsg", "err", (res.data && res.data.error) || res.reason || "Could not pair this device.");
+    return false;
+  }
+  mirrorSharedKioskToken(res.data.kioskToken);
+  if (res.data.securityConfig) {
+    state.securityConfig = normalizeSecurityConfig(res.data.securityConfig);
+  }
+  saveState();
+  updateSecurityUI();
+  if (!silent) {
+    showMsg("securityConfigMsg", "ok", `Paired ${id} with a secret Counter/Management token.`);
+  }
+  return true;
+}
+
+async function addCurrentSharedKioskDevice() {
+  const id = getDeviceId();
+  if (serverSecureMode && adminSessionToken) {
+    const ok = await pairCurrentSharedKioskDevice(true, false);
+    if (ok) showMsg("securityConfigMsg", "ok", `Set & paired this device (${id}) as a Counter Kiosk for all active staff.`);
+    return;
+  }
   const cfg = normalizeSecurityConfig(state.securityConfig);
   if (!cfg.sharedKioskDevices.includes(id)) cfg.sharedKioskDevices.push(id);
   if (!cfg.authorizedDevices.includes(id)) cfg.authorizedDevices.push(id);
@@ -4887,8 +4940,9 @@ function removeSharedKioskDevice(devId) {
   const cfg = normalizeSecurityConfig(state.securityConfig);
   cfg.sharedKioskDevices = cfg.sharedKioskDevices.filter(x => x !== norm);
   state.securityConfig = cfg;
+  if (norm === getDeviceId()) mirrorSharedKioskToken("");
   pushSecurityConfigToSheet();
-  showMsg("securityConfigMsg", "warn", `Removed ${norm} from Counter Kiosk Devices.`);
+  showMsg("securityConfigMsg", "warn", `Removed ${norm} from Counter Kiosk Devices & revoked its pairing token.`);
 }
 
 function copyKioskDeviceId() {
@@ -5288,6 +5342,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
       lat: geoInfo && geoInfo.lat !== undefined ? geoInfo.lat : null,
       lng: geoInfo && geoInfo.lng !== undefined ? geoInfo.lng : null,
       deviceId: getDeviceId(),
+      kioskToken: getSharedKioskToken(),
       clientTimeISO: new Date().toISOString(),
       forceConfirm: Boolean(forceConfirm)
     }).then(res => {
@@ -5506,6 +5561,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
     } else if (type === "BREAK_IN") {
       targetRec.BreakIn = time;
       targetRec.BreakMinutes = computeBreakMinutes(targetRec.BreakOut, targetRec.BreakIn);
+      if (targetRec.BreakMinutes < 30) {
+        const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+        if (!ef.includes("SHORT_BREAK")) ef.push("SHORT_BREAK");
+        targetRec.AuditFlag = ef.join(",");
+      }
       if (targetRec.BreakMinutes > 300) {
         const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
         if (!ef.includes("LONG_BREAK")) ef.push("LONG_BREAK");
@@ -5516,6 +5576,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
       if (targetRec.BreakOut && !targetRec.BreakIn) {
         const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
         if (!ef.includes("BREAK_OPEN")) ef.push("BREAK_OPEN");
+        targetRec.AuditFlag = ef.join(",");
+      }
+      if (String(targetRec.Shift || "").trim().toLowerCase() === "break" && !targetRec.BreakOut) {
+        const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+        if (!ef.includes("NO_BREAK_PUNCH")) ef.push("NO_BREAK_PUNCH");
         targetRec.AuditFlag = ef.join(",");
       }
       if (!targetRec.Status || targetRec.Status === "Absent" || isOffStatus(targetRec.Status)) {
@@ -6084,6 +6149,9 @@ async function pullAdminState() {
       lastServerAuditLog = data.auditLog;
     }
     mergeSheetData(data);
+    if (isCurrentDeviceSharedKiosk() && !getSharedKioskToken()) {
+      await pairCurrentSharedKioskDevice(false, true);
+    }
     saveState();
     initUI();
   } finally {
@@ -6864,8 +6932,9 @@ function markAllPresent() {
 
 /* ---------- LOGS (EDIT, FILTER, SAFE CONFIRM DELETE) ---------- */
 function isIncompleteRecord(r) {
-  if (!r || !r.CheckIn || r.CheckOut) return false;
-  if (isOffStatus(r.Status) || r.Status === "Absent") return false;
+  if (!r || isOffStatus(r.Status) || r.Status === "Absent") return false;
+  if (r.BreakOut && !r.BreakIn && r.CheckOut) return true;
+  if (!r.CheckIn || r.CheckOut) return false;
   return Boolean(r.Date && r.Date < todayStr());
 }
 
@@ -6881,6 +6950,12 @@ function getRecordAnomalies(r) {
   if (rawFlags.includes("REPEAT_GPS")) out.push({ code: "REPEAT_GPS", label: "Repeat GPS!", cls: "b-A", severe: true });
   if (rawFlags.includes("BREAK_OPEN") || (r.BreakOut && !r.BreakIn && r.CheckOut)) {
     out.push({ code: "BREAK_OPEN", label: "Open Break!", cls: "b-A", severe: true });
+  }
+  if (rawFlags.includes("SHORT_BREAK") || (r.BreakOut && r.BreakIn && Number(r.BreakMinutes) > 0 && Number(r.BreakMinutes) < 30)) {
+    out.push({ code: "SHORT_BREAK", label: "Break <30m", cls: "b-L", severe: true });
+  }
+  if (rawFlags.includes("NO_BREAK_PUNCH")) {
+    out.push({ code: "NO_BREAK_PUNCH", label: "No Break!", cls: "b-L", severe: true });
   }
   if (rawFlags.includes("LONG_BREAK") || Number(r.BreakMinutes) > 300) {
     out.push({ code: "LONG_BREAK", label: "Break >5h", cls: "b-L", severe: false });
@@ -7737,7 +7812,7 @@ function renderPayrollTable() {
     totalNetPay += row.netPay;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${renderStaffIdentityHtml(row.staff.name, "", row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift with Check-In and no Check-Out held until Admin sets out time">${row.incompleteCount} inc</span>` : "")}</td>
+      <td>${renderStaffIdentityHtml(row.staff.name, "", row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift missing Check-Out or open Break-In held back until Admin fixes times">${row.incompleteCount} inc</span>` : "")}</td>
       <td>${escapeHtml(row.staff.role || "-")}</td>
       <td>${row.salNum > 0 ? "₹" + row.salNum.toLocaleString("en-IN") : "-"}</td>
       <td>${row.c9Days}</td>
@@ -8731,7 +8806,6 @@ initUI();
 updateInAppBrowserBanner();
 hydrateDeviceIdFromIDB();
 hydratePhotosAndMigrateLegacy();
-hydrateAdminConfigFromIDB();
 if (isAdminEntryMode) {
   showView("admin");
 }

@@ -56,6 +56,7 @@ const PROP_ADMIN_FAILS = "GN_ADMIN_FAILS";
 const PROP_ADMIN_LOCK_UNTIL = "GN_ADMIN_LOCK_UNTIL";
 const PROP_RECOVERY_FAILS = "GN_RECOVERY_FAILS";
 const PROP_RECOVERY_LOCK_UNTIL = "GN_RECOVERY_LOCK_UNTIL";
+const PROP_KIOSK_TOK_PREFIX = "GN_KIOSK_TOK_";
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const ADMIN_MAX_FAILS = 5;
 const ADMIN_LOCK_MS = 5 * 60 * 1000; // 5 minutes
@@ -385,6 +386,22 @@ function issueAdminToken_() {
   props.setProperty(PROP_TOKEN_HASH, hashSecret_(token));
   props.setProperty(PROP_TOKEN_EXP, String(Date.now() + TOKEN_TTL_MS));
   return token;
+}
+
+function issueSharedKioskToken_(props, deviceId) {
+  const dev = String(deviceId || "").trim().toUpperCase();
+  const token = generateToken_();
+  props.setProperty(PROP_KIOSK_TOK_PREFIX + dev, hashSecret_(token));
+  return token;
+}
+
+function verifySharedKioskToken_(props, deviceId, token) {
+  const dev = String(deviceId || "").trim().toUpperCase();
+  const tok = String(token || "").trim();
+  if (!dev || !tok) return false;
+  const storedHash = props.getProperty(PROP_KIOSK_TOK_PREFIX + dev);
+  if (!storedHash) return false;
+  return safeEqual_(hashSecret_(tok), storedHash);
 }
 
 function ensureQrTokens_(sec) {
@@ -925,6 +942,53 @@ function doPost(e) {
       return jsonOut_({ ok: true, securityConfig: sec });
     }
 
+    if (action === "adminPairSharedKiosk") {
+      const targetDev = String(payload.deviceId || "").trim().toUpperCase();
+      if (!targetDev || !/^DEV-[A-Z0-9]{3,20}$/.test(targetDev)) {
+        return jsonOut_({ ok: false, error: "Invalid device ID format." });
+      }
+      const sec = getSecurityConfig_(ss);
+      if (payload.registerCounter !== false) {
+        let changed = false;
+        if (sec.sharedKioskDevices.indexOf(targetDev) === -1) {
+          sec.sharedKioskDevices.push(targetDev);
+          changed = true;
+        }
+        if (sec.authorizedDevices.indexOf(targetDev) === -1) {
+          sec.authorizedDevices.push(targetDev);
+          changed = true;
+        }
+        if (changed) {
+          sec.updatedAt = new Date(Math.max(Date.now(), Date.parse(sec.updatedAt) || 0) + 1).toISOString();
+          const cfgSh = getOrCreateSheet_(ss, "Config", CONFIG_HEADERS);
+          saveConfigValue_(cfgSh, "securityConfig", JSON.stringify(sec), sec.updatedAt);
+        }
+      }
+      const kioskToken = issueSharedKioskToken_(props, targetDev);
+      appendAudit_(ss, {
+        action: "ADMIN_PAIR_SHARED_KIOSK",
+        result: "OK",
+        details: "Issued secret pairing token for Counter/Management device " + targetDev + ".",
+        deviceId: targetDev
+      });
+      return jsonOut_({ ok: true, deviceId: targetDev, kioskToken: kioskToken, securityConfig: sec });
+    }
+
+    if (action === "adminRevokeSharedKioskToken") {
+      const targetDev = String(payload.deviceId || "").trim().toUpperCase();
+      if (!targetDev || !/^DEV-[A-Z0-9]{3,20}$/.test(targetDev)) {
+        return jsonOut_({ ok: false, error: "Invalid device ID format." });
+      }
+      props.deleteProperty(PROP_KIOSK_TOK_PREFIX + targetDev);
+      appendAudit_(ss, {
+        action: "ADMIN_REVOKE_SHARED_KIOSK",
+        result: "OK",
+        details: "Revoked secret pairing token for " + targetDev + ".",
+        deviceId: payload.callerDeviceId || targetDev
+      });
+      return jsonOut_({ ok: true, deviceId: targetDev });
+    }
+
     if (action === "saveConfig") {
       const key = String(payload.key || "");
       if (key === "adminPin" || key === "recoveryCode") {
@@ -962,6 +1026,12 @@ function doPost(e) {
             }
           };
           ensureQrTokens_(incoming);
+          // Revoke pairing tokens for any removed Counter Kiosk device IDs
+          prevSec.sharedKioskDevices.forEach(oldDev => {
+            if (incoming.sharedKioskDevices.indexOf(oldDev) === -1) {
+              props.deleteProperty(PROP_KIOSK_TOK_PREFIX + oldDev);
+            }
+          });
           saveTs = new Date(Math.max(Date.now(), Date.parse(prevSec.updatedAt) || 0) + 1).toISOString();
           incoming.updatedAt = saveTs;
           saveVal = JSON.stringify(incoming);
@@ -1013,17 +1083,17 @@ function handleKioskPunch_(ss, props, payload, clk) {
   const qrToken = String(payload.qrToken || "").trim().toUpperCase();
   const sec = getSecurityConfig_(ss);
 
-  // Guard 0: Validate Device Code format (blocks formula/garbage injection)
-  if (deviceId && !/^DEV-[A-Z0-9]{3,20}$/.test(deviceId)) {
+  // Guard 0: Require non-empty valid Device Code (blocks empty bypass & formula/garbage injection)
+  if (!deviceId || !/^DEV-[A-Z0-9]{3,20}$/.test(deviceId)) {
     const refId = appendAudit_(ss, {
       action: "PUNCH_" + type,
       staffId,
       outlet,
       result: "BLOCKED_BAD_DEVICE_ID",
-      details: "Malformed device ID rejected.",
+      details: "Missing or malformed device ID rejected.",
       deviceId: deviceId.slice(0, 24)
     });
-    return jsonOut_({ ok: false, refId, error: "Invalid device ID format." });
+    return jsonOut_({ ok: false, refId, error: "Valid device ID is required to punch. Open Attendance in Chrome/Safari and refresh." });
   }
 
   // Load active staff list early to identify Management & Shared Counter Kiosk devices
@@ -1036,7 +1106,24 @@ function handleKioskPunch_(ss, props, payload, clk) {
     isManagementStaff_(r) &&
     String(r.DeviceID || "").trim().toUpperCase() === normDevEarly
   ));
-  const isSharedKioskDevice = Boolean(normDevEarly && (sec.sharedKioskDevices.indexOf(normDevEarly) !== -1 || isMgmtOwnerDevice));
+  const isListedSharedOrMgmt = Boolean(normDevEarly && (sec.sharedKioskDevices.indexOf(normDevEarly) !== -1 || isMgmtOwnerDevice));
+  const hasValidKioskToken = Boolean(isListedSharedOrMgmt && verifySharedKioskToken_(props, normDevEarly, payload.kioskToken));
+  if (isListedSharedOrMgmt && !hasValidKioskToken) {
+    const refId = appendAudit_(ss, {
+      action: "PUNCH_" + type,
+      staffId,
+      outlet,
+      result: "BLOCKED_KIOSK_TOKEN",
+      details: "Missing or invalid pairing token for Counter/Management device " + normDevEarly + ".",
+      deviceId
+    });
+    return jsonOut_({
+      ok: false,
+      refId,
+      error: "Counter/Management device (" + normDevEarly + ") is not paired or token is invalid. Log in to Admin once on this device to pair it."
+    });
+  }
+  const isSharedKioskDevice = Boolean(isListedSharedOrMgmt && hasValidKioskToken);
 
   // Guard 1: Authorized Kiosk Device Lock (fail-closed even if allowlist is empty; Management/Shared Kiosk devices always allowed)
   if (sec.requireAuthorizedDevice && !isSharedKioskDevice) {
@@ -1065,6 +1152,24 @@ function handleKioskPunch_(ss, props, payload, clk) {
   // using their 4-digit PIN (without QR scan, and cross-device Check-Out is allowed).
   // Note: GPS Geofence, 4-digit PIN, and OFF-day / Absent locks remain strictly enforced.
   const isSharedKioskPunch = Boolean(isSharedKioskDevice && normDevEarly !== assignedDeviceId);
+
+  // Guard 1a: Enforce Kiosk-Only staff strictly on Counter/Management devices
+  if (isKioskOnlyStaff_(staffRow) && !isSharedKioskDevice) {
+    const refId = appendAudit_(ss, {
+      action: "PUNCH_" + type,
+      staffId,
+      staffName,
+      outlet,
+      result: "BLOCKED_KIOSK_ONLY",
+      details: "Kiosk-only employee tried punching from personal device " + deviceId + ".",
+      deviceId
+    });
+    return jsonOut_({
+      ok: false,
+      refId,
+      error: staffName + " is set to Counter/Management Kiosk only. Please punch on an authorized Counter or Management device."
+    });
+  }
 
   // Guard 1b: Per-staff phone binding (bypassed when punching on a Management / Counter Kiosk device)
   if (assignedDeviceId && !isSharedKioskDevice && normDevEarly !== assignedDeviceId) {
@@ -1187,11 +1292,27 @@ function handleKioskPunch_(ss, props, payload, clk) {
     }
   }
 
-  // Guard 5: GPS Geofence (server-enforced + repeat-decimal Fake GPS anomaly detector)
+  // Guard 5: GPS Geofence (server-enforced, fail-closed if coordinates missing + repeat-decimal Fake GPS detector)
   let geoNote = "";
   let repeatGpsFlag = false;
   const outletGeo = sec.outlets && sec.outlets[outlet];
-  if (sec.requireGeofence && outletGeo && outletGeo.lat !== "" && outletGeo.lng !== "") {
+  if (sec.requireGeofence) {
+    if (!outletGeo || outletGeo.lat === "" || outletGeo.lng === "") {
+      const refId = appendAudit_(ss, {
+        action: "PUNCH_" + type,
+        staffId,
+        staffName,
+        outlet,
+        result: "BLOCKED_GEOFENCE_UNCONFIGURED",
+        details: "Geofence enabled but " + outlet + " coordinates are blank.",
+        deviceId
+      });
+      return jsonOut_({
+        ok: false,
+        refId,
+        error: "GPS geofence is enabled, but " + outlet + " coordinates are not set. Ask Admin to configure Lat/Lng in Settings."
+      });
+    }
     const lat = Number(payload.lat);
     const lng = Number(payload.lng);
     if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || payload.lat === null || payload.lat === undefined || payload.lat === "") {
@@ -1544,8 +1665,11 @@ function handleKioskPunch_(ss, props, payload, clk) {
   if (isSharedKioskPunch || isCrossDeviceKioskOut) newFlags.push("SHARED_KIOSK");
   if (Math.abs(skewMins) > 5) newFlags.push("CLOCK_MISMATCH");
   if (repeatGpsFlag) newFlags.push("REPEAT_GPS");
+  if (type === "BREAK_IN" && outBreakMinutes < 30) newFlags.push("SHORT_BREAK");
   if (type === "BREAK_IN" && outBreakMinutes > 300) newFlags.push("LONG_BREAK");
   if (type === "OUT" && outBreakOut && !outBreakIn) newFlags.push("BREAK_OPEN");
+  const scheduledShiftVal = String((targetMatch && targetMatch.vals[17]) || "").trim().toLowerCase();
+  if (type === "OUT" && scheduledShiftVal === "break" && !outBreakOut) newFlags.push("NO_BREAK_PUNCH");
   if (outCheckIn && outCheckOut && metrics.workMinutes > 720) newFlags.push("LONG_SHIFT");
   if (outCheckIn && outCheckOut && metrics.workMinutes >= 0 && metrics.workMinutes < 300) newFlags.push("SHORT_SHIFT");
   const auditFlag = mergeAuditFlags_(targetMatch && targetMatch.vals[15], newFlags);
