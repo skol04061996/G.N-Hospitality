@@ -2102,12 +2102,10 @@
               <tr>
                 <th>ID</th>
                 <th>Name</th>
-                <th>Device Code</th>
                 <th>Designation</th>
                 <th>Salary (₹)</th>
                 <th>PIN</th>
                 <th>Bank</th>
-                <th>No Phone</th>
                 <th>Active</th>
                 <th>Actions</th>
               </tr>
@@ -2372,7 +2370,7 @@
               <div id="authorizedDevicesList" style="font-size:11px; color:var(--muted); line-height:1.5;">Authorized: None yet</div>
               <hr style="border:none; border-top:1px dashed var(--line); margin:10px 0;" />
               <strong style="font-size:12px;">Management / Counter Kiosk Devices (Universal Rule)</strong>
-              <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">Sandip Mukherjee (Management), any staff with <strong>Management</strong> role, &amp; counter devices below can punch <strong>ALL active staff</strong> (smartphone or No Phone) using their 4-digit PIN — skips QR scan &amp; allows Check-Out across Counter/Management devices (GPS + OFF-day lock still enforced).</div>
+              <div style="font-size:11px; color:var(--muted); margin:2px 0 6px;">Sandip Mukherjee (Management), any staff with <strong>Management</strong> role, &amp; counter devices below can punch <strong>ALL active staff</strong> using their 4-digit PIN — skips QR scan &amp; allows Check-Out across Counter/Management devices (GPS + OFF-day lock still enforced).</div>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="addCurrentSharedKioskDevice()">Set This Device as Counter Kiosk</button>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="pairCurrentSharedKioskDevice(false)">Pair / Refresh Token</button>
@@ -7385,12 +7383,10 @@ function renderStaffTable() {
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
       <td><input id="sname_${i}" type="text" value="${escapeHtml(st.name)}" style="padding:5px 7px; font-size:12px;" />${isManagementStaff(st) ? ` <span class="badge b-WO" style="font-size:9px; margin-left:4px;">Mgmt</span>` : ""}</td>
-      <td><input id="sdev_${i}" type="text" value="${escapeHtml(st.deviceId || "")}" placeholder="DEV-XXXXXX" style="width:106px; padding:5px 6px; font-size:11px; font-family:monospace; text-transform:uppercase;" /></td>
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
       <td style="text-align:center;"><button type="button" class="btn btn-secondary btn-sm" style="${bankBtnStyle}" data-action="open-bank" data-idx="${i}" title="View / edit bank details">${escapeHtml(bankLabel)}</button></td>
-      <td style="text-align:center;"><input id="skiosk_${i}" type="checkbox" ${st.kioskOnly ? "checked" : ""} title="No smartphone — always punches via Management / Counter Kiosk (all active staff can also use Counter Kiosk with their PIN)" /></td>
       <td style="text-align:center;"><input id="sact_${i}" type="checkbox" ${st.active !== false ? "checked" : ""} /></td>
       <td style="white-space:nowrap;">
         <button type="button" class="btn btn-primary btn-sm" data-action="save-staff" data-idx="${i}">Save</button>
