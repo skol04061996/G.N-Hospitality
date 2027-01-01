@@ -3110,6 +3110,12 @@ function isManagementStaff(st) {
   return n === "sandip mukherjee" || /management/i.test(r);
 }
 
+function isPunchExemptStaff(st) {
+  if (!st) return false;
+  const r = String(st.role || st.Role || "").trim().toLowerCase();
+  return /\b(head\s*chef|assistant\s*manager|asst\.?\s*manager)\b/i.test(r);
+}
+
 function isExcludedFromRoster(st) {
   if (!st) return false;
   if (st.hideFromRoster === true) return true;
@@ -4121,10 +4127,11 @@ function clearPendingQueue() {
 
 function updateHeaderAndCounts() {
   const activeCount = state.staff.filter(s => s.active !== false).length;
+  const punchingCount = state.staff.filter(s => s.active !== false && !isPunchExemptStaff(s)).length;
   const sub = document.getElementById("headerSub");
   if (sub) sub.textContent = `Cloud 9 & Navras · ${activeCount} Staff · Live`;
   const staffLbl = document.getElementById("kioskStaffLabel");
-  if (staffLbl) staffLbl.textContent = `Select Staff Member (${activeCount} Active)`;
+  if (staffLbl) staffLbl.textContent = `Select Staff Member (${punchingCount} Active)`;
   const staffTitle = document.getElementById("staffCountTitle");
   if (staffTitle) staffTitle.textContent = `${state.staff.length} Registered Staff (${activeCount} Active)`;
   const betaCount = document.getElementById("betaTestCountText");
@@ -4259,7 +4266,7 @@ function populateStaffSelect() {
   const sel = document.getElementById("kioskStaffSelect");
   const prevVal = sel.value;
   sel.innerHTML = "";
-  const activeStaff = state.staff.filter(s => s.active !== false);
+  const activeStaff = state.staff.filter(s => s.active !== false && !isPunchExemptStaff(s));
   activeStaff.forEach((s, idx) => {
     const opt = document.createElement("option");
     opt.value = s.id;
@@ -4284,7 +4291,7 @@ function escapeRegex(str) {
 }
 
 function getStaffSearchMatches(query, limit = 10) {
-  const activeStaff = state.staff.filter(s => s.active !== false);
+  const activeStaff = state.staff.filter(s => s.active !== false && !isPunchExemptStaff(s));
   const q = String(query || "").trim().toLowerCase();
   if (!q) {
     return activeStaff.slice(0, Math.min(limit, 8));
@@ -5191,6 +5198,11 @@ function handlePunch(type, forceConfirm, geoInfo) {
 
   if (!st) {
     showMsg("kioskMsg", "err", "Please select an active staff member.");
+    return;
+  }
+  if (isPunchExemptStaff(st)) {
+    showMsg("kioskMsg", "warn", `${st.name} (${st.role}) is exempt from Check-In / Check-Out.`);
+    clearPin();
     return;
   }
   if (!/^\d{4,}$/.test(pin)) {
@@ -7698,7 +7710,10 @@ function computePayrollRows(month) {
 
       const pOrL = pCount + lCount;
       const salNum = Number(st.salary) || 0;
-      const paidDays = pOrL + hd * 0.5 + (woPaid ? wo : 0);
+      const isExempt = isPunchExemptStaff(st);
+      const paidDays = isExempt
+        ? Math.max(0, daysBasis - abs - hd * 0.5)
+        : (pOrL + hd * 0.5 + (woPaid ? wo : 0));
       const dailyRate = salNum > 0 ? salNum / daysBasis : 0;
       const otPay = salNum > 0 ? Math.round(ot * (dailyRate / shiftHrs)) : 0;
       const baseEarned = salNum > 0 ? Math.round(dailyRate * paidDays) : 0;
@@ -7734,6 +7749,7 @@ function computePayrollRows(month) {
         advance: adj.advance,
         deduction: adj.deduction,
         incompleteCount,
+        isExempt,
         estPay: netPay,
         netPay
       };
@@ -7753,8 +7769,10 @@ function renderPayrollTable() {
     totalPaidDays += row.paidDays;
     totalNetPay += row.netPay;
     const tr = document.createElement("tr");
+    const exemptTag = row.isExempt ? ` <span class="badge b-WO" title="Head Chef / Assistant Manager — exempt from punching; full month paid unless Absent/Half-Day marked">Exempt</span>` : "";
+    const incTag = row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift missing Check-Out or open Break-In held back until Admin fixes times">${row.incompleteCount} inc</span>` : "";
     tr.innerHTML = `
-      <td>${renderStaffIdentityHtml(row.staff.name, "", row.incompleteCount > 0 ? ` <span class="badge b-A" title="Past shift missing Check-Out or open Break-In held back until Admin fixes times">${row.incompleteCount} inc</span>` : "")}</td>
+      <td>${renderStaffIdentityHtml(row.staff.name, "", exemptTag + incTag)}</td>
       <td>${escapeHtml(row.staff.role || "-")}</td>
       <td>${row.salNum > 0 ? "₹" + row.salNum.toLocaleString("en-IN") : "-"}</td>
       <td>${row.c9Days}</td>
@@ -7793,7 +7811,7 @@ function openPayslipModal(staffId, month) {
     `Staff: ${r.staff.name} (${r.staff.id})`,
     `Role: ${r.staff.role || "-"}`,
     `Base Salary: ₹${r.salNum.toLocaleString("en-IN")}`,
-    `Worked: Cloud 9 (${r.c9Days}d), Navras (${r.nvDays}d) | Paid Days: ${r.paidDays} | OT: ${r.ot}h`,
+    `Worked: ${r.isExempt ? "Punch Exempt (Fixed Monthly)" : `Cloud 9 (${r.c9Days}d), Navras (${r.nvDays}d)`} | Paid Days: ${r.paidDays} | OT: ${r.ot}h`,
     `Gross: ₹${r.grossPay.toLocaleString("en-IN")}`,
     `Bonus: +₹${r.bonus.toLocaleString("en-IN")} | Advance: -₹${r.advance.toLocaleString("en-IN")} | Deduct: -₹${r.deduction.toLocaleString("en-IN")}`,
     `*Net Payable: ₹${r.netPay.toLocaleString("en-IN")}*`
@@ -7806,7 +7824,7 @@ function openPayslipModal(staffId, month) {
         return parts.length === 2 ? new Date(parts[0], parts[1], 0).getDate() : 30;
       })()
     : 30;
-  const earnRows = [["Earned Salary (" + r.paidDays + " paid days)", r.baseEarned]];
+  const earnRows = [[r.isExempt ? "Fixed Salary (" + r.paidDays + " paid days · Exempt)" : "Earned Salary (" + r.paidDays + " paid days)", r.baseEarned]];
   if (r.otPay > 0) earnRows.push(["Overtime (" + r.ot + " hrs)", r.otPay]);
   if (r.bonus > 0) earnRows.push(["Bonus / Incentive", r.bonus]);
   const dedRows = [];
