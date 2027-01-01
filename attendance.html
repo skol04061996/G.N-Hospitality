@@ -678,11 +678,18 @@
     z-index: 2;
     background: var(--surface);
     text-align: left;
-    min-width: 150px;
-    max-width: 190px;
-    padding: 7px 10px;
+    min-width: 112px;
+    max-width: 138px;
+    padding: 5px 6px;
     border-right: 1px solid var(--line);
   }
+  #rosterTableWrap .avatar { width: 22px; height: 22px; font-size: 9.5px; }
+  #rosterTableWrap .who-text b { font-size: 12px; font-weight: 600; line-height: 1.25; }
+  #weeklyRosterTableWrap .avatar { display: none; }
+  #weeklyRosterTableWrap .who { gap: 0; }
+  #weeklyRosterTableWrap .who-text b { font-size: 11px; font-weight: 600; line-height: 1.2; white-space: normal; word-break: break-word; }
+  .wk-role-sub { font-size: 9.5px; color: var(--muted); margin-top: 1px; line-height: 1.15; }
+  #staffTableWrap .staff-name-input { min-width: 195px; width: 100%; padding: 7px 10px; font-size: 14px; font-weight: 600; }
   .wk-table thead th.wk-sticky { background: var(--surface-2); z-index: 3; }
   .wk-day-th.today { background: var(--primary-soft) !important; color: var(--primary); }
   .wk-day-name { font-weight: 700; display: block; font-size: 11.5px; }
@@ -6483,7 +6490,7 @@ function renderWeeklyRosterTable() {
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td class="wk-sticky">${renderStaffIdentityHtml(st.name, "", st.active === false ? ' <span class="badge b-A">Inactive</span>' : "")}<div style="font-size:10.5px; color:var(--muted); margin-top:1px;">${escapeHtml(st.role || "-")}</div></td>
+      <td class="wk-sticky">${renderStaffIdentityHtml(st.name, "", st.active === false ? ' <span class="badge b-A">Inactive</span>' : "")}<div class="wk-role-sub">${escapeHtml(st.role || "-")}</div></td>
       ${cellsHtml}
       <td class="wk-summary">${workCount}d · ${offCount} off</td>
     `;
@@ -7442,7 +7449,7 @@ function renderStaffTable() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${escapeHtml(st.id)}</td>
-      <td><input id="sname_${i}" type="text" value="${escapeHtml(st.name)}" style="padding:5px 7px; font-size:12px;" />${isManagementStaff(st) ? ` <span class="badge b-WO" style="font-size:9px; margin-left:4px;">Mgmt</span>` : ""}</td>
+      <td style="min-width:205px;"><input id="sname_${i}" type="text" class="staff-name-input" value="${escapeHtml(st.name)}" />${isManagementStaff(st) ? ` <span class="badge b-WO" style="font-size:9px; margin-left:4px;">Mgmt</span>` : ""}</td>
       <td><input id="srole_${i}" type="text" value="${escapeHtml(st.role || "")}" style="padding:5px 7px; font-size:12px;" /></td>
       <td><input id="ssal_${i}" type="number" min="0" value="${escapeHtml(st.salary || "")}" placeholder="Blank" style="width:86px; padding:5px 7px; font-size:12px;" /></td>
       <td><input id="spin_${i}" type="text" value="${escapeHtml(st.pin)}" maxlength="4" style="width:62px; padding:5px 7px; font-size:12px;" /></td>
