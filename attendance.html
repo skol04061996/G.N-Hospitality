@@ -4266,6 +4266,10 @@ function populateStaffSelect() {
   const sel = document.getElementById("kioskStaffSelect");
   const prevVal = sel.value;
   sel.innerHTML = "";
+  const blankOpt = document.createElement("option");
+  blankOpt.value = "";
+  blankOpt.textContent = "-- Select your name --";
+  sel.appendChild(blankOpt);
   const activeStaff = state.staff.filter(s => s.active !== false && !isPunchExemptStaff(s));
   activeStaff.forEach((s, idx) => {
     const opt = document.createElement("option");
@@ -4275,6 +4279,8 @@ function populateStaffSelect() {
   });
   if (prevVal && activeStaff.some(s => s.id === prevVal)) {
     sel.value = prevVal;
+  } else {
+    sel.value = "";
   }
   const searchEl = document.getElementById("kioskStaffSearch");
   const sugEl = document.getElementById("kioskStaffSuggestions");
@@ -4439,6 +4445,8 @@ function selectKioskStaffSuggestion(staffId) {
 
 function clearKioskStaffSearch() {
   const searchEl = document.getElementById("kioskStaffSearch");
+  const sel = document.getElementById("kioskStaffSelect");
+  if (sel) sel.value = "";
   if (searchEl) {
     searchEl.value = "";
     if (typeof searchEl.focus === "function") searchEl.focus();
@@ -4452,7 +4460,7 @@ function onKioskStaffSelectChange() {
   const searchEl = document.getElementById("kioskStaffSearch");
   if (!sel || !searchEl) return;
   const st = state.staff.find(s => s.id === sel.value && s.active !== false);
-  if (st) searchEl.value = st.name;
+  searchEl.value = st ? st.name : "";
   updateKioskSearchClearBtn();
   hideKioskStaffSuggestions();
 }
@@ -5197,7 +5205,7 @@ function handlePunch(type, forceConfirm, geoInfo) {
   const st = state.staff.find(s => s.id === staffId && s.active !== false);
 
   if (!st) {
-    showMsg("kioskMsg", "err", "Please select an active staff member.");
+    showMsg("kioskMsg", "err", staffId ? "Please select an active staff member." : "Please select your name first.");
     return;
   }
   if (isPunchExemptStaff(st)) {
