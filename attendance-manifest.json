@@ -1,6 +1,6 @@
 {
   "id": "./attendance.html",
-  "name": "GN Attendance (Beta) — Staff Check-In & Admin",
+  "name": "GN Attendance — Staff Check-In & Admin",
   "short_name": "GN Attendance",
   "description": "Server-hardened Staff Attendance Kiosk & Admin Portal for Cloud 9 & Navras.",
   "start_url": "./attendance.html",

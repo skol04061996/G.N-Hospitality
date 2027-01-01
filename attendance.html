@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex,nofollow" />
 <meta name="referrer" content="no-referrer" />
-<title>GN Attendance (Beta) — Staff Check-In & Roster</title>
+<title>GN Attendance — Staff Check-In &amp; Roster</title>
 <link rel="manifest" href="attendance-manifest.json" />
 <meta name="theme-color" content="#2b59e8" />
 <link rel="apple-touch-icon" href="icon-192.png" />
@@ -156,8 +156,8 @@
     align-items: center;
     padding: 1.5px 7px;
     border-radius: 12px;
-    background: var(--warn-bg);
-    color: var(--warn);
+    background: var(--ok-bg);
+    color: var(--ok);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -1615,9 +1615,9 @@
       <div class="brand-text">
         <div class="brand-title-row">
           <h1 id="brandTitle">GN Attendance</h1>
-          <span class="beta-chip">Beta</span>
+          <span class="beta-chip">Live</span>
         </div>
-        <p id="headerSub">Cloud 9 &amp; Navras · 26 Staff · Testing for Jan 2027</p>
+        <p id="headerSub">Cloud 9 &amp; Navras · 27 Staff · Live</p>
       </div>
     </div>
     <div class="header-right">
@@ -1649,7 +1649,7 @@
 
 <main>
   <p id="loadingStatus" class="sr-only" role="status" aria-live="polite"></p>
-  <div id="betaNoticeBar" class="beta-banner">
+  <div id="betaNoticeBar" class="beta-banner hidden">
     <div class="beta-banner-left">
       <span class="beta-pill-inline">Beta</span>
       <span><strong>Testing stage</strong> ahead of the <strong>January 2027</strong> launch. Test logs can be reset in Admin → Settings before going live.</span>
@@ -2486,15 +2486,15 @@
 
         <div class="card beta-reset-card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-            <h3 style="margin:0;">Beta Testing &amp; January 2027 Go-Live</h3>
-            <span class="badge b-L">Testing Stage</span>
+            <h3 style="margin:0;">Attendance Reset &amp; Maintenance</h3>
+            <span class="badge b-P">Live</span>
           </div>
           <p id="betaTestCountText" style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">
-            When you are ready to start officially in January 2027, clear test attendance logs below. All staff profiles, bank details, shift rules, GPS coordinates, and your Admin PIN stay untouched.
+            Export a backup first before clearing attendance logs. All staff profiles, bank details, shift rules, GPS coordinates, and your Admin PIN stay untouched.
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportFullBackup()">1. Export Backup First</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="requestResetTestData()">2. Reset Test Attendance Logs</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="requestResetTestData()">2. Reset Attendance Logs</button>
           </div>
           <div id="betaResetConfirmRow" class="inline-confirm hidden"></div>
           <div id="betaResetMsg" class="status-msg"></div>
@@ -2506,7 +2506,7 @@
 
 <footer class="app-footer">
   <span>GN Hospitality · Cloud 9 &amp; Navras</span>
-  <span>Beta v1.1.1 · Official Launch: January 2027</span>
+  <span>v1.2.0 · Live Production</span>
 </footer>
 
 <!-- EDIT LOG MODAL -->
@@ -4157,14 +4157,14 @@ function clearPendingQueue() {
 function updateHeaderAndCounts() {
   const activeCount = state.staff.filter(s => s.active !== false).length;
   const sub = document.getElementById("headerSub");
-  if (sub) sub.textContent = `Cloud 9 & Navras · ${activeCount} Staff · Testing for Jan 2027`;
+  if (sub) sub.textContent = `Cloud 9 & Navras · ${activeCount} Staff · Live`;
   const staffLbl = document.getElementById("kioskStaffLabel");
   if (staffLbl) staffLbl.textContent = `Select Staff Member (${activeCount} Active)`;
   const staffTitle = document.getElementById("staffCountTitle");
   if (staffTitle) staffTitle.textContent = `${state.staff.length} Registered Staff (${activeCount} Active)`;
   const betaCount = document.getElementById("betaTestCountText");
   if (betaCount) {
-    betaCount.textContent = `Currently holding ${state.attendance.length} test attendance log(s). Before launching in January 2027, clear test logs below — all staff profiles, bank details, shift rules, GPS coordinates, and your Admin PIN stay untouched.`;
+    betaCount.textContent = `Currently holding ${state.attendance.length} attendance log(s). Export a backup before clearing — all staff profiles, bank details, shift rules, GPS coordinates, and your Admin PIN stay untouched.`;
   }
 }
 
@@ -4179,7 +4179,7 @@ function requestResetTestData() {
   row.innerHTML = "";
   const msg = document.createElement("span");
   msg.style.cssText = "font-size:12px; font-weight:600; color:var(--bad);";
-  msg.textContent = `Clear ${state.attendance.length} local test log(s) for Jan 2027 launch?`;
+  msg.textContent = `Clear ALL ${state.attendance.length} local attendance log(s)? Export a backup first!`;
   const yesBtn = document.createElement("button");
   yesBtn.type = "button";
   yesBtn.className = "btn btn-danger btn-sm";
@@ -4245,14 +4245,14 @@ function confirmResetTestData() {
     postPayloadToSheet({ action: "resetTestAttendance", adminToken: adminSessionToken, deviceId: getDeviceId() })
       .then(res => {
         if (res.ok) {
-          showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local and ${res.data && res.data.cleared !== undefined ? res.data.cleared : clearedCount} Sheet test log(s). Staff, bank details, rules & Admin PIN are preserved — ready for January 2027!`);
+          showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local and ${res.data && res.data.cleared !== undefined ? res.data.cleared : clearedCount} Sheet log(s). Staff, bank details, rules & Admin PIN are preserved.`);
           refreshAuditLog();
         } else {
-          showMsg("betaResetMsg", "warn", `Cleared ${clearedCount} local test log(s), but server reset failed: ${res.reason || "error"}.`);
+          showMsg("betaResetMsg", "warn", `Cleared ${clearedCount} local log(s), but server reset failed: ${res.reason || "error"}.`);
         }
       });
   } else {
-    showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local test log(s). Staff, bank details, rules & Admin PIN are preserved — ready for January 2027!`);
+    showMsg("betaResetMsg", "ok", `Cleared ${clearedCount} local log(s). Staff, bank details, rules & Admin PIN are preserved.`);
   }
 }
 
