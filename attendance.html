@@ -1560,6 +1560,7 @@
     body.printing-roster #panelRoster .page-head,
     body.printing-roster #rosterDailyView,
     body.printing-roster #weeklyRosterShareBar,
+    body.printing-roster #weeklyRosterClearConfirm,
     body.printing-roster .wk-toolbar,
     body.printing-roster #weeklyCellModal,
     body.printing-roster #editLogModal,
@@ -1582,6 +1583,7 @@
     body.printing-roster-80mm #rosterDailyView,
     body.printing-roster-80mm #weeklyRosterPrintHead,
     body.printing-roster-80mm #weeklyRosterShareBar,
+    body.printing-roster-80mm #weeklyRosterClearConfirm,
     body.printing-roster-80mm #weeklyRosterTableWrap,
     body.printing-roster-80mm .wk-toolbar,
     body.printing-roster-80mm .wk-legend,
@@ -1944,11 +1946,13 @@
             </div>
             <div class="wk-actions">
               <button type="button" class="btn btn-secondary btn-sm" onclick="copyPreviousWeekRoster()">Copy Last Week</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="requestClearWeeklyRoster()">Clear All</button>
               <button type="button" class="btn btn-in btn-sm" onclick="shareWeeklyRosterWhatsApp()">WhatsApp Share</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="printWeeklyRoster('80mm')">Print 80mm</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="printWeeklyRoster('a4')">Print A4</button>
             </div>
           </div>
+          <div id="weeklyRosterClearConfirm" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
           <div id="weeklyRosterShareBar" class="inline-confirm hidden" style="margin-bottom:10px;"></div>
           <div id="weeklyRosterTableWrap" class="table-wrap">
             <table class="wk-table">
@@ -6659,6 +6663,96 @@ function copyPreviousWeekRoster() {
   showMsg("rosterMsg", "ok", `Copied ${updated.length} schedule slot(s) from previous week${skipped ? ` (${skipped} already-marked day(s) kept)` : ""}.`);
   updated.forEach(rec => enqueueSyncOperation("upsertAttendance", rec.RecordID, rec, true));
   flushSyncQueue();
+}
+
+function requestClearWeeklyRoster() {
+  const row = document.getElementById("weeklyRosterClearConfirm");
+  if (!row) return;
+  const startInput = document.getElementById("rosterWeekStart");
+  const mon = getMondayOfWeek((startInput && startInput.value) || todayStr());
+  const days = getWeekDates(mon);
+  const rangeTxt = `${getWeekdayShortFromYmd(days[0])} ${formatShortDayDate(days[0])} – ${getWeekdayShortFromYmd(days[6])} ${formatShortDayDate(days[6])}`;
+  const deletable = state.attendance.filter(r => days.includes(r.Date) && !r.CheckIn && !r.CheckOut && (r.Shift || isOffStatus(r.Status) || r.Status)).length;
+  const punchShifts = state.attendance.filter(r => days.includes(r.Date) && (r.CheckIn || r.CheckOut) && r.Shift).length;
+  if (deletable === 0 && punchShifts === 0) {
+    showMsg("rosterMsg", "warn", `Nothing scheduled to clear for ${rangeTxt}.`);
+    row.classList.add("hidden");
+    return;
+  }
+  row.innerHTML = "";
+  const msg = document.createElement("span");
+  msg.style.cssText = "font-size:12px; font-weight:600; color:var(--bad);";
+  msg.textContent = `Clear all ${deletable + punchShifts} roster slot(s) for ${rangeTxt}?${punchShifts ? " (Real Check-In/Out punches stay safe.)" : ""}`;
+  const yesBtn = document.createElement("button");
+  yesBtn.type = "button";
+  yesBtn.className = "btn btn-danger btn-sm";
+  yesBtn.textContent = "Yes, Clear Week";
+  yesBtn.onclick = confirmClearWeeklyRoster;
+  const noBtn = document.createElement("button");
+  noBtn.type = "button";
+  noBtn.className = "btn btn-secondary btn-sm";
+  noBtn.textContent = "Cancel";
+  noBtn.onclick = cancelClearWeeklyRoster;
+  row.appendChild(msg);
+  row.appendChild(yesBtn);
+  row.appendChild(noBtn);
+  row.classList.remove("hidden");
+}
+
+function cancelClearWeeklyRoster() {
+  const row = document.getElementById("weeklyRosterClearConfirm");
+  if (row) {
+    row.innerHTML = "";
+    row.classList.add("hidden");
+  }
+}
+
+function confirmClearWeeklyRoster() {
+  const startInput = document.getElementById("rosterWeekStart");
+  const mon = getMondayOfWeek((startInput && startInput.value) || todayStr());
+  const days = getWeekDates(mon);
+  const daySet = new Set(days);
+  const nowIso = new Date().toISOString();
+  let removed = 0;
+  let keptPunches = 0;
+  const toDelete = [];
+  const toUpdate = [];
+
+  for (let i = state.attendance.length - 1; i >= 0; i--) {
+    const rec = state.attendance[i];
+    if (!rec || !daySet.has(rec.Date)) continue;
+    if (rec.CheckIn || rec.CheckOut) {
+      if (rec.Shift) {
+        rec.Shift = "";
+        rec.UpdatedAt = nowIso;
+        rec.SkipClockSkew = true;
+        toUpdate.push(rec);
+        keptPunches += 1;
+      }
+      continue;
+    }
+    const recId = rec.RecordID;
+    state.attendance.splice(i, 1);
+    state.deletedIds[recId] = nowIso;
+    toDelete.push(recId);
+    removed += 1;
+  }
+
+  cancelClearWeeklyRoster();
+  saveState();
+  renderRosterTable();
+  renderWeeklyRosterTable();
+  renderTodaySummary();
+  renderLogsTable();
+  renderPayrollTable();
+  renderAnalyticsPanel();
+
+  toDelete.forEach(recId => enqueueSyncOperation("deleteAttendance", recId, { recordId: recId, deletedAt: nowIso }, true));
+  toUpdate.forEach(rec => enqueueSyncOperation("upsertAttendance", rec.RecordID, rec, true));
+  if (toDelete.length > 0 || toUpdate.length > 0) flushSyncQueue();
+
+  const rangeTxt = `${formatShortDayDate(days[0])} – ${formatShortDayDate(days[6])}`;
+  showMsg("rosterMsg", "ok", `Cleared ${removed} scheduled slot(s) for ${rangeTxt}${keptPunches ? ` (${keptPunches} punched day(s) kept safe, shift label cleared)` : ""}.`);
 }
 
 function buildWeeklyRosterWhatsAppText() {
