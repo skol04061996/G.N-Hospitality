@@ -1751,19 +1751,6 @@
             <span class="i18n-lbl">CHECK OUT</span>
           </button>
         </div>
-        <div class="action-row" style="margin-top:8px;">
-          <button id="btnBreakOut" type="button" class="btn btn-break-out" onclick="handlePunch('BREAK_OUT')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-            <span class="i18n-lbl">BREAK OUT</span>
-          </button>
-          <button id="btnBreakIn" type="button" class="btn btn-break-in" onclick="handlePunch('BREAK_IN')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span class="i18n-lbl">BREAK IN</span>
-          </button>
-        </div>
-        <div style="text-align:center; font-size:11px; color:var(--muted); margin-top:5px;">
-          Break / split shift: tap <strong>BREAK OUT</strong> when leaving for break, then <strong>BREAK IN</strong> when back.
-        </div>
 
         <div id="kioskMsg" class="status-msg"></div>
         <div id="kioskDeviceHelpRow" class="hidden" style="margin-top:8px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
@@ -3151,8 +3138,6 @@ const I18N = {
     kioskPinLbl: "4-Digit Staff PIN",
     btnCheckIn: "CHECK IN",
     btnCheckOut: "CHECK OUT",
-    btnBreakOut: "BREAK OUT",
-    btnBreakIn: "BREAK IN",
     kpiLblStaff: "Active Staff",
     kpiLblC9: "Cloud 9 Today",
     kpiLblNv: "Navras Today",
@@ -3176,8 +3161,6 @@ const I18N = {
     kioskPinLbl: "৪-অঙ্কের স্টাফ পিন",
     btnCheckIn: "চেক ইন (IN)",
     btnCheckOut: "চেক আউট (OUT)",
-    btnBreakOut: "ব্রেক আউট",
-    btnBreakIn: "ব্রেক ইন",
     kpiLblStaff: "মোট স্টাফ",
     kpiLblC9: "আজ Cloud 9",
     kpiLblNv: "আজ Navras",
@@ -3201,8 +3184,6 @@ const I18N = {
     kioskPinLbl: "4-अंक का स्टाफ पिन",
     btnCheckIn: "चेक इन (IN)",
     btnCheckOut: "चेक आउट (OUT)",
-    btnBreakOut: "ब्रेक आउट",
-    btnBreakIn: "ब्रेक इन",
     kpiLblStaff: "कुल स्टाफ",
     kpiLblC9: "आज Cloud 9",
     kpiLblNv: "आज Navras",
@@ -4650,12 +4631,8 @@ function updateSecurityUI() {
   if (lockBanner) lockBanner.classList.toggle("hidden", isAuth);
   const btnIn = document.getElementById("btnCheckIn");
   const btnOut = document.getElementById("btnCheckOut");
-  const btnBrkOut = document.getElementById("btnBreakOut");
-  const btnBrkIn = document.getElementById("btnBreakIn");
   if (btnIn) btnIn.disabled = !isAuth;
   if (btnOut) btnOut.disabled = !isAuth;
-  if (btnBrkOut) btnBrkOut.disabled = !isAuth;
-  if (btnBrkIn) btnBrkIn.disabled = !isAuth;
 
   const qrBadge = document.getElementById("kioskQrStatusBadge");
   if (qrBadge) {
@@ -5200,12 +5177,8 @@ function setKioskPunchButtonsBusy(busy) {
   const locked = !isCurrentDeviceAuthorized();
   const btnIn = document.getElementById("btnCheckIn");
   const btnOut = document.getElementById("btnCheckOut");
-  const btnBrkOut = document.getElementById("btnBreakOut");
-  const btnBrkIn = document.getElementById("btnBreakIn");
   if (btnIn) btnIn.disabled = Boolean(busy || locked);
   if (btnOut) btnOut.disabled = Boolean(busy || locked);
-  if (btnBrkOut) btnBrkOut.disabled = Boolean(busy || locked);
-  if (btnBrkIn) btnBrkIn.disabled = Boolean(busy || locked);
 }
 
 function handlePunch(type, forceConfirm, geoInfo) {
@@ -5566,11 +5539,6 @@ function handlePunch(type, forceConfirm, geoInfo) {
       if (targetRec.BreakOut && !targetRec.BreakIn) {
         const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
         if (!ef.includes("BREAK_OPEN")) ef.push("BREAK_OPEN");
-        targetRec.AuditFlag = ef.join(",");
-      }
-      if (String(targetRec.Shift || "").trim().toLowerCase() === "break" && !targetRec.BreakOut) {
-        const ef = String(targetRec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
-        if (!ef.includes("NO_BREAK_PUNCH")) ef.push("NO_BREAK_PUNCH");
         targetRec.AuditFlag = ef.join(",");
       }
       if (!targetRec.Status || targetRec.Status === "Absent" || isOffStatus(targetRec.Status)) {
@@ -6938,9 +6906,6 @@ function getRecordAnomalies(r) {
   }
   if (rawFlags.includes("SHORT_BREAK") || (r.BreakOut && r.BreakIn && Number(r.BreakMinutes) > 0 && Number(r.BreakMinutes) < 30)) {
     out.push({ code: "SHORT_BREAK", label: "Break <30m", cls: "b-L", severe: true });
-  }
-  if (rawFlags.includes("NO_BREAK_PUNCH")) {
-    out.push({ code: "NO_BREAK_PUNCH", label: "No Break!", cls: "b-L", severe: true });
   }
   if (rawFlags.includes("LONG_BREAK") || Number(r.BreakMinutes) > 300) {
     out.push({ code: "LONG_BREAK", label: "Break >5h", cls: "b-L", severe: false });
