@@ -2530,7 +2530,7 @@
           <input id="editLogIn" type="time" />
         </div>
         <div class="field">
-          <label for="editLogOut">Check-Out (HH:MM)</label>
+          <label for="editLogOut">Check-Out (Optional for Admin)</label>
           <input id="editLogOut" type="time" />
         </div>
         <div class="field">
@@ -6573,6 +6573,7 @@ function saveWeeklyRosterCell() {
   rec.Status = statusSel;
   rec.StaffName = st.name;
   rec.Role = st.role || rec.Role;
+  syncAdminNoOutFlag(rec);
   rec.SkipClockSkew = true;
   rec.UpdatedAt = new Date().toISOString();
 
@@ -6930,6 +6931,7 @@ function setRosterStatus(date, staffId, status) {
   rec.Status = normStatus;
   rec.Role = st.role || rec.Role;
   rec.StaffName = st.name;
+  syncAdminNoOutFlag(rec);
   rec.SkipClockSkew = true;
   rec.UpdatedAt = new Date().toISOString();
   saveState();
@@ -6999,10 +7001,25 @@ function markAllPresent() {
 }
 
 /* ---------- LOGS (EDIT, FILTER, SAFE CONFIRM DELETE) ---------- */
+function syncAdminNoOutFlag(rec) {
+  if (!rec) return;
+  const flags = String(rec.AuditFlag || "").split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+  const needsApprove = Boolean(
+    rec.CheckIn && !rec.CheckOut &&
+    !isOffStatus(rec.Status) && rec.Status !== "Absent" && rec.Status
+  );
+  const idx = flags.indexOf("ADMIN_NO_OUT");
+  if (needsApprove && idx === -1) flags.push("ADMIN_NO_OUT");
+  else if (!needsApprove && idx !== -1) flags.splice(idx, 1);
+  rec.AuditFlag = flags.join(",");
+}
+
 function isIncompleteRecord(r) {
   if (!r || isOffStatus(r.Status) || r.Status === "Absent") return false;
   if (r.BreakOut && !r.BreakIn && r.CheckOut) return true;
   if (!r.CheckIn || r.CheckOut) return false;
+  const flags = String(r.AuditFlag || "").toUpperCase().split(",").map(x => x.trim()).filter(Boolean);
+  if (flags.includes("ADMIN_NO_OUT")) return false;
   return Boolean(r.Date && r.Date < todayStr());
 }
 
@@ -7014,6 +7031,7 @@ function getRecordAnomalies(r) {
   if (rawFlags.includes("ROLLCALL_MISSING")) out.push({ code: "ROLLCALL_MISSING", label: "Missing!", cls: "b-A", severe: true });
   if (rawFlags.includes("ROLLCALL_OK")) out.push({ code: "ROLLCALL_OK", label: "On Floor", cls: "b-P", severe: false });
   if (rawFlags.includes("SHARED_KIOSK")) out.push({ code: "SHARED_KIOSK", label: "Shared Kiosk", cls: "b-WO", severe: false });
+  if (rawFlags.includes("ADMIN_NO_OUT") && !r.CheckOut) out.push({ code: "ADMIN_NO_OUT", label: "Admin OK (No Out)", cls: "b-WO", severe: false });
   if (rawFlags.includes("CLOCK_MISMATCH")) out.push({ code: "CLOCK_MISMATCH", label: "Clock!", cls: "b-A", severe: true });
   if (rawFlags.includes("REPEAT_GPS")) out.push({ code: "REPEAT_GPS", label: "Repeat GPS!", cls: "b-A", severe: true });
   if (rawFlags.includes("BREAK_OPEN") || (r.BreakOut && !r.BreakIn && r.CheckOut)) {
@@ -7295,6 +7313,7 @@ function saveEditedLog() {
     rec.OvertimeHours = manualOt;
   }
   const editNowIso = new Date().toISOString();
+  syncAdminNoOutFlag(rec);
   rec.ClientTimeISO = editNowIso;
   rec.SkipClockSkew = true;
   rec.UpdatedAt = editNowIso;
